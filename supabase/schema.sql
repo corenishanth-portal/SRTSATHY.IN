@@ -52,6 +52,21 @@ create table if not exists public.admission_applications (
 );
 
 -- ============================================================================
+-- Table Grants for Supabase anon & authenticated roles (required alongside RLS)
+-- ============================================================================
+
+grant usage on schema public to anon, authenticated;
+
+grant select on public.school_config to anon, authenticated;
+grant insert, update on public.school_config to authenticated;
+
+grant insert on public.enquiries to anon, authenticated;
+grant select, delete on public.enquiries to authenticated;
+
+grant select, insert on public.admission_applications to anon, authenticated;
+grant update, delete on public.admission_applications to authenticated;
+
+-- ============================================================================
 -- Row Level Security (RLS)
 -- Public visitors can read school_config and submit enquiries / admissions.
 -- Only authenticated Supabase Admin users can edit config, manage admissions,

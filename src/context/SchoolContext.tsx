@@ -207,6 +207,26 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return getNextAdmissionNumber(allNums);
   }, [pendingAdmissions, approvalHistory, rejectionHistory]);
 
+  // Clean up any legacy localStorage keys from before Supabase migration
+  useEffect(() => {
+    try {
+      const legacyKeys = [
+        'srt_school_config_v5',
+        'srt_school_admin_pass_v1',
+        'srt_school_enquiries_v1',
+        'srt_school_pending_admissions_v1',
+        'srt_school_approval_history_v1',
+        'srt_school_rejection_history_v1',
+        'srt_school_last_ad_index_v1'
+      ];
+      for (const key of legacyKeys) {
+        window.localStorage.removeItem(key);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
   // Sync admin-controlled website theme (Light / Dark) to document root
   useEffect(() => {
     const root = document.documentElement;

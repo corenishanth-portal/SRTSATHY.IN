@@ -349,11 +349,13 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       .channel('srt-school-live-sync')
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'school_config', filter: 'id=eq.main' },
+        { event: '*', schema: 'public', table: 'school_config' },
         (payload) => {
-          const nextData = (payload.new as { data?: Partial<SchoolConfigType> } | null)?.data;
-          if (nextData) {
-            setConfig(mergeSchoolConfig(nextData));
+          const newRow = payload.new as { id?: string; data?: Partial<SchoolConfigType> } | null;
+          if (newRow?.data && (!newRow.id || newRow.id === 'main')) {
+            setConfig(mergeSchoolConfig(newRow.data));
+          } else {
+            void fetchSchoolConfig();
           }
         }
       )
@@ -373,8 +375,21 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       )
       .subscribe();
 
+    // Re-fetch live config whenever the tab regains focus, becomes visible, or hash route changes
+    const handleLiveRefresh = () => {
+      if (document.visibilityState === 'hidden') return;
+      void fetchSchoolConfig();
+      void fetchAdmissions();
+    };
+    window.addEventListener('focus', handleLiveRefresh);
+    window.addEventListener('hashchange', handleLiveRefresh);
+    document.addEventListener('visibilitychange', handleLiveRefresh);
+
     return () => {
       authSub.subscription.unsubscribe();
+      window.removeEventListener('focus', handleLiveRefresh);
+      window.removeEventListener('hashchange', handleLiveRefresh);
+      document.removeEventListener('visibilitychange', handleLiveRefresh);
       client.removeChannel(channel);
     };
   }, [fetchSchoolConfig, fetchAdmissions, fetchEnquiries]);

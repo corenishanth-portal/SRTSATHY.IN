@@ -37,9 +37,12 @@ const MainAppContent: React.FC = () => {
   const [currentAdIndex, setCurrentAdIndex] = useState(0);
   const [logoShowcaseOpen, setLogoShowcaseOpen] = useState(false);
 
-  // Rotate to a different advertisement each time the public page is opened
+  // Rotate to a different advertisement every time the public page is opened or refreshed
   useEffect(() => {
-    if (viewMode !== 'public') return;
+    if (viewMode !== 'public') {
+      setAdModalOpen(false);
+      return;
+    }
     if (!config.permissions.showAdPopup || activeAds.length === 0) return;
 
     let prevIndex: number | null = null;
@@ -63,9 +66,9 @@ const MainAppContent: React.FC = () => {
       // ignore
     }
     setAdModalOpen(true);
-    // Run on initial public mount
+    // Run on initial mount, every page refresh, and whenever returning to the public view
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [viewMode]);
 
   useEffect(() => {
     const onHashChange = () => {

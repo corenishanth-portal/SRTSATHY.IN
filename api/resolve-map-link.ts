@@ -1,4 +1,4 @@
-import { parseGoogleMapsInput } from '../src/utils/schoolUtils.ts';
+import { parseGoogleMapsInput } from '../src/utils/schoolUtils';
 
 export default async function handler(req: any, res: any) {
   const rawUrl = String(req.query?.url || '').trim();

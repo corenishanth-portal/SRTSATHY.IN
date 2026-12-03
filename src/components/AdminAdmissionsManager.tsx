@@ -1,0 +1,648 @@
+import React, { useState } from 'react';
+import {
+  CheckCircle2,
+  XCircle,
+  Trash2,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Table,
+  Clock,
+  RotateCcw,
+  UserCheck,
+  UserX,
+  Inbox
+} from 'lucide-react';
+import { useSchoolConfig } from '../context/SchoolContext';
+import {
+  AdmissionApplicationRecord,
+  generateAdmissionsCsvContent,
+  generateAdmissionsExcelContent,
+  generateAdmissionsPdfContent
+} from '../utils/schoolUtils';
+
+interface AdminAdmissionsManagerProps {
+  onToast?: (msg: string) => void;
+}
+
+export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ onToast }) => {
+  const {
+    pendingAdmissions,
+    approvalHistory,
+    rejectionHistory,
+    approveAdmission,
+    rejectAdmission,
+    deletePendingAdmission,
+    deleteApprovalHistoryItem,
+    deleteAllApprovalHistory,
+    restoreApprovalHistory,
+    deleteRejectionHistoryItem,
+    deleteAllRejectionHistory,
+    restoreRejectionHistory
+  } = useSchoolConfig();
+
+  const [lastClearedApprovals, setLastClearedApprovals] = useState<
+    AdmissionApplicationRecord[] | null
+  >(null);
+  const [lastClearedRejections, setLastClearedRejections] = useState<
+    AdmissionApplicationRecord[] | null
+  >(null);
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
+
+  const notify = (msg: string) => {
+    setExportMessage(msg);
+    if (onToast) onToast(msg);
+    setTimeout(() => {
+      setExportMessage((prev) => (prev === msg ? null : prev));
+    }, 4000);
+  };
+
+  const triggerFileDownload = (content: string, filename: string, mimeType: string) => {
+    try {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      // Fallback
+    }
+  };
+
+  const handleExport = (
+    historyType: 'approval' | 'rejection',
+    format: 'excel' | 'pdf' | 'csv'
+  ) => {
+    const isApproval = historyType === 'approval';
+    const records = isApproval ? approvalHistory : rejectionHistory;
+    const title = isApproval
+      ? 'SRT School – Admission Approval History'
+      : 'SRT School – Admission Rejection History';
+    const baseFilename = isApproval
+      ? 'SRT_School_Approval_History'
+      : 'SRT_School_Rejection_History';
+
+    if (format === 'csv') {
+      const csv = '\uFEFF' + generateAdmissionsCsvContent(records);
+      triggerFileDownload(csv, `${baseFilename}.csv`, 'text/csv;charset=utf-8;');
+      notify(
+        `${isApproval ? 'Approval History' : 'Rejection History'} exported as CSV (${baseFilename}.csv).`
+      );
+    } else if (format === 'excel') {
+      const excelHtml = generateAdmissionsExcelContent(records, title);
+      triggerFileDownload(
+        excelHtml,
+        `${baseFilename}.xls`,
+        'application/vnd.ms-excel;charset=utf-8;'
+      );
+      notify(
+        `${isApproval ? 'Approval History' : 'Rejection History'} exported as Excel (${baseFilename}.xls).`
+      );
+    } else {
+      const pdfContent = generateAdmissionsPdfContent(records, title);
+      triggerFileDownload(pdfContent, `${baseFilename}.pdf`, 'application/pdf');
+      notify(
+        `${isApproval ? 'Approval History' : 'Rejection History'} exported as PDF (${baseFilename}.pdf).`
+      );
+    }
+  };
+
+  const handleApprove = (record: AdmissionApplicationRecord) => {
+    approveAdmission(record.id);
+    notify(
+      `Approved admission for ${record.studentName} (${record.admissionNumber}). Stored in Approval History.`
+    );
+  };
+
+  const handleReject = (record: AdmissionApplicationRecord) => {
+    rejectAdmission(record.id);
+    notify(
+      `Rejected admission for ${record.studentName} (${record.admissionNumber}). Stored in Rejection History.`
+    );
+  };
+
+  const handleDeleteAllApprovals = () => {
+    if (approvalHistory.length === 0) return;
+    setLastClearedApprovals(approvalHistory);
+    deleteAllApprovalHistory();
+    notify('All records deleted from Approval History.');
+  };
+
+  const handleUndoDeleteAllApprovals = () => {
+    if (!lastClearedApprovals) return;
+    restoreApprovalHistory(lastClearedApprovals);
+    setLastClearedApprovals(null);
+    notify('Approval History restored.');
+  };
+
+  const handleDeleteAllRejections = () => {
+    if (rejectionHistory.length === 0) return;
+    setLastClearedRejections(rejectionHistory);
+    deleteAllRejectionHistory();
+    notify('All records deleted from Rejection History.');
+  };
+
+  const handleUndoDeleteAllRejections = () => {
+    if (!lastClearedRejections) return;
+    restoreRejectionHistory(lastClearedRejections);
+    setLastClearedRejections(null);
+    notify('Rejection History restored.');
+  };
+
+  return (
+    <div className="space-y-8 min-w-0 max-w-full overflow-x-hidden">
+      {/* Status Banner for Export / Action Feedback */}
+      {exportMessage && (
+        <div
+          role="status"
+          className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs sm:text-sm font-semibold flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span className="break-words">{exportMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setExportMessage(null)}
+            className="text-xs underline hover:no-underline cursor-pointer shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* ====================================================================
+          1. APPLIED ADMISSION DETAILS (PENDING REVIEW: APPROVE OR REJECT)
+      ==================================================================== */}
+      <div
+        aria-label="Pending Admission Applications"
+        className="p-4 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border-2 border-amber-500/40 dark:border-amber-500/40 space-y-5 shadow-xs min-w-0 max-w-full overflow-x-hidden"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-display text-base sm:text-xl font-bold text-slate-900 dark:text-white break-words">
+                Applied Admission Applications Pending Review ({pendingAdmissions.length})
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 break-words">
+                Review student and parent admission applications submitted from the website. Click Approve to store in Approval History or Reject to store in Rejection History.
+              </p>
+            </div>
+          </div>
+
+          <span className="px-3 py-1 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 font-mono text-xs font-bold shrink-0">
+            Pending: {pendingAdmissions.length}
+          </span>
+        </div>
+
+        {pendingAdmissions.length === 0 ? (
+          <div className="p-8 rounded-xl bg-slate-50 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-slate-800 text-center space-y-2">
+            <Inbox className="w-8 h-8 text-slate-400 mx-auto" />
+            <div className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+              No Pending Admission Applications
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+              When a parent or student clicks &quot;Apply for Admission&quot; on the website and submits the form, their details appear here for Admin approval or rejection.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {pendingAdmissions.map((app) => (
+              <div
+                key={app.id}
+                className="p-5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-4"
+              >
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="px-2.5 py-1 rounded bg-blue-950 text-amber-400 font-mono text-xs font-bold">
+                      {app.admissionNumber}
+                    </span>
+                    <span className="font-display text-base font-bold text-slate-900 dark:text-white">
+                      {app.studentName}
+                    </span>
+                    <span className="text-xs font-semibold text-blue-900 dark:text-amber-400">
+                      ({app.classAndSection})
+                    </span>
+                    <span className="text-xs text-slate-500 font-mono">
+                      Roll No: {app.rollNumber}
+                    </span>
+                  </div>
+
+                  {/* Approve / Reject / Delete Action Buttons */}
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleApprove(app)}
+                      aria-label={`Approve admission for ${app.studentName}`}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Approve</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleReject(app)}
+                      aria-label={`Reject admission for ${app.studentName}`}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                    >
+                      <XCircle className="w-4 h-4" />
+                      <span>Reject</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        deletePendingAdmission(app.id);
+                        notify(`Removed pending application ${app.admissionNumber}.`);
+                      }}
+                      aria-label={`Delete pending application ${app.admissionNumber}`}
+                      className="p-2 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-red-100 dark:hover:bg-red-950 text-slate-700 dark:text-slate-300 hover:text-red-600 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Detailed Student & Parent Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                  <div>
+                    <span className="text-slate-500 dark:text-slate-400">Batch &amp; Gender:</span>{' '}
+                    <strong className="text-slate-900 dark:text-white">
+                      {app.batch || 'N/A'} · {app.gender}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 dark:text-slate-400">Student DOB:</span>{' '}
+                    <strong className="text-slate-900 dark:text-white">{app.dateOfBirth}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 dark:text-slate-400">Residence:</span>{' '}
+                    <strong className="text-slate-900 dark:text-white">{app.residenceType}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 dark:text-slate-400">Submitted:</span>{' '}
+                    <strong className="text-slate-900 dark:text-white">{app.submittedAt}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 dark:text-slate-400">Parent Name:</span>{' '}
+                    <strong className="text-slate-900 dark:text-white">{app.parentName}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 dark:text-slate-400">Parent Phone:</span>{' '}
+                    <strong className="text-slate-900 dark:text-white">{app.parentPhone}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 dark:text-slate-400">User ID:</span>{' '}
+                    <strong className="text-slate-900 dark:text-white">{app.userId}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 dark:text-slate-400">Google Mail ID:</span>{' '}
+                    <strong className="text-slate-900 dark:text-white">{app.googleMailId}</strong>
+                  </div>
+                  {app.address && (
+                    <div className="sm:col-span-2 lg:col-span-4">
+                      <span className="text-slate-500 dark:text-slate-400">Address:</span>{' '}
+                      <strong className="text-slate-900 dark:text-white">{app.address}</strong>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ====================================================================
+          2. APPROVAL HISTORY (APPROVE HISTORY) WITH DELETE EACH / ALL & EXPORT
+      ==================================================================== */}
+      <div
+        aria-label="Approval History Section"
+        className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-500/30 dark:border-emerald-500/30 space-y-5 shadow-xs"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <UserCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                Approval History ({approvalHistory.length})
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Approved student &amp; parent admissions. Export to Excel, PDF, or CSV, or delete individual / all records.
+              </p>
+            </div>
+          </div>
+
+          {/* Export (Excel, PDF, CSV) + Delete All Controls */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleExport('approval', 'excel')}
+              aria-label="Export Approval History to Excel"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>Export Excel</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleExport('approval', 'pdf')}
+              aria-label="Export Approval History to PDF"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-950 hover:bg-blue-900 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Export PDF</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleExport('approval', 'csv')}
+              aria-label="Export Approval History to CSV"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <Table className="w-3.5 h-3.5" />
+              <span>Export CSV</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDeleteAllApprovals}
+              disabled={approvalHistory.length === 0}
+              aria-label="Delete All Approval History"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
+                approvalHistory.length > 0
+                  ? 'bg-red-600 hover:bg-red-500 text-white cursor-pointer'
+                  : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
+              }`}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete All</span>
+            </button>
+
+            {lastClearedApprovals && (
+              <button
+                type="button"
+                onClick={handleUndoDeleteAllApprovals}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Undo Delete All</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {approvalHistory.length === 0 ? (
+          <div className="p-6 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center text-xs sm:text-sm text-slate-500">
+            No records in Approval History yet. Approve a pending application above to store it here.
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-800">
+                  <th className="py-3 px-3 font-bold">Adm No</th>
+                  <th className="py-3 px-3 font-bold">Roll No</th>
+                  <th className="py-3 px-3 font-bold">Student Name</th>
+                  <th className="py-3 px-3 font-bold">Class &amp; Section</th>
+                  <th className="py-3 px-3 font-bold">Type</th>
+                  <th className="py-3 px-3 font-bold">Parent Name &amp; Phone</th>
+                  <th className="py-3 px-3 font-bold">Google Mail ID</th>
+                  <th className="py-3 px-3 font-bold">Approved On</th>
+                  <th className="py-3 px-3 font-bold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-950">
+                {approvalHistory.map((item) => (
+                  <tr
+                    key={item.id}
+                    className="hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-colors"
+                  >
+                    <td className="py-3 px-3 font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                      {item.admissionNumber}
+                    </td>
+                    <td className="py-3 px-3 font-mono">{item.rollNumber}</td>
+                    <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white">
+                      <div>{item.studentName}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {item.gender} · DOB: {item.dateOfBirth}
+                      </div>
+                    </td>
+                    <td className="py-3 px-3">
+                      <div className="font-semibold">{item.classAndSection}</div>
+                      {item.batch && (
+                        <div className="text-[11px] text-slate-500">Batch: {item.batch}</div>
+                      )}
+                    </td>
+                    <td className="py-3 px-3">{item.residenceType}</td>
+                    <td className="py-3 px-3">
+                      <div className="font-semibold text-slate-900 dark:text-white">
+                        {item.parentName}
+                      </div>
+                      <div className="text-[11px] text-slate-500">{item.parentPhone}</div>
+                    </td>
+                    <td className="py-3 px-3">
+                      <div>{item.googleMailId}</div>
+                      <div className="text-[11px] text-slate-500">ID: {item.userId}</div>
+                    </td>
+                    <td className="py-3 px-3 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                      {item.reviewedAt || item.submittedAt}
+                    </td>
+                    <td className="py-3 px-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          deleteApprovalHistoryItem(item.id);
+                          notify(
+                            `Deleted ${item.studentName} (${item.admissionNumber}) from Approval History.`
+                          );
+                        }}
+                        aria-label={`Delete ${item.studentName} from Approval History`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 hover:bg-red-100 font-semibold transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* ====================================================================
+          3. REJECTION HISTORY WITH DELETE EACH / ALL & EXPORT (EXCEL, PDF, CSV)
+      ==================================================================== */}
+      <div
+        aria-label="Rejection History Section"
+        className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-red-500/30 dark:border-red-500/30 space-y-5 shadow-xs"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-red-500/15 text-red-600 dark:text-red-400 flex items-center justify-center">
+              <UserX className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                Rejection History ({rejectionHistory.length})
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Rejected student &amp; parent applications. Export to Excel, PDF, or CSV, or delete individual / all records.
+              </p>
+            </div>
+          </div>
+
+          {/* Export (Excel, PDF, CSV) + Delete All Controls */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleExport('rejection', 'excel')}
+              aria-label="Export Rejection History to Excel"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>Export Excel</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleExport('rejection', 'pdf')}
+              aria-label="Export Rejection History to PDF"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-950 hover:bg-blue-900 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Export PDF</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleExport('rejection', 'csv')}
+              aria-label="Export Rejection History to CSV"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <Table className="w-3.5 h-3.5" />
+              <span>Export CSV</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDeleteAllRejections}
+              disabled={rejectionHistory.length === 0}
+              aria-label="Delete All Rejection History"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
+                rejectionHistory.length > 0
+                  ? 'bg-red-600 hover:bg-red-500 text-white cursor-pointer'
+                  : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
+              }`}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete All</span>
+            </button>
+
+            {lastClearedRejections && (
+              <button
+                type="button"
+                onClick={handleUndoDeleteAllRejections}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Undo Delete All</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {rejectionHistory.length === 0 ? (
+          <div className="p-6 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center text-xs sm:text-sm text-slate-500">
+            No records in Rejection History yet. Reject a pending application above to store it here.
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-800">
+                  <th className="py-3 px-3 font-bold">Adm No</th>
+                  <th className="py-3 px-3 font-bold">Roll No</th>
+                  <th className="py-3 px-3 font-bold">Student Name</th>
+                  <th className="py-3 px-3 font-bold">Class &amp; Section</th>
+                  <th className="py-3 px-3 font-bold">Type</th>
+                  <th className="py-3 px-3 font-bold">Parent Name &amp; Phone</th>
+                  <th className="py-3 px-3 font-bold">Google Mail ID</th>
+                  <th className="py-3 px-3 font-bold">Rejected On</th>
+                  <th className="py-3 px-3 font-bold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-950">
+                {rejectionHistory.map((item) => (
+                  <tr
+                    key={item.id}
+                    className="hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-colors"
+                  >
+                    <td className="py-3 px-3 font-mono font-bold text-red-600 dark:text-red-400">
+                      {item.admissionNumber}
+                    </td>
+                    <td className="py-3 px-3 font-mono">{item.rollNumber}</td>
+                    <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white">
+                      <div>{item.studentName}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {item.gender} · DOB: {item.dateOfBirth}
+                      </div>
+                    </td>
+                    <td className="py-3 px-3">
+                      <div className="font-semibold">{item.classAndSection}</div>
+                      {item.batch && (
+                        <div className="text-[11px] text-slate-500">Batch: {item.batch}</div>
+                      )}
+                    </td>
+                    <td className="py-3 px-3">{item.residenceType}</td>
+                    <td className="py-3 px-3">
+                      <div className="font-semibold text-slate-900 dark:text-white">
+                        {item.parentName}
+                      </div>
+                      <div className="text-[11px] text-slate-500">{item.parentPhone}</div>
+                    </td>
+                    <td className="py-3 px-3">
+                      <div>{item.googleMailId}</div>
+                      <div className="text-[11px] text-slate-500">ID: {item.userId}</div>
+                    </td>
+                    <td className="py-3 px-3 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                      {item.reviewedAt || item.submittedAt}
+                    </td>
+                    <td className="py-3 px-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          deleteRejectionHistoryItem(item.id);
+                          notify(
+                            `Deleted ${item.studentName} (${item.admissionNumber}) from Rejection History.`
+                          );
+                        }}
+                        aria-label={`Delete ${item.studentName} from Rejection History`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 hover:bg-red-100 font-semibold transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

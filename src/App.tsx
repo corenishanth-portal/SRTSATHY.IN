@@ -1,0 +1,199 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState, useEffect } from 'react';
+import { SchoolProvider, useSchoolConfig } from './context/SchoolContext';
+import { Navbar } from './components/Navbar';
+import { HeroSection } from './components/HeroSection';
+import { AboutAndStats } from './components/AboutAndStats';
+import { AdmissionsSection } from './components/AdmissionsSection';
+import { AcademicsAndGallery } from './components/AcademicsAndGallery';
+import { AchievementsAndNews } from './components/AchievementsAndNews';
+import { ContactAndFooter } from './components/ContactAndFooter';
+import { AdminSettingsPage } from './components/AdminSettingsPage';
+import { AdmissionQuestionForm } from './components/AdmissionQuestionForm';
+import { AdvertisementPopupModal } from './components/AdvertisementPopupModal';
+import { SchoolLogoShowcaseModal } from './components/SchoolLogoShowcaseModal';
+import {
+  getActiveAdvertisements,
+  selectRotatedAdvertisement
+} from './utils/schoolUtils';
+
+const STORAGE_KEY_LAST_AD_INDEX = 'srt_school_last_ad_index_v1';
+
+const MainAppContent: React.FC = () => {
+  const { config } = useSchoolConfig();
+
+  const [viewMode, setViewMode] = useState<'public' | 'apply-admission' | 'admin'>(() => {
+    if (window.location.hash === '#admin') return 'admin';
+    if (window.location.hash === '#apply-admission') return 'apply-admission';
+    return 'public';
+  });
+
+  const activeAds = getActiveAdvertisements(config.advertisements);
+  const [adModalOpen, setAdModalOpen] = useState(false);
+  const [currentAdIndex, setCurrentAdIndex] = useState(0);
+  const [logoShowcaseOpen, setLogoShowcaseOpen] = useState(false);
+
+  // Rotate to a different advertisement each time the public page is opened
+  useEffect(() => {
+    if (viewMode !== 'public') return;
+    if (!config.permissions.showAdPopup || activeAds.length === 0) return;
+
+    let prevIndex: number | null = null;
+    try {
+      const savedIdx = localStorage.getItem(STORAGE_KEY_LAST_AD_INDEX);
+      if (savedIdx !== null) {
+        const parsed = parseInt(savedIdx, 10);
+        if (!Number.isNaN(parsed)) {
+          prevIndex = parsed;
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    const rotated = selectRotatedAdvertisement(config.advertisements, prevIndex);
+    setCurrentAdIndex(rotated.nextIndex);
+    try {
+      localStorage.setItem(STORAGE_KEY_LAST_AD_INDEX, String(rotated.nextIndex));
+    } catch {
+      // ignore
+    }
+    setAdModalOpen(true);
+    // Run on initial public mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      if (window.location.hash === '#admin') {
+        setViewMode('admin');
+      } else if (window.location.hash === '#apply-admission') {
+        setViewMode('apply-admission');
+      } else {
+        setViewMode('public');
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const handleOpenAdmissionQuestionPage = () => {
+    setViewMode('apply-admission');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenAdminPage = () => {
+    setViewMode('admin');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBackToPublicSite = () => {
+    if (window.location.hash === '#admin' || window.location.hash === '#apply-admission') {
+      window.history.pushState('', document.title, window.location.pathname);
+    }
+    setViewMode('public');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleManualOpenAdPopup = () => {
+    if (activeAds.length === 0) return;
+    const rotated = selectRotatedAdvertisement(config.advertisements, currentAdIndex);
+    setCurrentAdIndex(rotated.nextIndex);
+    try {
+      localStorage.setItem(STORAGE_KEY_LAST_AD_INDEX, String(rotated.nextIndex));
+    } catch {
+      // ignore
+    }
+    setAdModalOpen(true);
+  };
+
+  return (
+    <>
+      {viewMode === 'admin' ? (
+        <AdminSettingsPage onBackToSite={handleBackToPublicSite} />
+      ) : viewMode === 'apply-admission' ? (
+        <AdmissionQuestionForm
+          isStandalonePage
+          idPrefix="page-adm"
+          onBackToHome={handleBackToPublicSite}
+          onOpenAdmin={handleOpenAdminPage}
+        />
+      ) : (
+        <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
+          {/* Sticky Navigation Bar */}
+          <Navbar
+            onApplyForAdmission={handleOpenAdmissionQuestionPage}
+            onOpenLogoShowcase={() => setLogoShowcaseOpen(true)}
+            onOpenAdPopup={handleManualOpenAdPopup}
+            onOpenAdmin={handleOpenAdminPage}
+          />
+
+          {/* Main Content Flow */}
+          <main className="flex-1 w-full max-w-[100vw] overflow-x-hidden">
+            {/* 1. Hero Section + Announcement Ticker + Animated Logo Crest Card */}
+            <HeroSection
+              onApplyForAdmission={handleOpenAdmissionQuestionPage}
+              onOpenLogoShowcase={() => setLogoShowcaseOpen(true)}
+              onOpenAdPopup={handleManualOpenAdPopup}
+            />
+
+            {/* 2. About Us (Correspondent PRANAV.J), 3. Why Choose SRT, 4. Animated Statistics */}
+            <AboutAndStats />
+
+            {/* 5. Admissions (Timeline, Eligibility, Documents, PDF Prospectus & PDF Application Form) */}
+            <AdmissionsSection
+              onApplyForAdmission={handleOpenAdmissionQuestionPage}
+              onOpenAdmin={handleOpenAdminPage}
+            />
+
+            {/* 6. Academics & Facilities Tabs, 7. Events & Gallery + Lightbox + Calendar */}
+            <AcademicsAndGallery />
+
+            {/* 8. Achievements & Testimonials Carousel, 9. News & Announcements */}
+            <AchievementsAndNews />
+
+            {/* 10. Contact Us & Map, 11. Social Media Hub, 12. Footer */}
+            <ContactAndFooter onOpenAdmin={handleOpenAdminPage} />
+          </main>
+
+          {/* Rotating Advertisement Pop-Up Modal (Shows a Different Ad Each Time Opened) */}
+          <AdvertisementPopupModal
+            isOpen={adModalOpen}
+            onClose={() => setAdModalOpen(false)}
+            activeAds={activeAds}
+            currentAdIndex={currentAdIndex}
+            onSelectAdIndex={(idx) => {
+              setCurrentAdIndex(idx);
+              try {
+                localStorage.setItem(STORAGE_KEY_LAST_AD_INDEX, String(idx));
+              } catch {
+                // ignore
+              }
+            }}
+            onApplyForAdmission={handleOpenAdmissionQuestionPage}
+            onOpenLogoShowcase={() => setLogoShowcaseOpen(true)}
+          />
+
+          {/* Animated School Crest & Official Logo View Modal */}
+          <SchoolLogoShowcaseModal
+            isOpen={logoShowcaseOpen}
+            onClose={() => setLogoShowcaseOpen(false)}
+            onApplyForAdmission={handleOpenAdmissionQuestionPage}
+          />
+        </div>
+      )}
+    </>
+  );
+};
+
+export default function App() {
+  return (
+    <SchoolProvider>
+      <MainAppContent />
+    </SchoolProvider>
+  );
+}

@@ -52,95 +52,31 @@ create table if not exists public.admission_applications (
 );
 
 -- ============================================================================
--- Table Grants for Supabase anon & authenticated roles (required alongside RLS)
+-- Table Grants & Disable RLS on all tables (as requested)
 -- ============================================================================
 
 grant usage on schema public to anon, authenticated;
 
-grant select on public.school_config to anon, authenticated;
-grant insert, update on public.school_config to authenticated;
+grant select, insert, update, delete on public.school_config to anon, authenticated;
+grant select, insert, update, delete on public.enquiries to anon, authenticated;
+grant select, insert, update, delete on public.admission_applications to anon, authenticated;
 
-grant insert on public.enquiries to anon, authenticated;
-grant select, delete on public.enquiries to authenticated;
+alter table public.school_config disable row level security;
+alter table public.enquiries disable row level security;
+alter table public.admission_applications disable row level security;
 
-grant select, insert on public.admission_applications to anon, authenticated;
-grant update, delete on public.admission_applications to authenticated;
-
--- ============================================================================
--- Row Level Security (RLS)
--- Public visitors can read school_config and submit enquiries / admissions.
--- Only authenticated Supabase Admin users can edit config, manage admissions,
--- or read/delete enquiries & applications.
--- ============================================================================
-
-alter table public.school_config enable row level security;
-alter table public.enquiries enable row level security;
-alter table public.admission_applications enable row level security;
-
--- school_config policies
 drop policy if exists "Public can read school_config" on public.school_config;
-create policy "Public can read school_config"
-  on public.school_config for select
-  to anon, authenticated
-  using (true);
-
 drop policy if exists "Admins can insert school_config" on public.school_config;
-create policy "Admins can insert school_config"
-  on public.school_config for insert
-  to authenticated
-  with check (true);
-
 drop policy if exists "Admins can update school_config" on public.school_config;
-create policy "Admins can update school_config"
-  on public.school_config for update
-  to authenticated
-  using (true)
-  with check (true);
 
--- enquiries policies
 drop policy if exists "Public can submit enquiries" on public.enquiries;
-create policy "Public can submit enquiries"
-  on public.enquiries for insert
-  to anon, authenticated
-  with check (true);
-
 drop policy if exists "Admins can read enquiries" on public.enquiries;
-create policy "Admins can read enquiries"
-  on public.enquiries for select
-  to authenticated
-  using (true);
-
 drop policy if exists "Admins can delete enquiries" on public.enquiries;
-create policy "Admins can delete enquiries"
-  on public.enquiries for delete
-  to authenticated
-  using (true);
 
--- admission_applications policies
 drop policy if exists "Public can submit admission applications" on public.admission_applications;
-create policy "Public can submit admission applications"
-  on public.admission_applications for insert
-  to anon, authenticated
-  with check (true);
-
 drop policy if exists "Public can read admission numbers for auto-ordering" on public.admission_applications;
-create policy "Public can read admission numbers for auto-ordering"
-  on public.admission_applications for select
-  to anon, authenticated
-  using (true);
-
 drop policy if exists "Admins can update admission applications" on public.admission_applications;
-create policy "Admins can update admission applications"
-  on public.admission_applications for update
-  to authenticated
-  using (true)
-  with check (true);
-
 drop policy if exists "Admins can delete admission applications" on public.admission_applications;
-create policy "Admins can delete admission applications"
-  on public.admission_applications for delete
-  to authenticated
-  using (true);
 
 -- ============================================================================
 -- Supabase Storage Bucket for School Images (logo, hero, gallery, ads, etc.)

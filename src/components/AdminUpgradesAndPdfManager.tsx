@@ -25,6 +25,8 @@ import {
   generateSchoolProspectusPdf
 } from '../utils/schoolUtils';
 import { SafeImage } from './SafeImage';
+import { EditableSectionCard } from './EditableSectionCard';
+import { uploadImageToSupabase } from '../lib/supabase';
 
 interface AdminUpgradesAndPdfManagerProps {
   onToast: (msg: string) => void;
@@ -59,44 +61,47 @@ export const AdminUpgradesAndPdfManager: React.FC<AdminUpgradesAndPdfManagerProp
     '____________________________________________________________________'
   );
 
-  const handleImageFileUpload = (
+  const handleImageFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    onLoaded: (dataUrl: string) => void
+    onLoaded: (publicUrl: string) => void
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        onLoaded(reader.result);
-        onToast('Advertisement image uploaded.');
-      }
-    };
-    reader.readAsDataURL(file);
+    onToast('Uploading advertisement image to Supabase Storage...');
+    try {
+      const publicUrl = await uploadImageToSupabase(file, 'ads');
+      onLoaded(publicUrl);
+      onToast('Advertisement image uploaded to Supabase Storage.');
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Advertisement image upload failed.');
+    } finally {
+      e.target.value = '';
+    }
   };
 
-  const handleCustomPdfUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCustomPdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        const dataUrl = reader.result;
-        updateConfig((prev) => ({
-          ...prev,
-          admissions: {
-            ...prev.admissions,
-            applicationFormTemplate: {
-              ...prev.admissions.applicationFormTemplate,
-              customPdfDataUrl: dataUrl,
-              customPdfFileName: file.name.endsWith('.pdf') ? file.name : `${file.name}.pdf`
-            }
+    onToast('Uploading custom PDF to Supabase Storage...');
+    try {
+      const publicUrl = await uploadImageToSupabase(file, 'general');
+      updateConfig((prev) => ({
+        ...prev,
+        admissions: {
+          ...prev.admissions,
+          applicationFormTemplate: {
+            ...prev.admissions.applicationFormTemplate,
+            customPdfDataUrl: publicUrl,
+            customPdfFileName: file.name.endsWith('.pdf') ? file.name : `${file.name}.pdf`
           }
-        }));
-        onToast(`Custom PDF Application Form (${file.name}) uploaded and active.`);
-      }
-    };
-    reader.readAsDataURL(file);
+        }
+      }));
+      onToast(`Custom PDF Application Form (${file.name}) uploaded to Supabase Storage.`);
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Custom PDF upload failed.');
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const handleAddAdvertisement = (e: React.FormEvent) => {
@@ -310,6 +315,11 @@ export const AdminUpgradesAndPdfManager: React.FC<AdminUpgradesAndPdfManagerProp
       {/* ====================================================================
           SUB-TAB 1: ROTATING POP-UP ADVERTISEMENTS (UPLOAD, EDIT & REMOVE)
       ==================================================================== */}
+      <EditableSectionCard
+        title="Advertisements, PDF Template & Official School Profile"
+        subtitle="Click Edit to upload ads to Supabase Storage, customize the PDF form, or edit UDISE & profile details"
+        onSaved={onToast}
+      >
       {subTab === 'ads' && (
         <div className="space-y-6">
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
@@ -1066,6 +1076,7 @@ export const AdminUpgradesAndPdfManager: React.FC<AdminUpgradesAndPdfManagerProp
           </div>
         </div>
       )}
+      </EditableSectionCard>
     </section>
   );
 };

@@ -42,6 +42,8 @@ import {
 import { SafeImage } from './SafeImage';
 import { AdminAdmissionsManager } from './AdminAdmissionsManager';
 import { AdminUpgradesAndPdfManager } from './AdminUpgradesAndPdfManager';
+import { EditableSectionCard } from './EditableSectionCard';
+import { uploadImageToSupabase, isSupabaseConfigured } from '../lib/supabase';
 
 interface AdminSettingsPageProps {
   onBackToSite: () => void;
@@ -72,13 +74,20 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
     updateAdminPassword,
     isAdminUnlocked,
     setIsAdminUnlocked,
+    adminUser,
+    authLoading,
+    syncError,
+    signInAdmin,
+    signOutAdmin,
     enquiries,
     deleteEnquiry
   } = useSchoolConfig();
 
-  // Lock screen state
+  // Supabase Auth Lock screen state
+  const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [showLockPass, setShowLockPass] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
   const [lockError, setLockError] = useState<string | null>(null);
 
   // Dashboard active tab
@@ -156,32 +165,41 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
     }, 3000);
   };
 
-  const handleUnlockSubmit = (e: React.FormEvent) => {
+  const handleUnlockSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (verifyAdminPassword(passwordInput.trim(), adminPassword)) {
-      setIsAdminUnlocked(true);
-      setLockError(null);
-      setPasswordInput('');
+    if (!emailInput.trim() || !passwordInput) {
+      setLockError('Please enter your Supabase Admin email and password.');
+      return;
+    }
+    setSigningIn(true);
+    setLockError(null);
+    const { error } = await signInAdmin(emailInput.trim(), passwordInput);
+    setSigningIn(false);
+    if (error) {
+      setLockError(error);
     } else {
-      setLockError('Incorrect admin password. Please enter the valid lock password.');
+      setPasswordInput('');
     }
   };
 
-  // Convert local file upload to Data URL so non-technical admins can upload photos from device
-  const handleFileUpload = (
+  // Upload image directly to Supabase Storage and store the public URL
+  const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    onLoaded: (dataUrl: string) => void
+    onLoaded: (publicUrl: string) => void,
+    folder: 'logo' | 'correspondent' | 'hero' | 'gallery' | 'ads' | 'toppers' | 'general' = 'general'
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        onLoaded(reader.result);
-        triggerToast('Photo uploaded and saved.');
-      }
-    };
-    reader.readAsDataURL(file);
+    triggerToast('Uploading image to Supabase Storage...');
+    try {
+      const publicUrl = await uploadImageToSupabase(file, folder);
+      onLoaded(publicUrl);
+      triggerToast('Photo uploaded to Supabase Storage.');
+    } catch (err) {
+      triggerToast(err instanceof Error ? err.message : 'Failed to upload image to Supabase.');
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const applyAndResolveLocationLink = async (inputStr: string, showToastMsg = true) => {
@@ -512,8 +530,18 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
           </div>
 
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Enter the administrator lock password to access full settings for admissions open/close, dark/light theme, Google Map live location link, photos, and all school content.
+            Sign in with your Supabase Admin email and password to manage admissions, upload photos to Supabase Storage, and update live website settings.
           </p>
+
+          {!isSupabaseConfigured && (
+            <div
+              role="alert"
+              className="p-3.5 rounded-xl bg-amber-950/70 border border-amber-700 text-amber-200 text-xs leading-relaxed"
+            >
+              Supabase environment variables (<code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
+              <code className="font-mono">VITE_SUPABASE_ANON_KEY</code>) are not configured yet.
+            </div>
+          )}
 
           {lockError && (
             <div
@@ -528,10 +556,32 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
           <form onSubmit={handleUnlockSubmit} className="space-y-4">
             <div>
               <label
+                htmlFor="admin-lock-email"
+                className="block text-xs font-semibold text-slate-300 mb-1.5"
+              >
+                Admin Email
+              </label>
+              <input
+                id="admin-lock-email"
+                type="email"
+                value={emailInput}
+                onChange={(e) => {
+                  setEmailInput(e.target.value);
+                  if (lockError) setLockError(null);
+                }}
+                placeholder="admin@srtschool.edu.in"
+                autoFocus
+                required
+                className="w-full px-4 py-3 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+            </div>
+
+            <div>
+              <label
                 htmlFor="admin-lock-password"
                 className="block text-xs font-semibold text-slate-300 mb-1.5"
               >
-                Admin Lock Password
+                Admin Password
               </label>
               <div className="relative">
                 <input
@@ -542,8 +592,8 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                     setPasswordInput(e.target.value);
                     if (lockError) setLockError(null);
                   }}
-                  placeholder="Enter admin lock password"
-                  autoFocus
+                  placeholder="Enter your Supabase Admin password"
+                  required
                   className="w-full pl-4 pr-11 py-3 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
                 <button
@@ -559,10 +609,11 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
 
             <button
               type="submit"
-              className="w-full py-3.5 px-6 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              disabled={signingIn || authLoading}
+              className="w-full py-3.5 px-6 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
             >
               <Unlock className="w-4 h-4" />
-              <span>Unlock Admin Settings</span>
+              <span>{signingIn ? 'Signing in...' : 'Sign In to Admin Portal'}</span>
             </button>
           </form>
         </div>
@@ -594,7 +645,11 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
               </div>
               <div className="text-[11px] text-emerald-400 flex items-center gap-1 truncate">
                 <CheckCircle2 className="w-3 h-3 shrink-0" />
-                <span className="truncate">All changes automatically saved to live website</span>
+                <span className="truncate">
+                  {syncError
+                    ? `Sync notice: ${syncError}`
+                    : `Connected to Supabase (${adminUser?.email || 'Admin'}) · Click Edit on any section`}
+                </span>
               </div>
             </div>
           </div>
@@ -635,11 +690,13 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
 
             <button
               type="button"
-              onClick={() => setIsAdminUnlocked(false)}
+              onClick={() => {
+                void signOutAdmin();
+              }}
               className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
             >
               <Lock className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden xs:inline sm:inline">Lock Admin</span>
+              <span className="hidden xs:inline sm:inline">Sign Out</span>
             </button>
 
             <button
@@ -672,16 +729,19 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
             MASTER QUICK SETTINGS BAR (ADMISSIONS OPEN/CLOSE, ADMIN-ONLY THEME,
             AND GOOGLE MAP LIVE LOCATION PASTE LINK)
         ==================================================================== */}
-        <section
-          aria-label="Master Quick Settings"
-          className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border-2 border-blue-900/20 dark:border-amber-500/30 shadow-xs space-y-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3.5">
+        <section aria-label="Master Quick Settings">
+          <EditableSectionCard
+            title="Master Quick Settings Control Panel"
+            subtitle="Admissions status, website theme, and live Google Maps location"
+            onSaved={triggerToast}
+            className="bg-white dark:bg-slate-900 border-2 border-blue-900/20 dark:border-amber-500/30 shadow-xs"
+          >
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
             <div className="flex items-center gap-2">
               <Sliders className="w-4 h-4 text-blue-900 dark:text-amber-400" />
-              <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                Master Quick Settings Control Panel
-              </h2>
+              <span className="font-display text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Quick Controls
+              </span>
             </div>
             <span className="text-xs text-slate-500 dark:text-slate-400">
               Instant controls for Admission Status, Admin-Only Website Theme, and Google Map Live Location Link
@@ -874,6 +934,7 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
               />
             </div>
           </div>
+          </EditableSectionCard>
         </section>
 
         {/* ====================================================================
@@ -928,6 +989,11 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
             TAB 1: GENERAL, CORRESPONDENT, CUSTOM DETAILS, WHY SRT & STATS
         ==================================================================== */}
         {activeTab === 'general' && (
+          <EditableSectionCard
+            title="1. School Identity, Logo, Correspondent & Details"
+            subtitle="Click Edit to modify school name, crest logo, correspondent message, or extra details"
+            onSaved={triggerToast}
+          >
           <div className="space-y-8">
             {/* School Identity & Official Logo Card */}
             <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6">
@@ -956,8 +1022,10 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                       accept="image/*"
                       className="hidden"
                       onChange={(e) =>
-                        handleFileUpload(e, (dataUrl) =>
-                          updateConfig((prev) => ({ ...prev, logo: dataUrl }))
+                        handleFileUpload(
+                          e,
+                          (dataUrl) => updateConfig((prev) => ({ ...prev, logo: dataUrl })),
+                          'logo'
                         )
                       }
                     />
@@ -1169,11 +1237,14 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                         accept="image/*"
                         className="hidden"
                         onChange={(e) =>
-                          handleFileUpload(e, (dataUrl) =>
-                            updateConfig((prev) => ({
-                              ...prev,
-                              correspondent: { ...prev.correspondent, photo: dataUrl }
-                            }))
+                          handleFileUpload(
+                            e,
+                            (dataUrl) =>
+                              updateConfig((prev) => ({
+                                ...prev,
+                                correspondent: { ...prev.correspondent, photo: dataUrl }
+                              })),
+                            'correspondent'
                           )
                         }
                       />
@@ -1478,12 +1549,18 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
               </div>
             </div>
           </div>
+          </EditableSectionCard>
         )}
 
         {/* ====================================================================
             TAB 2: CONTACT DETAILS, GOOGLE MAP LIVE LOCATION LINK & SOCIAL MEDIA
         ==================================================================== */}
         {activeTab === 'contact-socials' && (
+          <EditableSectionCard
+            title="2. Contact Details, Live Google Map & Social Links"
+            subtitle="Click Edit to update phone numbers, address, map location, or social URLs"
+            onSaved={triggerToast}
+          >
           <div className="space-y-8">
             {/* Location Copy-Paste Link & Live Map Preview */}
             <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6">
@@ -1731,12 +1808,18 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
               </div>
             </div>
           </div>
+          </EditableSectionCard>
         )}
 
         {/* ====================================================================
             TAB 3: ADMISSIONS OPEN/CLOSE CONTROL, STEPS, ELIGIBILITY & ENQUIRIES
         ==================================================================== */}
         {activeTab === 'admissions' && (
+          <EditableSectionCard
+            title="3. Admissions Status, Steps, Eligibility & Enquiries"
+            subtitle="Click Edit to change admission dates, steps, eligibility criteria, or manage enquiries"
+            onSaved={triggerToast}
+          >
           <div className="space-y-8">
             {/* Master Admission Status Control */}
             <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6">
@@ -2094,12 +2177,18 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
               )}
             </div>
           </div>
+          </EditableSectionCard>
         )}
 
         {/* ====================================================================
             TAB 4: ALL PHOTOS, HERO SLIDES, FACILITIES & GALLERY MANAGER
         ==================================================================== */}
         {activeTab === 'photos-gallery' && (
+          <EditableSectionCard
+            title="4. Hero Banners, Facilities & Photo Gallery"
+            subtitle="Click Edit to upload new photos to Supabase Storage or update captions"
+            onSaved={triggerToast}
+          >
           <div className="space-y-8">
             {/* Hero Slideshow Photos & Text */}
             <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6">
@@ -2173,12 +2262,15 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                         accept="image/*"
                         className="hidden"
                         onChange={(e) =>
-                          handleFileUpload(e, (dataUrl) =>
-                            updateConfig((prev) => {
-                              const next = [...prev.heroSlides];
-                              next[idx] = { ...next[idx], image: dataUrl };
-                              return { ...prev, heroSlides: next };
-                            })
+                          handleFileUpload(
+                            e,
+                            (dataUrl) =>
+                              updateConfig((prev) => {
+                                const next = [...prev.heroSlides];
+                                next[idx] = { ...next[idx], image: dataUrl };
+                                return { ...prev, heroSlides: next };
+                              }),
+                            'hero'
                           )
                         }
                       />
@@ -2256,12 +2348,15 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                               accept="image/*"
                               className="hidden"
                               onChange={(e) =>
-                                handleFileUpload(e, (dataUrl) =>
-                                  updateConfig((prev) => {
-                                    const next = [...prev.facilitiesTabs];
-                                    next[idx] = { ...next[idx], image: dataUrl };
-                                    return { ...prev, facilitiesTabs: next };
-                                  })
+                                handleFileUpload(
+                                  e,
+                                  (dataUrl) =>
+                                    updateConfig((prev) => {
+                                      const next = [...prev.facilitiesTabs];
+                                      next[idx] = { ...next[idx], image: dataUrl };
+                                      return { ...prev, facilitiesTabs: next };
+                                    }),
+                                  'gallery'
                                 )
                               }
                             />
@@ -2344,7 +2439,9 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                         type="file"
                         accept="image/*"
                         className="hidden"
-                        onChange={(e) => handleFileUpload(e, (dataUrl) => setNewPhotoUrl(dataUrl))}
+                        onChange={(e) =>
+                          handleFileUpload(e, (dataUrl) => setNewPhotoUrl(dataUrl), 'gallery')
+                        }
                       />
                     </label>
                   </div>
@@ -2427,12 +2524,15 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                           accept="image/*"
                           className="hidden"
                           onChange={(e) =>
-                            handleFileUpload(e, (dataUrl) =>
-                              updateConfig((prev) => {
-                                const next = [...prev.gallery];
-                                next[idx] = { ...next[idx], image: dataUrl };
-                                return { ...prev, gallery: next };
-                              })
+                            handleFileUpload(
+                              e,
+                              (dataUrl) =>
+                                updateConfig((prev) => {
+                                  const next = [...prev.gallery];
+                                  next[idx] = { ...next[idx], image: dataUrl };
+                                  return { ...prev, gallery: next };
+                                }),
+                              'gallery'
                             )
                           }
                         />
@@ -2443,12 +2543,18 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
               </div>
             </div>
           </div>
+          </EditableSectionCard>
         )}
 
         {/* ====================================================================
             TAB 5: EVENTS, TOPPERS, AWARDS, TESTIMONIALS & NEWS EDITOR
         ==================================================================== */}
         {activeTab === 'events-news' && (
+          <EditableSectionCard
+            title="5. Events, Toppers, Notices & Testimonials"
+            subtitle="Click Edit to add, update, or remove campus events, toppers, notices, or reviews"
+            onSaved={triggerToast}
+          >
           <div className="space-y-8">
             {/* Upcoming Events */}
             <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
@@ -2921,12 +3027,18 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
               </div>
             </div>
           </div>
+          </EditableSectionCard>
         )}
 
         {/* ====================================================================
             TAB 6: PERMISSIONS, ADMIN-ONLY THEME & PASSWORD CHANGE
         ==================================================================== */}
         {activeTab === 'permissions-security' && (
+          <EditableSectionCard
+            title="6. Website Permissions, Theme & Security"
+            subtitle="Click Edit to toggle website visibility sections or update admin security"
+            onSaved={triggerToast}
+          >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Website Permissions & Feature Visibility */}
             <div className="lg:col-span-7 p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6">
@@ -3159,6 +3271,7 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
               </form>
             </div>
           </div>
+          </EditableSectionCard>
         )}
       </div>
     </div>

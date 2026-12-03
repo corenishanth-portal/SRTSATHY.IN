@@ -42,7 +42,7 @@ const MainAppContent: React.FC = () => {
 
     let prevIndex: number | null = null;
     try {
-      const savedIdx = localStorage.getItem(STORAGE_KEY_LAST_AD_INDEX);
+      const savedIdx = window.sessionStorage.getItem(STORAGE_KEY_LAST_AD_INDEX);
       if (savedIdx !== null) {
         const parsed = parseInt(savedIdx, 10);
         if (!Number.isNaN(parsed)) {
@@ -56,7 +56,7 @@ const MainAppContent: React.FC = () => {
     const rotated = selectRotatedAdvertisement(config.advertisements, prevIndex);
     setCurrentAdIndex(rotated.nextIndex);
     try {
-      localStorage.setItem(STORAGE_KEY_LAST_AD_INDEX, String(rotated.nextIndex));
+      window.sessionStorage.setItem(STORAGE_KEY_LAST_AD_INDEX, String(rotated.nextIndex));
     } catch {
       // ignore
     }
@@ -119,7 +119,7 @@ const MainAppContent: React.FC = () => {
     const rotated = selectRotatedAdvertisement(config.advertisements, currentAdIndex);
     setCurrentAdIndex(rotated.nextIndex);
     try {
-      localStorage.setItem(STORAGE_KEY_LAST_AD_INDEX, String(rotated.nextIndex));
+      window.sessionStorage.setItem(STORAGE_KEY_LAST_AD_INDEX, String(rotated.nextIndex));
     } catch {
       // ignore
     }

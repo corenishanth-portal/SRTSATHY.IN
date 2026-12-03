@@ -105,7 +105,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                     <img
                       src={logoSrc}
                       alt={`${config.name} Crest`}
-                      className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-full object-contain bg-white p-1 border-2 border-amber-400 shadow-md group-hover:scale-105 transition-transform animate-logo-zoom-pulse"
+                      className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full object-contain bg-white p-0.5 border-2 border-amber-400 shadow-md contrast-110 saturate-110 group-hover:scale-105 transition-transform animate-logo-zoom-pulse"
                     />
                   </button>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 break-words">
@@ -237,11 +237,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       aria-hidden="true"
                       className="absolute -inset-2 rounded-full border border-amber-300/30 animate-crest-halo-reverse"
                     />
-                    <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-white p-2 border-2 border-amber-400 shadow-xl animate-logo-zoom-pulse group-hover:scale-105 transition-transform flex items-center justify-center overflow-hidden">
+                    <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white p-0.5 border-2 border-amber-400 shadow-xl animate-logo-zoom-pulse group-hover:scale-105 transition-transform flex items-center justify-center overflow-hidden">
                       <img
                         src={logoSrc}
                         alt={`${config.name} Animated Official Logo`}
-                        className="w-full h-full rounded-full object-contain"
+                        className="w-full h-full rounded-full object-contain contrast-110 saturate-110 scale-105"
                       />
                     </div>
                   </button>

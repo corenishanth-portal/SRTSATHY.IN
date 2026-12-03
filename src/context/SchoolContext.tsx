@@ -251,6 +251,55 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, [approvalHistory]);
 
+  // Live cross-tab sync so changes made in #admin immediately update any open official web page tab
+  useEffect(() => {
+    const handleStorageSync = (e: StorageEvent) => {
+      if (!e.newValue) return;
+      try {
+        if (e.key === STORAGE_KEY_CONFIG) {
+          const parsed = JSON.parse(e.newValue);
+          setConfig((prev) => ({
+            ...SCHOOL_CONFIG,
+            ...prev,
+            ...parsed,
+            logo: parsed.logo || DEFAULT_SCHOOL_LOGO,
+            permissions: {
+              ...SCHOOL_CONFIG.permissions,
+              ...(parsed.permissions || {})
+            },
+            correspondent: {
+              ...SCHOOL_CONFIG.correspondent,
+              ...(parsed.correspondent || {})
+            },
+            contact: {
+              ...SCHOOL_CONFIG.contact,
+              ...(parsed.contact || {})
+            },
+            socials: {
+              ...SCHOOL_CONFIG.socials,
+              ...(parsed.socials || {})
+            }
+          }));
+        } else if (e.key === STORAGE_KEY_PASSWORD) {
+          setAdminPassword(e.newValue);
+        } else if (e.key === STORAGE_KEY_ENQUIRIES) {
+          setEnquiries(JSON.parse(e.newValue));
+        } else if (e.key === STORAGE_KEY_PENDING_ADMISSIONS) {
+          setPendingAdmissions(JSON.parse(e.newValue));
+        } else if (e.key === STORAGE_KEY_APPROVAL_HISTORY) {
+          setApprovalHistory(JSON.parse(e.newValue));
+        } else if (e.key === STORAGE_KEY_REJECTION_HISTORY) {
+          setRejectionHistory(JSON.parse(e.newValue));
+        }
+      } catch {
+        // Ignore malformed storage updates
+      }
+    };
+
+    window.addEventListener('storage', handleStorageSync);
+    return () => window.removeEventListener('storage', handleStorageSync);
+  }, []);
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY_REJECTION_HISTORY, JSON.stringify(rejectionHistory));

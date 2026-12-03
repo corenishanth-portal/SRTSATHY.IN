@@ -87,28 +87,16 @@ values ('school-assets', 'school-assets', true)
 on conflict (id) do update set public = true;
 
 drop policy if exists "Public can view school-assets" on storage.objects;
-create policy "Public can view school-assets"
-  on storage.objects for select
-  to anon, authenticated
-  using (bucket_id = 'school-assets');
-
 drop policy if exists "Admins can upload school-assets" on storage.objects;
-create policy "Admins can upload school-assets"
-  on storage.objects for insert
-  to anon, authenticated
-  with check (bucket_id = 'school-assets');
-
 drop policy if exists "Admins can update school-assets" on storage.objects;
-create policy "Admins can update school-assets"
-  on storage.objects for update
-  to anon, authenticated
-  using (bucket_id = 'school-assets');
-
 drop policy if exists "Admins can delete school-assets" on storage.objects;
-create policy "Admins can delete school-assets"
-  on storage.objects for delete
+drop policy if exists "Allow all access to school-assets" on storage.objects;
+
+create policy "Allow all access to school-assets"
+  on storage.objects for all
   to anon, authenticated
-  using (bucket_id = 'school-assets');
+  using (bucket_id = 'school-assets')
+  with check (bucket_id = 'school-assets');
 
 -- ============================================================================
 -- Enable Realtime for live Admin -> Public Website synchronization

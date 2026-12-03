@@ -159,7 +159,7 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
           <img
             src={logoSrc}
             alt={`${config.name} Official Logo`}
-            className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-contain bg-white p-1 border border-slate-200 shadow-xs shrink-0"
+            className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-contain bg-white p-1 border-2 border-amber-400/80 shadow-xs animate-logo-zoom-pulse shrink-0"
           />
           <div className="min-w-0">
             <div className="text-xs font-bold uppercase tracking-wider text-blue-900 dark:text-amber-400 break-words">

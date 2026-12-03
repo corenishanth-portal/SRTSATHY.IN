@@ -100,12 +100,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   >
                     <span
                       aria-hidden="true"
-                      className="absolute -inset-1 rounded-xl border border-dashed border-amber-400/60 animate-crest-halo"
+                      className="absolute -inset-1 rounded-full border border-dashed border-amber-400/60 animate-crest-halo"
                     />
                     <img
                       src={logoSrc}
                       alt={`${config.name} Crest`}
-                      className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-contain bg-white p-1 border border-amber-400 shadow-md group-hover:scale-105 transition-transform"
+                      className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-full object-contain bg-white p-1 border-2 border-amber-400 shadow-md group-hover:scale-105 transition-transform animate-logo-zoom-pulse"
                     />
                   </button>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 break-words">
@@ -237,11 +237,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       aria-hidden="true"
                       className="absolute -inset-2 rounded-full border border-amber-300/30 animate-crest-halo-reverse"
                     />
-                    <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white p-2 border-2 border-amber-400 shadow-xl animate-crest-float animate-logo-glow group-hover:scale-105 transition-transform flex items-center justify-center">
+                    <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-white p-2 border-2 border-amber-400 shadow-xl animate-logo-zoom-pulse group-hover:scale-105 transition-transform flex items-center justify-center overflow-hidden">
                       <img
                         src={logoSrc}
                         alt={`${config.name} Animated Official Logo`}
-                        className="w-full h-full object-contain"
+                        className="w-full h-full rounded-full object-contain"
                       />
                     </div>
                   </button>

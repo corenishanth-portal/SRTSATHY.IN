@@ -84,11 +84,11 @@ export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = (
               title="Click to open Full Animated School Logo View"
               className="relative group shrink-0 cursor-pointer"
             >
-              <span className="absolute -inset-1 rounded-xl bg-gradient-to-tr from-amber-500 via-yellow-300 to-amber-600 opacity-75 blur-xs group-hover:opacity-100 transition-opacity" />
+              <span className="absolute -inset-1 rounded-full bg-gradient-to-tr from-amber-500 via-yellow-300 to-amber-600 opacity-75 blur-xs group-hover:opacity-100 transition-opacity" />
               <img
                 src={logoSrc}
                 alt={`${config.name} Official Crest`}
-                className="relative w-9 h-9 sm:w-11 sm:h-11 rounded-xl object-contain bg-white p-0.5 border border-amber-400 shadow-md"
+                className="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full object-contain bg-white p-0.5 border-2 border-amber-400 shadow-md animate-logo-zoom-pulse"
               />
             </button>
             <div className="min-w-0 flex-1">

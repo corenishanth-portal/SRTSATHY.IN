@@ -40,6 +40,7 @@ interface SchoolContextValue {
   configLoading: boolean;
   syncError: string | null;
   signInAdmin: (email: string, password: string) => Promise<{ error: string | null }>;
+  signInWithGoogle: () => Promise<{ error: string | null }>;
   signOutAdmin: () => Promise<void>;
   enquiries: SubmittedEnquiryRecord[];
   addEnquiry: (enquiry: SubmittedEnquiryRecord) => Promise<void>;
@@ -414,11 +415,36 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       password
     });
     if (error) {
+      if (error.message.toLowerCase().includes('invalid login credentials')) {
+        return {
+          error:
+            'Invalid email or password. Make sure this user exists and is confirmed in Supabase Dashboard → Authentication → Users, or use Google Sign-In below.'
+        };
+      }
       return { error: error.message };
     }
     setAdminUser(data.user ?? null);
     setIsAdminUnlocked(Boolean(data.user));
     await Promise.all([fetchEnquiries(), fetchAdmissions()]);
+    return { error: null };
+  };
+
+  const signInWithGoogle = async (): Promise<{ error: string | null }> => {
+    if (!supabase) {
+      return {
+        error:
+          'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your environment variables.'
+      };
+    }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/#admin`
+      }
+    });
+    if (error) {
+      return { error: error.message };
+    }
     return { error: null };
   };
 
@@ -598,6 +624,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         configLoading,
         syncError,
         signInAdmin,
+        signInWithGoogle,
         signOutAdmin,
         enquiries,
         addEnquiry,

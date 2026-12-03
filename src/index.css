@@ -81,6 +81,17 @@ iframe {
   }
 }
 
+@keyframes logo-light-zoom {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45), 0 0 18px 2px rgba(245, 158, 11, 0.28);
+  }
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 6px rgba(245, 158, 11, 0), 0 0 34px 8px rgba(245, 158, 11, 0.58);
+  }
+}
+
 @keyframes popup-spring-in {
   0% {
     opacity: 0;
@@ -118,6 +129,10 @@ iframe {
   animation: pulse-gold-glow 3.2s ease-in-out infinite;
 }
 
+.animate-logo-zoom-pulse {
+  animation: logo-light-zoom 2.8s ease-in-out infinite;
+}
+
 .animate-popup-spring {
   animation: popup-spring-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
@@ -131,6 +146,7 @@ iframe {
   .animate-crest-halo-reverse,
   .animate-crest-float,
   .animate-logo-glow,
+  .animate-logo-zoom-pulse,
   .animate-popup-spring {
     animation: none;
   }

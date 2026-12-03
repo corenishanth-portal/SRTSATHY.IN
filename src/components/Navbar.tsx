@@ -67,7 +67,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <img
               src={logoSrc}
               alt={`${config.name} Official Logo`}
-              className="relative w-9 h-9 sm:w-11 sm:h-11 rounded-xl object-contain bg-white p-0.5 border-2 border-amber-500/70 shadow-sm group-hover:scale-105 transition-transform animate-logo-glow shrink-0"
+              className="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full object-contain bg-white p-0.5 border-2 border-amber-500/85 shadow-sm group-hover:scale-110 transition-transform animate-logo-zoom-pulse shrink-0"
             />
           </button>
 

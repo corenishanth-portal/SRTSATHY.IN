@@ -96,15 +96,15 @@ export const SchoolLogoShowcaseModal: React.FC<SchoolLogoShowcaseModalProps> = (
 
             {/* Main Emblem Container */}
             <div
-              className={`relative rounded-full bg-white p-1.5 sm:p-2 border-4 border-amber-400 shadow-2xl transition-transform duration-500 overflow-hidden ${
-                zoomed ? 'scale-115 sm:scale-125' : 'scale-100'
+              className={`relative rounded-full bg-white p-1.5 sm:p-2 border-4 border-amber-400 shadow-2xl transition-all duration-500 overflow-hidden ${
+                animMode !== 'classic-still' ? 'animate-logo-zoom-pulse' : ''
               }`}
             >
               <img
                 src={logoSrc}
                 alt={`${config.name} Official School Crest`}
-                className={`w-36 h-36 sm:w-52 sm:h-52 rounded-full object-contain contrast-110 saturate-110 select-none ${
-                  animMode !== 'classic-still' ? 'animate-logo-zoom-pulse' : ''
+                className={`rounded-full object-contain crisp-logo contrast-125 select-none transition-all duration-500 ${
+                  zoomed ? 'w-48 h-48 sm:w-64 sm:h-64' : 'w-36 h-36 sm:w-52 sm:h-52'
                 }`}
               />
             </div>

@@ -481,7 +481,7 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
                 <img
                   src={config.logo || '/assets/aistudio/srt_logo_0bf6b9de.jpg'}
                   alt={`${config.name} Official Logo`}
-                  className="w-14 h-14 rounded-full object-contain bg-white p-0.5 border-2 border-amber-400/80 contrast-110 saturate-110 animate-logo-zoom-pulse shrink-0"
+                  className="w-14 h-14 rounded-full object-contain bg-white p-0.5 border-2 border-amber-400/80 crisp-logo contrast-125 animate-logo-zoom-pulse shrink-0"
                 />
                 <span>{config.name}</span>
               </div>

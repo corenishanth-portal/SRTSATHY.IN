@@ -363,7 +363,7 @@ export const AdmissionsSection: React.FC<AdmissionsSectionProps> = ({
                     <img
                       src={config.logo || DEFAULT_SCHOOL_LOGO}
                       alt={`${config.name} Crest`}
-                      className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-contain bg-white p-0.5 border-2 border-amber-400/80 contrast-110 saturate-110 animate-logo-zoom-pulse shrink-0"
+                      className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-contain bg-white p-0.5 border-2 border-amber-400/80 crisp-logo contrast-125 animate-logo-zoom-pulse shrink-0"
                     />
                     <div className="space-y-1 min-w-0">
                       <h3 className="font-display text-sm sm:text-xl font-bold text-slate-950 dark:text-white break-words">

@@ -88,7 +88,7 @@ export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = (
               <img
                 src={logoSrc}
                 alt={`${config.name} Official Crest`}
-                className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full object-contain bg-white p-0.5 border-2 border-amber-400 shadow-md contrast-110 saturate-110 animate-logo-zoom-pulse"
+                className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full object-contain bg-white p-0.5 border-2 border-amber-400 shadow-md crisp-logo contrast-125 animate-logo-zoom-pulse"
               />
             </button>
             <div className="min-w-0 flex-1">

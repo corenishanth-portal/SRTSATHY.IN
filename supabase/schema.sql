@@ -95,19 +95,19 @@ create policy "Public can view school-assets"
 drop policy if exists "Admins can upload school-assets" on storage.objects;
 create policy "Admins can upload school-assets"
   on storage.objects for insert
-  to authenticated
+  to anon, authenticated
   with check (bucket_id = 'school-assets');
 
 drop policy if exists "Admins can update school-assets" on storage.objects;
 create policy "Admins can update school-assets"
   on storage.objects for update
-  to authenticated
+  to anon, authenticated
   using (bucket_id = 'school-assets');
 
 drop policy if exists "Admins can delete school-assets" on storage.objects;
 create policy "Admins can delete school-assets"
   on storage.objects for delete
-  to authenticated
+  to anon, authenticated
   using (bucket_id = 'school-assets');
 
 -- ============================================================================

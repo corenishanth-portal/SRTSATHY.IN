@@ -175,12 +175,12 @@ export interface SchoolPermissions {
   showAdPopup: boolean;
 }
 
-// Local high-resolution generated assets
-const IMG_CAMPUS = '/src/assets/images/hero_campus_main_1794568487684.jpg';
-const IMG_CLASSROOM = '/src/assets/images/hero_smart_classroom_1794568487956.jpg';
-const IMG_CORRESPONDENT = '/src/assets/images/correspondent_portrait_1794568490059.jpg';
-const IMG_ROBOTICS = '/src/assets/images/science_robotics_lab_1794568491080.jpg';
-const IMG_SPORTS = '/src/assets/images/sports_athletics_complex_1794568490686.jpg';
+// Public static default assets (bundled into dist/assets/images for production & local dev)
+const IMG_CAMPUS = '/assets/images/hero_campus_main_1794568487684.jpg';
+const IMG_CLASSROOM = '/assets/images/hero_smart_classroom_1794568487956.jpg';
+const IMG_CORRESPONDENT = '/assets/images/correspondent_portrait_1794568490059.jpg';
+const IMG_ROBOTICS = '/assets/images/science_robotics_lab_1794568491080.jpg';
+const IMG_SPORTS = '/assets/images/sports_athletics_complex_1794568490686.jpg';
 
 export const DEFAULT_ADMIN_PASSWORD = 'srtschool1527';
 export const DEFAULT_SCHOOL_LOGO = '/assets/aistudio/srt_logo_0bf6b9de.jpg';

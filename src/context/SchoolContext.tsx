@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import type { User } from '@supabase/supabase-js';
 import {
   SCHOOL_CONFIG,
@@ -17,7 +17,7 @@ import {
   type StudentAdmissionApplicationInput,
   type AdmissionApplicationRecord
 } from '../utils/schoolUtils';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { supabase, isSupabaseConfigured, SCHOOL_ASSETS_BUCKET } from '../lib/supabase';
 
 export type SchoolConfigType = typeof SCHOOL_CONFIG;
 
@@ -29,7 +29,8 @@ export interface SubmittedEnquiryRecord extends AdmissionFormInput {
 interface SchoolContextValue {
   config: SchoolConfigType;
   updateConfig: (updater: (prev: SchoolConfigType) => SchoolConfigType) => void;
-  saveConfig: (nextConfig: SchoolConfigType) => Promise<{ error: string | null }>;
+  saveConfig: (nextConfig?: SchoolConfigType) => Promise<{ error: string | null }>;
+  seedDefaultsToSupabase: (preserveCurrent?: boolean) => Promise<{ error: string | null }>;
   resetConfigToDefaults: () => Promise<void>;
   adminPassword: string;
   updateAdminPassword: (newPassword: string) => void;
@@ -65,6 +66,11 @@ interface SchoolContextValue {
 
 const SchoolContext = createContext<SchoolContextValue | null>(null);
 
+function normalizeAssetPath(url: string | undefined): string {
+  if (!url) return '';
+  return url.replace(/^\/src\/assets\/images\//, '/assets/images/');
+}
+
 function mergeSchoolConfig(parsed: Partial<SchoolConfigType> | null | undefined): SchoolConfigType {
   if (!parsed || typeof parsed !== 'object') return SCHOOL_CONFIG;
 
@@ -95,6 +101,12 @@ function mergeSchoolConfig(parsed: Partial<SchoolConfigType> | null | undefined)
     }
   };
 
+  const mergedCorrespondent = {
+    ...SCHOOL_CONFIG.correspondent,
+    ...(parsed.correspondent || {}),
+    photo: normalizeAssetPath(parsed.correspondent?.photo || SCHOOL_CONFIG.correspondent.photo)
+  };
+
   return {
     ...SCHOOL_CONFIG,
     ...parsed,
@@ -103,18 +115,22 @@ function mergeSchoolConfig(parsed: Partial<SchoolConfigType> | null | undefined)
       ...SCHOOL_CONFIG.permissions,
       ...(parsed.permissions || {})
     },
-    correspondent: {
-      ...SCHOOL_CONFIG.correspondent,
-      ...(parsed.correspondent || {})
-    },
+    correspondent: mergedCorrespondent,
     contact: mergedContact,
     socials: {
       ...SCHOOL_CONFIG.socials,
       ...(parsed.socials || {})
     },
     admissions: mergedAdmissions,
-    heroSlides: Array.isArray(parsed.heroSlides) ? parsed.heroSlides : SCHOOL_CONFIG.heroSlides,
-    gallery: Array.isArray(parsed.gallery) ? parsed.gallery : SCHOOL_CONFIG.gallery,
+    heroSlides: Array.isArray(parsed.heroSlides)
+      ? parsed.heroSlides.map((s) => ({ ...s, image: normalizeAssetPath(s.image) }))
+      : SCHOOL_CONFIG.heroSlides,
+    facilitiesTabs: Array.isArray(parsed.facilitiesTabs)
+      ? parsed.facilitiesTabs.map((t) => ({ ...t, image: normalizeAssetPath(t.image) }))
+      : SCHOOL_CONFIG.facilitiesTabs,
+    gallery: Array.isArray(parsed.gallery)
+      ? parsed.gallery.map((g) => ({ ...g, image: normalizeAssetPath(g.image) }))
+      : SCHOOL_CONFIG.gallery,
     toppers: Array.isArray(parsed.toppers) ? parsed.toppers : SCHOOL_CONFIG.toppers,
     notices: Array.isArray(parsed.notices) ? parsed.notices : SCHOOL_CONFIG.notices,
     upcomingEvents: Array.isArray(parsed.upcomingEvents)
@@ -124,7 +140,7 @@ function mergeSchoolConfig(parsed: Partial<SchoolConfigType> | null | undefined)
       ? parsed.testimonials
       : SCHOOL_CONFIG.testimonials,
     advertisements: Array.isArray(parsed.advertisements)
-      ? parsed.advertisements
+      ? parsed.advertisements.map((a) => ({ ...a, image: normalizeAssetPath(a.image) }))
       : SCHOOL_CONFIG.advertisements,
     additionalDetails: Array.isArray(parsed.additionalDetails)
       ? parsed.additionalDetails
@@ -186,6 +202,8 @@ function mapAdmissionRecordToRow(rec: AdmissionApplicationRecord) {
 
 export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [config, setConfig] = useState<SchoolConfigType>(SCHOOL_CONFIG);
+  const configRef = useRef<SchoolConfigType>(SCHOOL_CONFIG);
+  const lastLocalMutationAtRef = useRef<number>(0);
   const [adminPassword, setAdminPassword] = useState<string>(DEFAULT_ADMIN_PASSWORD);
   const [adminUser, setAdminUser] = useState<User | null>(null);
   const [isAdminUnlocked, setIsAdminUnlocked] = useState<boolean>(false);
@@ -237,12 +255,18 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, [config.permissions.siteTheme]);
 
-  const fetchSchoolConfig = useCallback(async () => {
+  const fetchSchoolConfig = useCallback(async (force = false) => {
     if (!supabase) {
       setConfigLoading(false);
       return;
     }
+    // Avoid overwriting in-flight local Admin edits/uploads (e.g. when OS file picker closes and triggers window focus)
+    if (!force && Date.now() - lastLocalMutationAtRef.current < 5000) {
+      setConfigLoading(false);
+      return;
+    }
     try {
+      const requestStartedAt = Date.now();
       const { data, error } = await supabase
         .from('school_config')
         .select('data')
@@ -252,7 +276,24 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (error) {
         setSyncError(error.message);
       } else if (data?.data) {
-        setConfig(mergeSchoolConfig(data.data as Partial<SchoolConfigType>));
+        if (force || lastLocalMutationAtRef.current < requestStartedAt) {
+          const merged = mergeSchoolConfig(data.data as Partial<SchoolConfigType>);
+          configRef.current = merged;
+          setConfig(merged);
+        }
+        setSyncError(null);
+      } else {
+        // Seed initial default school_config row if none exists in Supabase yet
+        await supabase.from('school_config').upsert(
+          {
+            id: 'main',
+            data: SCHOOL_CONFIG,
+            updated_at: new Date().toISOString()
+          },
+          { onConflict: 'id' }
+        );
+        configRef.current = SCHOOL_CONFIG;
+        setConfig(SCHOOL_CONFIG);
         setSyncError(null);
       }
     } catch (err) {
@@ -376,9 +417,12 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       .subscribe();
 
     // Re-fetch live config whenever the tab regains focus, becomes visible, or hash route changes
-    const handleLiveRefresh = () => {
+    const handleLiveRefresh = (ev?: Event) => {
       if (document.visibilityState === 'hidden') return;
-      void fetchSchoolConfig();
+      // When inside #admin and window regains focus (e.g. closing the file picker), don't clobber active edits
+      if (ev?.type === 'focus' && window.location.hash === '#admin') return;
+      if (ev?.type === 'visibilitychange' && window.location.hash === '#admin') return;
+      void fetchSchoolConfig(ev?.type === 'hashchange');
       void fetchAdmissions();
     };
     window.addEventListener('focus', handleLiveRefresh);
@@ -417,22 +461,106 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     []
   );
 
-  const saveConfig = async (nextConfig: SchoolConfigType): Promise<{ error: string | null }> => {
-    setConfig(nextConfig);
-    return persistConfigToSupabase(nextConfig);
+  const saveConfig = async (nextConfig?: SchoolConfigType): Promise<{ error: string | null }> => {
+    const targetConfig = nextConfig ?? configRef.current;
+    lastLocalMutationAtRef.current = Date.now();
+    configRef.current = targetConfig;
+    setConfig(targetConfig);
+    return persistConfigToSupabase(targetConfig);
   };
 
   const updateConfig = (updater: (prev: SchoolConfigType) => SchoolConfigType) => {
-    setConfig((prev) => {
-      const next = updater(prev);
-      void persistConfigToSupabase(next);
-      return next;
-    });
+    lastLocalMutationAtRef.current = Date.now();
+    const next = updater(configRef.current);
+    configRef.current = next;
+    setConfig(next);
+    void persistConfigToSupabase(next);
+  };
+
+  const seedDefaultsToSupabase = async (
+    preserveCurrent = false
+  ): Promise<{ error: string | null }> => {
+    if (!supabase) {
+      return { error: 'Supabase is not configured.' };
+    }
+
+    const baseConfig = preserveCurrent ? configRef.current : SCHOOL_CONFIG;
+    const defaultAssetPaths = [
+      '/assets/aistudio/srt_logo_0bf6b9de.jpg',
+      '/assets/images/hero_campus_main_1794568487684.jpg',
+      '/assets/images/hero_smart_classroom_1794568487956.jpg',
+      '/assets/images/correspondent_portrait_1794568490059.jpg',
+      '/assets/images/science_robotics_lab_1794568491080.jpg',
+      '/assets/images/sports_athletics_complex_1794568490686.jpg'
+    ];
+
+    const urlMap: Record<string, string> = {};
+    for (const localUrl of defaultAssetPaths) {
+      try {
+        const res = await fetch(localUrl);
+        if (!res.ok) continue;
+        const blob = await res.blob();
+        const fileName = localUrl.split('/').pop() || 'image.jpg';
+        const remotePath = `defaults/${fileName}`;
+        const { error: upErr } = await supabase.storage
+          .from(SCHOOL_ASSETS_BUCKET)
+          .upload(remotePath, blob, {
+            upsert: true,
+            contentType: blob.type || 'image/jpeg'
+          });
+        if (!upErr) {
+          const { data } = supabase.storage.from(SCHOOL_ASSETS_BUCKET).getPublicUrl(remotePath);
+          if (data?.publicUrl) {
+            urlMap[fileName] = data.publicUrl;
+          }
+        }
+      } catch {
+        // Keep local path fallback if fetch/upload fails
+      }
+    }
+
+    const toSeededUrl = (u: string | undefined): string => {
+      const normalized = normalizeAssetPath(u);
+      if (!normalized || normalized.startsWith('http')) return normalized;
+      const fname = normalized.split('/').pop() || '';
+      return urlMap[fname] || normalized;
+    };
+
+    const seededConfig: SchoolConfigType = {
+      ...SCHOOL_CONFIG,
+      ...baseConfig,
+      logo: toSeededUrl(baseConfig.logo || DEFAULT_SCHOOL_LOGO),
+      correspondent: {
+        ...SCHOOL_CONFIG.correspondent,
+        ...baseConfig.correspondent,
+        photo: toSeededUrl(baseConfig.correspondent?.photo || SCHOOL_CONFIG.correspondent.photo)
+      },
+      heroSlides: (baseConfig.heroSlides || SCHOOL_CONFIG.heroSlides).map((s) => ({
+        ...s,
+        image: toSeededUrl(s.image)
+      })),
+      facilitiesTabs: (baseConfig.facilitiesTabs || SCHOOL_CONFIG.facilitiesTabs).map((t) => ({
+        ...t,
+        image: toSeededUrl(t.image)
+      })),
+      gallery: (baseConfig.gallery || SCHOOL_CONFIG.gallery).map((g) => ({
+        ...g,
+        image: toSeededUrl(g.image)
+      })),
+      advertisements: (baseConfig.advertisements || SCHOOL_CONFIG.advertisements).map((a) => ({
+        ...a,
+        image: toSeededUrl(a.image)
+      }))
+    };
+
+    lastLocalMutationAtRef.current = Date.now();
+    configRef.current = seededConfig;
+    setConfig(seededConfig);
+    return persistConfigToSupabase(seededConfig);
   };
 
   const resetConfigToDefaults = async () => {
-    setConfig(SCHOOL_CONFIG);
-    await persistConfigToSupabase(SCHOOL_CONFIG);
+    await seedDefaultsToSupabase(false);
   };
 
   const signInAdmin = async (
@@ -649,6 +777,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         config,
         updateConfig,
         saveConfig,
+        seedDefaultsToSupabase,
         resetConfigToDefaults,
         adminPassword,
         updateAdminPassword,

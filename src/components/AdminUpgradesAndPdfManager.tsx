@@ -50,7 +50,7 @@ export const AdminUpgradesAndPdfManager: React.FC<AdminUpgradesAndPdfManagerProp
   const [adCtaTarget, setAdCtaTarget] =
     useState<AdvertisementItem['ctaTarget']>('apply-admission');
   const [adImageUrl, setAdImageUrl] = useState(
-    '/src/assets/images/hero_campus_main_1794568487684.jpg'
+    '/assets/images/hero_campus_main_1794568487684.jpg'
   );
 
   // New PDF Application Form Field State

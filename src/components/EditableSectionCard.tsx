@@ -46,7 +46,7 @@ export const EditableSectionCard: React.FC<EditableSectionCardProps> = ({
   const handleSave = async () => {
     setIsSaving(true);
     setErrorMsg(null);
-    const { error } = await saveConfig(config);
+    const { error } = await saveConfig();
     setIsSaving(false);
     if (error) {
       setErrorMsg(error);

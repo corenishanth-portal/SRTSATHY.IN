@@ -24,13 +24,37 @@ import {
 const STORAGE_KEY_LAST_AD_INDEX = 'srt_school_last_ad_index_v1';
 
 const MainAppContent: React.FC = () => {
-  const { config } = useSchoolConfig();
+  const { config, isAdminUnlocked } = useSchoolConfig();
 
   const [viewMode, setViewMode] = useState<'public' | 'apply-admission' | 'admin'>(() => {
     if (window.location.hash === '#admin') return 'admin';
     if (window.location.hash === '#apply-admission') return 'apply-admission';
+    try {
+      if (
+        window.sessionStorage.getItem('srt_admin_oauth_pending') === '1' ||
+        new URLSearchParams(window.location.search).has('code')
+      ) {
+        return 'admin';
+      }
+    } catch {
+      // ignore
+    }
     return 'public';
   });
+
+  // Restore #admin hash cleanly after Google OAuth PKCE callback finishes
+  useEffect(() => {
+    try {
+      const pending = window.sessionStorage.getItem('srt_admin_oauth_pending') === '1';
+      if ((pending && isAdminUnlocked) || (isAdminUnlocked && new URLSearchParams(window.location.search).has('code'))) {
+        window.sessionStorage.removeItem('srt_admin_oauth_pending');
+        window.history.replaceState(null, document.title, `${window.location.pathname}#admin`);
+        setViewMode('admin');
+      }
+    } catch {
+      // ignore
+    }
+  }, [isAdminUnlocked]);
 
   const activeAds = getActiveAdvertisements(config.advertisements);
   const [adModalOpen, setAdModalOpen] = useState(false);

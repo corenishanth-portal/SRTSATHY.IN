@@ -599,13 +599,23 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your environment variables.'
       };
     }
+    try {
+      window.sessionStorage.setItem('srt_admin_oauth_pending', '1');
+    } catch {
+      // ignore
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/#admin`
+        redirectTo: `${window.location.origin}/`
       }
     });
     if (error) {
+      try {
+        window.sessionStorage.removeItem('srt_admin_oauth_pending');
+      } catch {
+        // ignore
+      }
       return { error: error.message };
     }
     return { error: null };

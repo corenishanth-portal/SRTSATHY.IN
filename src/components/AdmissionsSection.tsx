@@ -124,14 +124,34 @@ export const AdmissionsSection: React.FC<AdmissionsSectionProps> = ({
         {/* Section Header + Downloadable Prospectus & PDF Application Form */}
         <div className="flex flex-col gap-5">
           <div className="max-w-3xl space-y-2.5 min-w-0">
-            <div className="text-xs font-semibold tracking-wider text-blue-800 dark:text-amber-400 break-words">
-              Admissions {config.academicYear} · {config.boardAndMedium}
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wider text-blue-800 dark:text-amber-400 break-words">
+              <span>
+                Admissions {config.academicYear} · {config.boardAndMedium}
+              </span>
+              {!permissions.admissionsOpen && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/80 text-[11px] font-bold tracking-normal">
+                  <Lock className="w-3 h-3 shrink-0" />
+                  Admissions Closed
+                </span>
+              )}
             </div>
             <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 dark:text-white tracking-tight break-words">
               Transparent, Step-by-Step Admission Process
             </h2>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 break-words">
-              Applications are open for {config.classesOffered}. Download the official fillable/printable <strong>Application Form (PDF Only)</strong>, preview the form template, or complete the online admission registration below.
+              {permissions.admissionsOpen ? (
+                <>
+                  Applications are open for {config.classesOffered}. Download the official
+                  fillable/printable <strong>Application Form (PDF Only)</strong>, preview the form
+                  template, or complete the online admission registration below.
+                </>
+              ) : (
+                <>
+                  Online admission registration for {config.academicYear} ({config.classesOffered})
+                  is currently closed. Eligibility criteria, required documents, and official
+                  prospectus downloads remain available for reference below.
+                </>
+              )}
             </p>
           </div>
 
@@ -363,7 +383,7 @@ export const AdmissionsSection: React.FC<AdmissionsSectionProps> = ({
                     <img
                       src={config.logo || DEFAULT_SCHOOL_LOGO}
                       alt={`${config.name} Crest`}
-                      className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-contain bg-white p-0.5 border-2 border-amber-400/80 crisp-logo contrast-125 animate-logo-zoom-pulse shrink-0"
+                      className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-contain bg-white border-2 border-amber-400/80 crisp-logo animate-logo-zoom-pulse shrink-0"
                     />
                     <div className="space-y-1 min-w-0">
                       <h3 className="font-display text-sm sm:text-xl font-bold text-slate-950 dark:text-white break-words">

@@ -103,7 +103,7 @@ export const SchoolLogoShowcaseModal: React.FC<SchoolLogoShowcaseModalProps> = (
               <img
                 src={logoSrc}
                 alt={`${config.name} Official School Crest`}
-                className={`rounded-full object-contain crisp-logo contrast-125 select-none transition-all duration-500 ${
+                className={`rounded-full object-contain crisp-logo select-none transition-all duration-500 ${
                   zoomed ? 'w-48 h-48 sm:w-64 sm:h-64' : 'w-36 h-36 sm:w-52 sm:h-52'
                 }`}
               />

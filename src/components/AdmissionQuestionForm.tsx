@@ -5,7 +5,8 @@ import {
   ArrowLeft,
   ShieldCheck,
   Sparkles,
-  Send
+  Send,
+  Lock
 } from 'lucide-react';
 import { useSchoolConfig } from '../context/SchoolContext';
 import {
@@ -50,7 +51,7 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
   onOpenAdmin,
   idPrefix = 'adm-form'
 }) => {
-  const { config, nextAdmissionNumber, submitAdmissionApplication } = useSchoolConfig();
+  const { config, configLoading, nextAdmissionNumber, submitAdmissionApplication } = useSchoolConfig();
 
   const buildEmptyForm = (admNo: string): StudentAdmissionApplicationInput => ({
     studentName: '',
@@ -111,6 +112,13 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!config.permissions.admissionsOpen) {
+      setSubmitError(
+        config.admissions.closedMessage ||
+          `Online admission registration for ${config.academicYear} is currently closed.`
+      );
+      return;
+    }
     const validation = validateStudentAdmissionApplication(formData);
     if (!validation.valid) {
       setErrors(validation.errors);
@@ -139,6 +147,75 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
 
   const logoSrc = config.logo || DEFAULT_SCHOOL_LOGO;
 
+  if (isStandalonePage && configLoading) {
+    return (
+      <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-5 sm:py-8 px-3 sm:px-6 lg:px-8 flex items-center justify-center">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm px-6 py-5 text-sm font-semibold text-slate-600 dark:text-slate-300">
+          Checking admission portal status...
+        </div>
+      </div>
+    );
+  }
+
+  if (!config.permissions.admissionsOpen) {
+    const closedCard = (
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-amber-200 dark:border-amber-800/80 shadow-sm p-6 sm:p-8 space-y-5 min-w-0 max-w-full">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <img
+              src={logoSrc}
+              alt={`${config.name} Official Logo`}
+              className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-contain bg-white border-2 border-amber-400/80 shadow-xs crisp-logo animate-logo-zoom-pulse shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 break-words">
+                {config.name} · Admissions ({config.academicYear})
+              </div>
+              <h1 className="font-display text-lg sm:text-2xl font-bold text-slate-900 dark:text-white break-words">
+                Online Admissions Currently Closed
+              </h1>
+            </div>
+          </div>
+
+          {isStandalonePage && onBackToHome && (
+            <button
+              type="button"
+              onClick={onBackToHome}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span>Back to Website</span>
+            </button>
+          )}
+        </div>
+
+        <div className="p-5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 space-y-2.5 text-amber-950 dark:text-amber-200">
+          <div className="flex items-center gap-2 font-semibold text-sm">
+            <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span>Admission Registration Closed</span>
+          </div>
+          <p className="text-xs sm:text-sm leading-relaxed">
+            {config.admissions.closedMessage ||
+              `Online admission registration for ${config.academicYear} is currently paused by the school administration.`}
+          </p>
+          <div className="pt-1 text-xs font-semibold text-amber-900 dark:text-amber-300">
+            Admissions Helpline: {config.contact.phoneAdmissions} · {config.contact.emailAdmissions}
+          </div>
+        </div>
+      </div>
+    );
+
+    if (!isStandalonePage) {
+      return closedCard;
+    }
+
+    return (
+      <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-5 sm:py-8 px-3 sm:px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto space-y-6">{closedCard}</div>
+      </div>
+    );
+  }
+
   const formCard = (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-8 space-y-6 min-w-0 max-w-full overflow-x-hidden">
       {/* Header */}
@@ -147,7 +224,7 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
           <img
             src={logoSrc}
             alt={`${config.name} Official Logo`}
-            className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-contain bg-white p-0.5 border-2 border-amber-400/80 shadow-xs crisp-logo contrast-125 animate-logo-zoom-pulse shrink-0"
+            className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-contain bg-white border-2 border-amber-400/80 shadow-xs crisp-logo animate-logo-zoom-pulse shrink-0"
           />
           <div className="min-w-0">
             <div className="text-xs font-bold uppercase tracking-wider text-blue-900 dark:text-amber-400 break-words">

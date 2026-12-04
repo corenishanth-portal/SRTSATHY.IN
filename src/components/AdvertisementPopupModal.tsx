@@ -7,7 +7,8 @@ import {
   ArrowRight,
   Phone,
   MapPin,
-  Eye
+  Eye,
+  Lock
 } from 'lucide-react';
 import { useSchoolConfig } from '../context/SchoolContext';
 import { DEFAULT_SCHOOL_LOGO, type AdvertisementItem } from '../data/schoolData';
@@ -48,7 +49,11 @@ export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = (
 
   const handleCtaAction = () => {
     onClose();
-    if (currentAd.ctaTarget === 'apply-admission' && onApplyForAdmission) {
+    if (
+      currentAd.ctaTarget === 'apply-admission' &&
+      onApplyForAdmission &&
+      config.permissions.admissionsOpen
+    ) {
       onApplyForAdmission();
       return;
     }
@@ -76,7 +81,7 @@ export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = (
               <img
                 src={logoSrc}
                 alt={`${config.name} Official Crest`}
-                className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full object-contain bg-white p-0.5 border-2 border-amber-400 shadow-md crisp-logo contrast-125 animate-logo-zoom-pulse"
+                className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full object-contain bg-white border-2 border-amber-400 shadow-md crisp-logo animate-logo-zoom-pulse"
               />
             </div>
             <div className="min-w-0 flex-1">
@@ -132,7 +137,11 @@ export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = (
             {/* Floating Animated Logo Emblem Badge on Image */}
             <div className="absolute top-3 left-3 right-3 flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-xs border border-amber-400/40 text-amber-300 text-[11px] sm:text-xs font-semibold max-w-fit">
               <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span className="truncate">{currentAd.badgeText}</span>
+              <span className="truncate">
+                {!config.permissions.admissionsOpen && currentAd.ctaTarget === 'apply-admission'
+                  ? `Admissions Closed (${config.academicYear})`
+                  : currentAd.badgeText}
+              </span>
             </div>
 
             <div className="absolute bottom-3 left-3 right-3 p-2.5 sm:p-3 rounded-xl bg-slate-950/85 backdrop-blur-xs border border-white/15 space-y-0.5">
@@ -176,14 +185,25 @@ export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = (
             {/* Action Buttons */}
             <div className="space-y-3 pt-1">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleCtaAction}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer"
-                >
-                  <span>{currentAd.ctaText}</span>
-                  <ArrowRight className="w-4 h-4 shrink-0" />
-                </button>
+                {currentAd.ctaTarget === 'apply-admission' && !config.permissions.admissionsOpen ? (
+                  <button
+                    type="button"
+                    onClick={handleCtaAction}
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/40 font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer"
+                  >
+                    <Lock className="w-4 h-4 shrink-0" />
+                    <span>Admissions Closed · View Info</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleCtaAction}
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer"
+                  >
+                    <span>{currentAd.ctaText}</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
+                  </button>
+                )}
               </div>
 
               {/* Bottom Ad Rotation Switcher Bar */}

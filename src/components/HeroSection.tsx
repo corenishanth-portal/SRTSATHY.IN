@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, ArrowRight, PhoneCall, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ArrowRight, PhoneCall, Sparkles, Lock } from 'lucide-react';
 import { useSchoolConfig } from '../context/SchoolContext';
 import { DEFAULT_SCHOOL_LOGO } from '../data/schoolData';
-import { SafeImage } from './SafeImage';
 
 interface HeroSectionProps {
   onApplyForAdmission?: () => void;
@@ -16,6 +15,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const { config } = useSchoolConfig();
   const slides = config.heroSlides;
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
+  const fallbackHeroUrl = '/assets/images/hero_campus_main.png';
 
   useEffect(() => {
     if (slides.length <= 1) return;
@@ -25,17 +26,66 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     return () => clearInterval(timer);
   }, [slides.length]);
 
-  const activeSlide = slides[currentSlide] || slides[0];
+  // Preload slide background URLs so any broken URL gracefully falls back while fresh Supabase URLs load immediately
+  useEffect(() => {
+    let cancelled = false;
+    slides.forEach((slide) => {
+      const url = (slide.image || '').trim();
+      if (!url) return;
+      const probe = new Image();
+      probe.onload = () => {
+        if (!cancelled) {
+          setFailedUrls((prev) => {
+            if (!prev[url]) return prev;
+            const next = { ...prev };
+            delete next[url];
+            return next;
+          });
+        }
+      };
+      probe.onerror = () => {
+        if (!cancelled) {
+          setFailedUrls((prev) => (prev[url] ? prev : { ...prev, [url]: true }));
+        }
+      };
+      probe.src = url;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [slides]);
+
+  const safeSlideIndex = slides.length > 0 ? currentSlide % slides.length : 0;
+  const activeSlide = slides[safeSlideIndex] || slides[0];
 
   const handlePrevSlide = () => {
+    if (slides.length <= 1) return;
     setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
   };
 
   const handleNextSlide = () => {
+    if (slides.length <= 1) return;
     setCurrentSlide((prev) => (prev + 1) % slides.length);
   };
 
+  const toCssBgUrl = (rawUrl: string): string => {
+    const cleaned = (rawUrl || '').trim() || fallbackHeroUrl;
+    const resolved = failedUrls[cleaned] ? fallbackHeroUrl : cleaned;
+    return `url("${resolved.replace(/"/g, '\\"')}")`;
+  };
+
+  const heroMinHeightClass = config.permissions.showAnnouncementBanner
+    ? 'min-h-[calc(100vh-6.25rem)]'
+    : 'min-h-[calc(100vh-4rem)]';
+
   const logoSrc = config.logo || DEFAULT_SCHOOL_LOGO;
+  const displayAnnouncements = config.permissions.admissionsOpen
+    ? config.announcementsTicker
+    : config.announcementsTicker.map((item) =>
+        item
+          .replace(/\bAdmissions Open for Academic Year\b/gi, 'Admissions Closed for Academic Year')
+          .replace(/\bAdmissions Open\b/gi, 'Admissions Closed')
+      );
 
   return (
     <section id="hero" className="relative w-full max-w-[100vw] bg-slate-950 text-white overflow-hidden">
@@ -54,7 +104,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </span>
             <div className="overflow-hidden relative flex-1 min-w-0">
               <div className="animate-marquee flex items-center gap-8 text-xs text-slate-200 whitespace-nowrap">
-                {[...config.announcementsTicker, ...config.announcementsTicker].map((item, idx) => (
+                {[...displayAnnouncements, ...displayAnnouncements].map((item, idx) => (
                   <span key={idx} className="inline-flex items-center gap-8">
                     <span>{item}</span>
                     <span aria-hidden="true" className="text-amber-400/70">
@@ -70,24 +120,50 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
       {/* Main Hero Slideshow Area */}
       {activeSlide && (
-        <div className="relative min-h-[460px] sm:min-h-[520px] lg:min-h-[580px] flex items-center bg-slate-950 overflow-hidden">
-          {/* Dual-Layer Background: Ambient Blur Fill + Full Uncropped Image (All 4 Sides Shown) */}
-          <div className="absolute inset-0 z-0 bg-slate-950 overflow-hidden">
-            <SafeImage
-              key={`${activeSlide.id}-ambient`}
-              src={activeSlide.image}
-              alt=""
-              aria-hidden="true"
-              className="w-full h-full object-cover scale-110 blur-2xl opacity-40"
+        <div
+          className={`relative w-full ${heroMinHeightClass} flex items-center bg-slate-950 overflow-hidden`}
+          style={{ width: '100%' }}
+        >
+          {/* Full-Bleed CSS Cover Background Layer across all carousel slides */}
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              zIndex: 0
+            }}
+          >
+            {slides.map((slide, idx) => (
+              <div
+                key={`${slide.id}-${slide.image}`}
+                className={`transition-opacity duration-700 ease-out pointer-events-none ${
+                  idx === safeSlideIndex ? 'opacity-100' : 'opacity-0'
+                }`}
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
+                  backgroundImage: toCssBgUrl(slide.image),
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center center',
+                  backgroundRepeat: 'no-repeat',
+                  backgroundAttachment: 'scroll'
+                }}
+              />
+            ))}
+
+            {/* Balanced Translucent Gradient Overlays for Crisp Text Readability */}
+            <div
+              className="pointer-events-none bg-gradient-to-r from-slate-950/75 via-slate-950/45 to-slate-950/25"
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1 }}
             />
-            <SafeImage
-              key={activeSlide.id}
-              src={activeSlide.image}
-              alt={activeSlide.title}
-              className="absolute inset-0 w-full h-full object-contain object-center transition-opacity duration-500"
+            <div
+              className="pointer-events-none bg-gradient-to-t from-slate-950/80 via-slate-950/15 to-slate-950/35"
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1 }}
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/75 to-slate-950/55" />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/25 to-slate-950/35" />
           </div>
 
           {/* Foreground Content Container */}
@@ -96,17 +172,19 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               {/* Left 8 Columns: Headline, Tagline, CTAs */}
               <div className="lg:col-span-8 space-y-5 sm:space-y-6 min-w-0">
                 {/* Official Crest & Metadata Kicker */}
-                <div className="flex items-center gap-3 text-xs sm:text-sm font-medium text-amber-400 tracking-wide min-w-0">
+                <div className="flex items-center gap-3.5 text-xs sm:text-sm font-medium text-amber-400 tracking-wide min-w-0">
                   <div className="relative shrink-0">
                     <span
                       aria-hidden="true"
                       className="absolute -inset-1 rounded-full border border-dashed border-amber-400/60 animate-crest-halo"
                     />
-                    <img
-                      src={logoSrc}
-                      alt={`${config.name} Crest`}
-                      className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full object-contain bg-white p-0.5 border-2 border-amber-400 shadow-md crisp-logo contrast-125 animate-logo-zoom-pulse"
-                    />
+                    <div className="relative w-14 h-14 sm:w-[68px] sm:h-[68px] rounded-full bg-white border-2 border-amber-400 shadow-md overflow-hidden animate-logo-zoom-pulse">
+                      <img
+                        src={logoSrc}
+                        alt={`${config.name} Crest`}
+                        className="w-full h-full rounded-full object-contain crisp-logo"
+                      />
+                    </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 break-words">
                     <span>{activeSlide.subtitle}</span>
@@ -142,10 +220,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   ) : (
                     <a
                       href="#admissions"
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 sm:py-3.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm sm:text-base shadow-sm transition-all"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 sm:py-3.5 rounded-lg bg-slate-900/85 hover:bg-slate-800 text-amber-300 border border-amber-400/45 font-semibold text-sm sm:text-base shadow-sm backdrop-blur-xs transition-all"
                     >
-                      <span>Apply for Admission</span>
-                      <ArrowRight className="w-4 h-4 shrink-0" />
+                      <Lock className="w-4 h-4 shrink-0" />
+                      <span>Admissions Closed · View Info</span>
                     </a>
                   )}
 
@@ -175,11 +253,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                           key={slide.id}
                           type="button"
                           role="tab"
-                          aria-selected={currentSlide === idx}
+                          aria-selected={safeSlideIndex === idx}
                           aria-label={`Show slide ${idx + 1}: ${slide.title}`}
                           onClick={() => setCurrentSlide(idx)}
                           className={`h-2 rounded-full transition-all cursor-pointer ${
-                            currentSlide === idx
+                            safeSlideIndex === idx
                               ? 'w-7 bg-amber-400'
                               : 'w-2 bg-white/40 hover:bg-white/70'
                           }`}
@@ -221,11 +299,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       aria-hidden="true"
                       className="absolute -inset-2 rounded-full border border-amber-300/30 animate-crest-halo-reverse"
                     />
-                    <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white p-1 border-2 border-amber-400 shadow-xl animate-logo-zoom-pulse flex items-center justify-center overflow-hidden">
+                    <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white p-0.5 border-2 border-amber-400 shadow-xl animate-logo-zoom-pulse flex items-center justify-center overflow-hidden">
                       <img
                         src={logoSrc}
                         alt={`${config.name} Animated Official Logo`}
-                        className="w-full h-full rounded-full object-contain crisp-logo contrast-125"
+                        className="w-full h-full rounded-full object-contain crisp-logo"
                       />
                     </div>
                   </div>

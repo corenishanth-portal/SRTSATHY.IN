@@ -57,11 +57,13 @@ export const Navbar: React.FC<NavbarProps> = ({
               aria-hidden="true"
               className="absolute -inset-0.5 sm:-inset-1 rounded-full border border-dashed border-amber-500/60 animate-crest-halo pointer-events-none"
             />
-            <img
-              src={logoSrc}
-              alt={`${config.name} Official Logo`}
-              className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full object-contain bg-white p-0.5 border-2 border-amber-500/85 shadow-sm crisp-logo contrast-125 group-hover:scale-105 transition-transform animate-logo-zoom-pulse shrink-0"
-            />
+            <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white border-2 border-amber-500/90 shadow-sm overflow-hidden animate-logo-zoom-pulse shrink-0">
+              <img
+                src={logoSrc}
+                alt={`${config.name} Official Logo`}
+                className="w-full h-full rounded-full object-contain crisp-logo group-hover:scale-105 transition-transform"
+              />
+            </div>
           </a>
 
           <a

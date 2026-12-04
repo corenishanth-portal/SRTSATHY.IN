@@ -743,6 +743,21 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const submitAdmissionApplication = async (
     input: StudentAdmissionApplicationInput
   ): Promise<{ record: AdmissionApplicationRecord; error: string | null }> => {
+    if (!configRef.current.permissions.admissionsOpen) {
+      return {
+        record: {
+          ...input,
+          id: 'closed',
+          referenceId: 'CLOSED',
+          status: 'Pending',
+          submittedAt: ''
+        },
+        error:
+          configRef.current.admissions.closedMessage ||
+          `Online admissions for ${configRef.current.academicYear} are currently closed by the school administration.`
+      };
+    }
+
     const totalCount =
       pendingAdmissions.length + approvalHistory.length + rejectionHistory.length + 1;
     const referenceId = generateEnquiryReference(

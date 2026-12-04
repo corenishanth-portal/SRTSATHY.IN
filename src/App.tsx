@@ -109,17 +109,45 @@ const MainAppContent: React.FC = () => {
       if (window.location.hash === '#admin') {
         setViewMode('admin');
       } else if (window.location.hash === '#apply-admission') {
-        setViewMode('apply-admission');
+        if (config.permissions.admissionsOpen) {
+          setViewMode('apply-admission');
+        } else {
+          setViewMode('public');
+          window.history.replaceState(null, document.title, `${window.location.pathname}#admissions`);
+          setTimeout(() => {
+            document.getElementById('admissions')?.scrollIntoView({ behavior: 'smooth' });
+          }, 60);
+        }
       } else {
         setViewMode('public');
       }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [config.permissions.admissionsOpen]);
+
+  // Close the dedicated admission route automatically whenever admissionsOpen is turned off in Admin
+  useEffect(() => {
+    if (!config.permissions.admissionsOpen && viewMode === 'apply-admission') {
+      setViewMode('public');
+      if (window.location.hash === '#apply-admission') {
+        window.history.replaceState(null, document.title, `${window.location.pathname}#admissions`);
+      }
+      setTimeout(() => {
+        document.getElementById('admissions')?.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
+    }
+  }, [config.permissions.admissionsOpen, viewMode]);
 
   const handleOpenAdmissionQuestionPage = () => {
+    if (!config.permissions.admissionsOpen) {
+      setViewMode('public');
+      window.history.replaceState(null, document.title, `${window.location.pathname}#admissions`);
+      document.getElementById('admissions')?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
     setViewMode('apply-admission');
+    window.history.replaceState(null, document.title, `${window.location.pathname}#apply-admission`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 

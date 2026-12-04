@@ -78,6 +78,8 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
     Partial<Record<keyof StudentAdmissionApplicationInput, string>>
   >({});
   const [submittedRecord, setSubmittedRecord] = useState<AdmissionApplicationRecord | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     setFormData((prev) => {
@@ -107,7 +109,7 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const validation = validateStudentAdmissionApplication(formData);
     if (!validation.valid) {
@@ -115,8 +117,17 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
       return;
     }
 
-    const created = submitAdmissionApplication(formData);
-    setSubmittedRecord(created);
+    setSubmitting(true);
+    setSubmitError(null);
+    const { record, error } = await submitAdmissionApplication(formData);
+    setSubmitting(false);
+
+    if (error) {
+      setSubmitError(`Could not save admission application to database: ${error}`);
+      return;
+    }
+
+    setSubmittedRecord(record);
     setErrors({});
 
     const numericMatch = formData.admissionNumber.match(/^AD(\d+)$/i);
@@ -164,6 +175,17 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
           )}
         </div>
       </div>
+
+      {/* Submission Error */}
+      {submitError && (
+        <div
+          role="alert"
+          className="p-4 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-xs sm:text-sm text-red-700 dark:text-red-300 flex items-center gap-2"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{submitError}</span>
+        </div>
+      )}
 
       {/* Submission Confirmation */}
       {submittedRecord && (
@@ -461,14 +483,15 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
 
           <button
             type="submit"
-            className={`px-7 py-3 rounded-xl font-bold text-sm text-white transition-colors cursor-pointer inline-flex items-center justify-center gap-2 shrink-0 ${
+            disabled={submitting}
+            className={`px-7 py-3 rounded-xl font-bold text-sm text-white transition-colors cursor-pointer inline-flex items-center justify-center gap-2 shrink-0 disabled:opacity-60 ${
               formData.confirmed
                 ? 'bg-blue-950 hover:bg-blue-900 dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-slate-950 shadow-sm'
                 : 'bg-slate-500 hover:bg-slate-600 dark:bg-slate-700'
             }`}
           >
             <Send className="w-4 h-4" />
-            <span>Submit Application</span>
+            <span>{submitting ? 'Submitting...' : 'Submit Application'}</span>
           </button>
         </div>
       </form>

@@ -125,7 +125,7 @@ export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = (
               key={currentAd.id}
               src={currentAd.image}
               alt={currentAd.title}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-contain object-center bg-slate-950"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
 

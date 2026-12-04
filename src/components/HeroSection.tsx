@@ -70,21 +70,21 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
       {/* Main Hero Slideshow Area */}
       {activeSlide && (
-        <div className="relative min-h-[520px] sm:min-h-[600px] lg:min-h-[660px] flex items-center">
-          {/* Background Image Layer */}
-          <div className="absolute inset-0 z-0">
+        <div className="relative min-h-[460px] sm:min-h-[520px] lg:min-h-[580px] flex items-center bg-slate-950">
+          {/* Background Image Layer (Full Image, No Cropping) */}
+          <div className="absolute inset-0 z-0 bg-slate-950">
             <SafeImage
               key={activeSlide.id}
               src={activeSlide.image}
               alt={activeSlide.title}
-              className="w-full h-full object-cover object-center transition-opacity duration-500"
+              className="w-full h-full object-contain object-center transition-opacity duration-500"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/85 to-slate-950/60" />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/75 to-slate-950/50" />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/25 to-transparent" />
           </div>
 
           {/* Foreground Content Container */}
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-20 w-full">
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 lg:py-12 w-full">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
               {/* Left 8 Columns: Headline, Tagline, CTAs */}
               <div className="lg:col-span-8 space-y-5 sm:space-y-6 min-w-0">

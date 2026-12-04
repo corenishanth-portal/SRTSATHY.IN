@@ -165,7 +165,7 @@ export const AboutAndStats: React.FC = () => {
                 <SafeImage
                   src={correspondent.photo}
                   alt={`Correspondent ${correspondent.name}`}
-                  className="w-full h-full object-cover object-top"
+                  className="w-full h-full object-contain object-center bg-slate-900"
                 />
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-transparent p-6 text-white">
                   <div className="font-display text-xl font-bold tracking-tight">

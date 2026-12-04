@@ -27,6 +27,8 @@ interface AdminAdmissionsManagerProps {
 
 export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ onToast }) => {
   const {
+    config,
+    enquiries,
     pendingAdmissions,
     approvalHistory,
     rejectionHistory,
@@ -38,7 +40,8 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
     restoreApprovalHistory,
     deleteRejectionHistoryItem,
     deleteAllRejectionHistory,
-    restoreRejectionHistory
+    restoreRejectionHistory,
+    refreshAllFromSupabase
   } = useSchoolConfig();
 
   const [lastClearedApprovals, setLastClearedApprovals] = useState<
@@ -109,6 +112,23 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
         `${isApproval ? 'Approval History' : 'Rejection History'} exported as PDF (${baseFilename}.pdf).`
       );
     }
+  };
+
+  const handleExportFullDatabase = () => {
+    const backup = {
+      exportedAt: new Date().toISOString(),
+      source: 'supabase',
+      school_config: config,
+      enquiries,
+      admission_applications: {
+        pending: pendingAdmissions,
+        approved: approvalHistory,
+        rejected: rejectionHistory
+      }
+    };
+    const json = JSON.stringify(backup, null, 2);
+    triggerFileDownload(json, 'SRT_School_Full_Database.json', 'application/json;charset=utf-8;');
+    notify('Full database exported to SRT_School_Full_Database.json.');
   };
 
   const handleApprove = (record: AdmissionApplicationRecord) => {
@@ -197,9 +217,30 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
             </div>
           </div>
 
-          <span className="px-3 py-1 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 font-mono text-xs font-bold shrink-0">
-            Pending: {pendingAdmissions.length}
-          </span>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={async () => {
+                await refreshAllFromSupabase();
+                notify('Refreshed latest applications & database records from Supabase.');
+              }}
+              className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Refresh DB</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportFullDatabase}
+              className="px-3 py-1.5 rounded-lg bg-blue-950 dark:bg-amber-500 hover:bg-blue-900 dark:hover:bg-amber-400 text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Download Database (.json)</span>
+            </button>
+            <span className="px-3 py-1.5 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 font-mono text-xs font-bold shrink-0">
+              Pending: {pendingAdmissions.length}
+            </span>
+          </div>
         </div>
 
         {pendingAdmissions.length === 0 ? (

@@ -133,7 +133,7 @@ export const AcademicsAndGallery: React.FC = () => {
                   <SafeImage
                     src={activeFacility.image}
                     alt={activeFacility.title}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain object-center bg-slate-900"
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent p-6 text-white">
                     <div className="text-xs font-medium text-amber-400">
@@ -251,7 +251,7 @@ export const AcademicsAndGallery: React.FC = () => {
                     <SafeImage
                       src={item.image}
                       alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      className="w-full h-full object-contain object-center bg-slate-900 group-hover:scale-105 transition-transform duration-300"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent opacity-80 group-hover:opacity-95 transition-opacity" />
                     <div className="absolute bottom-3 right-3 w-9 h-9 rounded-lg bg-slate-950/75 text-white flex items-center justify-center">

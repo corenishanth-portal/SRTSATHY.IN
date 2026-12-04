@@ -105,3 +105,17 @@ create policy "Allow all access to school-assets"
 alter publication supabase_realtime add table public.school_config;
 alter publication supabase_realtime add table public.enquiries;
 alter publication supabase_realtime add table public.admission_applications;
+
+-- ============================================================================
+-- Auto-delete Enquiries / Messages older than 20 days in Database
+-- ============================================================================
+
+create index if not exists idx_enquiries_created_at on public.enquiries (created_at);
+
+create or replace function public.delete_expired_enquiries()
+returns void
+language sql
+as $$
+  delete from public.enquiries
+  where created_at < now() - interval '20 days';
+$$;

@@ -52,7 +52,8 @@ interface SchoolContextValue {
   nextAdmissionNumber: string;
   submitAdmissionApplication: (
     input: StudentAdmissionApplicationInput
-  ) => AdmissionApplicationRecord;
+  ) => Promise<{ record: AdmissionApplicationRecord; error: string | null }>;
+  refreshAllFromSupabase: () => Promise<void>;
   approveAdmission: (id: string) => Promise<void>;
   rejectAdmission: (id: string) => Promise<void>;
   deletePendingAdmission: (id: string) => Promise<void>;
@@ -325,12 +326,18 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const fetchEnquiries = useCallback(async () => {
     if (!supabase) return;
     try {
+      // Automatically delete messages/enquiries older than 20 days in Supabase
+      const twentyDaysAgo = new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString();
+      await supabase.from('enquiries').delete().lt('created_at', twentyDaysAgo);
+
       const { data, error } = await supabase
         .from('enquiries')
         .select('*')
         .order('created_at', { ascending: false });
 
-      if (!error && Array.isArray(data)) {
+      if (error) {
+        setSyncError(error.message);
+      } else if (Array.isArray(data)) {
         setEnquiries(
           data.map((row: Record<string, any>) => ({
             referenceId: String(row.reference_id),
@@ -350,6 +357,10 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // ignore
     }
   }, []);
+
+  const refreshAllFromSupabase = useCallback(async () => {
+    await Promise.all([fetchSchoolConfig(true), fetchAdmissions(), fetchEnquiries()]);
+  }, [fetchSchoolConfig, fetchAdmissions, fetchEnquiries]);
 
   // Initial load + Supabase Auth listener + Supabase Realtime live sync
   useEffect(() => {
@@ -657,9 +668,9 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     await supabase.from('enquiries').delete().eq('reference_id', referenceId);
   };
 
-  const submitAdmissionApplication = (
+  const submitAdmissionApplication = async (
     input: StudentAdmissionApplicationInput
-  ): AdmissionApplicationRecord => {
+  ): Promise<{ record: AdmissionApplicationRecord; error: string | null }> => {
     const totalCount =
       pendingAdmissions.length + approvalHistory.length + rejectionHistory.length + 1;
     const referenceId = generateEnquiryReference(
@@ -683,11 +694,18 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       submittedAt: nowStr
     };
 
-    setPendingAdmissions((prev) => [record, ...prev]);
     if (supabase) {
-      void supabase.from('admission_applications').insert(mapAdmissionRecordToRow(record));
+      const { error } = await supabase
+        .from('admission_applications')
+        .insert(mapAdmissionRecordToRow(record));
+      if (error) {
+        setSyncError(error.message);
+        return { record, error: error.message };
+      }
     }
-    return record;
+
+    setPendingAdmissions((prev) => [record, ...prev]);
+    return { record, error: null };
   };
 
   const approveAdmission = async (id: string) => {
@@ -808,6 +826,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         rejectionHistory,
         nextAdmissionNumber,
         submitAdmissionApplication,
+        refreshAllFromSupabase,
         approveAdmission,
         rejectAdmission,
         deletePendingAdmission,

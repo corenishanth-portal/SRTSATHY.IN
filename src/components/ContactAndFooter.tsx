@@ -103,6 +103,18 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
     setTimeout(() => setCopiedMapLink(false), 2000);
   };
 
+  const normalizeSocialUrl = (rawUrl: string | undefined, fallback: string) => {
+    const clean = (rawUrl || '').trim();
+    if (!clean) return fallback;
+    if (/^https?:\/\//i.test(clean)) return clean;
+    return `https://${clean}`;
+  };
+
+  const facebookUrl = normalizeSocialUrl(socials.facebook, 'https://facebook.com');
+  const instagramUrl = normalizeSocialUrl(socials.instagram, 'https://instagram.com');
+  const youtubeUrl = normalizeSocialUrl(socials.youtube, 'https://youtube.com');
+  const dialHref = `tel:${(contact.phonePrimary || contact.phoneAdmissions || '+919443323000').replace(/[^\d+]/g, '')}`;
+
   const whatsappUrl = `https://wa.me/${socials.whatsappNumber}?text=${encodeURIComponent(
     `Hello ${config.name} Admissions Desk, I would like to enquire about admissions for ${config.academicYear}.`
   )}`;
@@ -603,7 +615,7 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
 
               <div className="pt-1 flex flex-wrap items-center gap-3 text-xs font-medium text-slate-400">
                 <a
-                  href={socials.facebook}
+                  href={facebookUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-amber-400 transition-colors"
@@ -612,7 +624,7 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
                 </a>
                 <span aria-hidden="true">·</span>
                 <a
-                  href={socials.instagram}
+                  href={instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-amber-400 transition-colors"
@@ -621,7 +633,7 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
                 </a>
                 <span aria-hidden="true">·</span>
                 <a
-                  href={socials.youtube}
+                  href={youtubeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-amber-400 transition-colors"
@@ -666,36 +678,79 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
         </div>
       </footer>
 
-      {/* FLOATING WHATSAPP & SOCIAL QUICK-ACTION BUTTON */}
+      {/* FLOATING CIRCULAR SOCIAL & DIRECT PHONE DIAL QUICK-ACTION DOCK */}
       {permissions.showFloatingWhatsApp && (
-        <div className="fixed bottom-3.5 right-3.5 sm:bottom-5 sm:right-5 z-40 flex flex-col items-end gap-2.5">
-          <div className="hidden lg:flex flex-col gap-1.5 bg-slate-900/90 backdrop-blur-xs border border-slate-700/80 p-1.5 rounded-xl text-xs text-slate-200 shadow-lg">
+        <div
+          aria-label="Quick Social & Phone Actions"
+          className="fixed bottom-3.5 right-3.5 sm:bottom-5 sm:right-5 z-40 flex flex-col items-end gap-2.5"
+        >
+          <div className="flex flex-col items-end gap-2">
+            {/* 1. Facebook Circle */}
             <a
-              href={socials.facebook}
+              href={facebookUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="SRT School on Facebook"
-              className="px-2.5 py-1.5 rounded-lg hover:bg-blue-900 hover:text-amber-400 transition-colors font-semibold text-center"
+              aria-label="Visit SRT School Official Facebook Page"
+              style={{ animationDelay: '40ms' }}
+              className="group relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-900/95 hover:bg-[#1877F2] text-white border border-blue-400/40 hover:border-blue-300 shadow-lg backdrop-blur-xs transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-110 hover:-translate-x-1 active:scale-95 animate-social-circle"
             >
-              FB
+              <span className="pointer-events-none absolute right-13 px-2.5 py-1 rounded-full bg-slate-900/95 text-white text-[11px] font-semibold whitespace-nowrap opacity-0 translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 border border-slate-700 shadow-md hidden sm:block">
+                Facebook
+              </span>
+              <svg className="w-4 h-4 sm:w-5 sm:h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M22.675 0H1.325C.593 0 0 .593 0 1.325v21.351C0 23.407.593 24 1.325 24H12.82v-9.294H9.692v-3.622h3.128V8.413c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12V24h6.116c.73 0 1.323-.593 1.323-1.325V1.325C24 .593 23.407 0 22.675 0z" />
+              </svg>
             </a>
+
+            {/* 2. Instagram Circle */}
             <a
-              href={socials.instagram}
+              href={instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="SRT School on Instagram"
-              className="px-2.5 py-1.5 rounded-lg hover:bg-blue-900 hover:text-amber-400 transition-colors font-semibold text-center"
+              aria-label="Visit SRT School Official Instagram Page"
+              style={{ animationDelay: '110ms' }}
+              className="group relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-900/95 hover:bg-gradient-to-tr hover:from-amber-500 hover:via-pink-500 hover:to-purple-600 text-white border border-pink-400/40 hover:border-pink-300 shadow-lg backdrop-blur-xs transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-110 hover:-translate-x-1 active:scale-95 animate-social-circle"
             >
-              IG
+              <span className="pointer-events-none absolute right-13 px-2.5 py-1 rounded-full bg-slate-900/95 text-white text-[11px] font-semibold whitespace-nowrap opacity-0 translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 border border-slate-700 shadow-md hidden sm:block">
+                Instagram
+              </span>
+              <svg className="w-4 h-4 sm:w-5 sm:h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z" />
+              </svg>
             </a>
+
+            {/* 3. YouTube Circle */}
             <a
-              href={socials.youtube}
+              href={youtubeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="SRT School on YouTube"
-              className="px-2.5 py-1.5 rounded-lg hover:bg-blue-900 hover:text-amber-400 transition-colors font-semibold text-center"
+              aria-label="Visit SRT School Official YouTube Channel"
+              style={{ animationDelay: '180ms' }}
+              className="group relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-900/95 hover:bg-[#FF0000] text-white border border-red-400/40 hover:border-red-300 shadow-lg backdrop-blur-xs transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-110 hover:-translate-x-1 active:scale-95 animate-social-circle"
             >
-              YT
+              <span className="pointer-events-none absolute right-13 px-2.5 py-1 rounded-full bg-slate-900/95 text-white text-[11px] font-semibold whitespace-nowrap opacity-0 translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 border border-slate-700 shadow-md hidden sm:block">
+                YouTube
+              </span>
+              <svg className="w-4 h-4 sm:w-5 sm:h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+              </svg>
+            </a>
+
+            {/* 4. Direct Phone Dial Circle */}
+            <a
+              href={dialHref}
+              aria-label={`Call ${config.name} directly at ${contact.phonePrimary}`}
+              style={{ animationDelay: '250ms' }}
+              className="group relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-blue-950 hover:bg-emerald-600 text-amber-400 hover:text-white border-2 border-amber-400/70 hover:border-emerald-300 shadow-lg transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-110 hover:-translate-x-1 active:scale-95 animate-social-circle"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-full border-2 border-amber-400/60 animate-phone-halo"
+              />
+              <span className="pointer-events-none absolute right-13 px-2.5 py-1 rounded-full bg-slate-900/95 text-amber-300 text-[11px] font-semibold whitespace-nowrap opacity-0 translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 border border-slate-700 shadow-md hidden sm:block">
+                Call {contact.phonePrimary}
+              </span>
+              <Phone className="w-4 h-4 sm:w-5 sm:h-5 relative z-10" />
             </a>
           </div>
 
@@ -704,7 +759,7 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Chat on WhatsApp with SRT School Admissions"
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm shadow-lg transition-all whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm shadow-lg transition-all duration-200 hover:scale-105 active:scale-95 whitespace-nowrap shrink-0"
           >
             <MessageCircle className="w-4 h-4 fill-current shrink-0" />
             <span>Chat on WhatsApp</span>

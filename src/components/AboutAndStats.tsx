@@ -72,9 +72,9 @@ export const AboutAndStats: React.FC = () => {
       {/* SECTION 2: ABOUT US & CORRESPONDENT MESSAGE */}
       <section
         id="about"
-        className="scroll-mt-16 py-12 sm:py-16 lg:py-24 w-full max-w-[100vw] overflow-x-hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors"
+        className="scroll-mt-16 py-8 sm:py-12 lg:py-14 w-full max-w-[100vw] overflow-x-hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 sm:space-y-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
           {/* Section Header & History Split */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             <div className="lg:col-span-7 space-y-5 min-w-0">

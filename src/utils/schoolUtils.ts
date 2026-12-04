@@ -85,7 +85,7 @@ export function getNextAdmissionNumber(existingNumbers: string[]): string {
 }
 
 /**
- * Validates the full Student & Parent Admission Application Question Page inputs.
+ * Validates the Student & Parent Admission Application inputs (minimum required details).
  */
 export function validateStudentAdmissionApplication(
   input: StudentAdmissionApplicationInput
@@ -96,20 +96,12 @@ export function validateStudentAdmissionApplication(
     errors.studentName = 'Please enter the student full name.';
   }
 
-  if (!input.rollNumber || input.rollNumber.trim().length === 0) {
-    errors.rollNumber = 'Please enter the roll number.';
-  }
-
-  if (!input.admissionNumber || input.admissionNumber.trim().length === 0) {
-    errors.admissionNumber = 'Admission number is required.';
-  }
-
   if (!input.dateOfBirth || input.dateOfBirth.trim().length === 0) {
-    errors.dateOfBirth = 'Date of birth is required for student profile & birthday wishes.';
+    errors.dateOfBirth = 'Date of birth is required.';
   }
 
   if (!input.classAndSection || input.classAndSection.trim().length === 0) {
-    errors.classAndSection = 'Please select a class & section.';
+    errors.classAndSection = 'Please select the class applying for.';
   }
 
   if (!input.residenceType || (input.residenceType !== 'Dayscholar' && input.residenceType !== 'Hostel')) {
@@ -117,29 +109,20 @@ export function validateStudentAdmissionApplication(
   }
 
   if (!input.parentName || input.parentName.trim().length < 2) {
-    errors.parentName = 'Please enter the parent full name.';
+    errors.parentName = 'Please enter the parent or guardian name.';
   }
 
   const cleanedPhone = (input.parentPhone || '').replace(/[\s\-()]/g, '');
   if (!cleanedPhone || cleanedPhone.length < 7 || !/^\+?\d{7,15}$/.test(cleanedPhone)) {
-    errors.parentPhone = 'Please enter a valid parent phone number.';
+    errors.parentPhone = 'Please enter a valid parent mobile number.';
   }
 
-  if (!input.userId || input.userId.trim().length < 3) {
-    errors.userId = 'Please enter a User ID for manual login.';
-  }
-
-  if (!input.password || input.password.trim().length < 4) {
-    errors.password = 'Please enter a password (minimum 4 characters).';
-  }
-
-  const trimmedGmail = (input.googleMailId || '').trim();
-  if (!trimmedGmail || !/^[^\s@]+@gmail\.com$/i.test(trimmedGmail)) {
-    errors.googleMailId = 'Only valid Gmail addresses (@gmail.com) are accepted.';
+  if (!input.address || input.address.trim().length < 4) {
+    errors.address = 'Please enter the residential address.';
   }
 
   if (!input.confirmed) {
-    errors.confirmed = 'Please confirm that all parent and student information entered above is correct.';
+    errors.confirmed = 'Please confirm that the details entered above are correct.';
   }
 
   return {

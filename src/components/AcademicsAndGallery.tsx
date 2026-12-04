@@ -76,9 +76,9 @@ export const AcademicsAndGallery: React.FC = () => {
       {/* SECTION 6: ACADEMICS & FACILITIES TABS */}
       <section
         id="academics"
-        className="scroll-mt-16 py-12 sm:py-16 lg:py-24 w-full max-w-[100vw] overflow-x-hidden bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 transition-colors"
+        className="scroll-mt-16 py-8 sm:py-12 lg:py-14 w-full max-w-[100vw] overflow-x-hidden bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 transition-colors"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
           <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-6">
             <div className="max-w-xl space-y-3 min-w-0">
               <div className="text-xs font-semibold tracking-wider text-blue-800 dark:text-amber-400">
@@ -194,7 +194,7 @@ export const AcademicsAndGallery: React.FC = () => {
       {permissions.showGallery && (
         <section
           id="gallery"
-          className="scroll-mt-16 py-12 sm:py-16 lg:py-24 w-full max-w-[100vw] overflow-x-hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors"
+          className="scroll-mt-16 py-8 sm:py-12 lg:py-14 w-full max-w-[100vw] overflow-x-hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 sm:space-y-16">
             {/* Header & Filter Bar */}

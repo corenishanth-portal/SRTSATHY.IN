@@ -42,8 +42,10 @@ import {
 import { SafeImage } from './SafeImage';
 import { AdminAdmissionsManager } from './AdminAdmissionsManager';
 import { AdminUpgradesAndPdfManager } from './AdminUpgradesAndPdfManager';
+import { AdminImageManager } from './AdminImageManager';
 import { EditableSectionCard } from './EditableSectionCard';
-import { uploadImageToSupabase, isSupabaseConfigured } from '../lib/supabase';
+import { isSupabaseConfigured } from '../lib/supabase';
+import { processAndUploadImageToSupabase } from '../utils/imagePipeline';
 
 interface AdminSettingsPageProps {
   onBackToSite: () => void;
@@ -195,7 +197,7 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
     }
   };
 
-  // Upload image directly to Supabase Storage and store the public URL
+  // Optimize to WebP and upload directly to Supabase Storage with cache refresh
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
     onLoaded: (publicUrl: string) => void,
@@ -203,11 +205,13 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    triggerToast('Uploading image to Supabase Storage...');
+    triggerToast('Validating & optimizing image to WebP...');
     try {
-      const publicUrl = await uploadImageToSupabase(file, folder);
-      onLoaded(publicUrl);
-      triggerToast('Photo uploaded to Supabase Storage.');
+      const result = await processAndUploadImageToSupabase(file, folder);
+      onLoaded(result.publicUrl);
+      triggerToast(
+        `Optimized (${result.optimizedSizeKb} KB WebP, ${result.width}×${result.height}) & published to Supabase!`
+      );
     } catch (err) {
       triggerToast(err instanceof Error ? err.message : 'Failed to upload image to Supabase.');
     } finally {
@@ -795,14 +799,42 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
       )}
 
       {/* Main Settings Layout */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {/* Part-by-Part Quick Jump Bar */}
+        <nav
+          aria-label="Admin Parts Navigation"
+          className="p-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center gap-2"
+        >
+          <span className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Admin Parts:
+          </span>
+          {[
+            { id: 'admin-part-1', label: 'Part 1 · Quick Controls' },
+            { id: 'admin-part-2', label: 'Part 2 · Image Pipeline (WebP)' },
+            { id: 'admin-part-3', label: 'Part 3 · Admissions & History' },
+            { id: 'admin-part-4', label: 'Part 4 · Ads, PDF & Profile' },
+            { id: 'admin-part-5', label: 'Part 5 · Content Sections (5A–5F)' }
+          ].map((part) => (
+            <button
+              key={part.id}
+              type="button"
+              onClick={() => {
+                document.getElementById(part.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+              className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-950 hover:text-white dark:hover:bg-amber-500 dark:hover:text-slate-950 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+            >
+              {part.label}
+            </button>
+          ))}
+        </nav>
+
         {/* ====================================================================
-            MASTER QUICK SETTINGS BAR (ADMISSIONS OPEN/CLOSE, ADMIN-ONLY THEME,
+            PART 1: MASTER QUICK SETTINGS BAR (ADMISSIONS OPEN/CLOSE, THEME,
             AND GOOGLE MAP LIVE LOCATION PASTE LINK)
         ==================================================================== */}
-        <section aria-label="Master Quick Settings">
+        <section id="admin-part-1" aria-label="Part 1: Master Quick Settings" className="scroll-mt-20">
           <EditableSectionCard
-            title="Master Quick Settings Control Panel"
+            title="Part 1 · Master Quick Settings Control Panel"
             subtitle="Admissions status, website theme, and live Google Maps location"
             onSaved={triggerToast}
             className="bg-white dark:bg-slate-900 border-2 border-blue-900/20 dark:border-amber-500/30 shadow-xs"
@@ -1008,17 +1040,28 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
           </EditableSectionCard>
         </section>
 
-        {/* ====================================================================
-            APPLIED ADMISSION APPLICATIONS, APPROVAL HISTORY & REJECTION HISTORY
-            (APPROVE, REJECT, DELETE EACH/ALL, EXPORT EXCEL / PDF / CSV)
-        ==================================================================== */}
-        <AdminAdmissionsManager onToast={triggerToast} />
+        {/* PART 2: SMART IMAGE UPLOAD, WEBP OPTIMIZATION & DISPLAY STUDIO */}
+        <div id="admin-part-2" className="scroll-mt-20">
+          <AdminImageManager onToast={triggerToast} />
+        </div>
 
-        {/* ====================================================================
-            ROTATING POP-UP ADVERTISEMENTS (UPLOAD / REMOVE), APPLICATION FORM
-            PDF TEMPLATE EDITOR, AND FULL OFFICIAL SCHOOL PROFILE & UDISE DETAILS
-        ==================================================================== */}
-        <AdminUpgradesAndPdfManager onToast={triggerToast} />
+        {/* PART 3: APPLIED ADMISSION APPLICATIONS, APPROVAL & REJECTION HISTORY */}
+        <div id="admin-part-3" className="scroll-mt-20">
+          <AdminAdmissionsManager onToast={triggerToast} />
+        </div>
+
+        {/* PART 4: ROTATING ADS, PDF FORM TEMPLATE & OFFICIAL PROFILE */}
+        <div id="admin-part-4" className="scroll-mt-20">
+          <AdminUpgradesAndPdfManager onToast={triggerToast} />
+        </div>
+
+        {/* PART 5: DETAILED WEBSITE CONTENT EDITOR */}
+        <div id="admin-part-5" className="scroll-mt-20 space-y-4">
+          <div className="px-1">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800 dark:text-amber-400">
+              Part 5 · Detailed Content Sections (5A – 5F)
+            </div>
+          </div>
 
         {/* Settings Navigation Tabs */}
         <div
@@ -3344,6 +3387,7 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
           </div>
           </EditableSectionCard>
         )}
+        </div>
       </div>
     </div>
   );

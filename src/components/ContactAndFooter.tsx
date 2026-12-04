@@ -82,7 +82,7 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
       {/* SECTION 10: CONTACT US & GOOGLE MAP */}
       <section
         id="contact"
-        className="scroll-mt-16 py-12 sm:py-16 lg:py-24 w-full max-w-[100vw] overflow-x-hidden bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 transition-colors"
+        className="scroll-mt-16 py-8 sm:py-12 lg:py-14 w-full max-w-[100vw] overflow-x-hidden bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 transition-colors"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 sm:space-y-16">
           <div className="max-w-3xl space-y-3 min-w-0">

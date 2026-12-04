@@ -6,7 +6,6 @@ import { DEFAULT_SCHOOL_LOGO } from '../data/schoolData';
 interface NavbarProps {
   onNavigate?: (sectionId: string) => void;
   onApplyForAdmission?: () => void;
-  onOpenLogoShowcase?: () => void;
   onOpenAdPopup?: () => void;
   onOpenAdmin?: () => void;
 }
@@ -22,7 +21,6 @@ const NAV_LINKS = [
 export const Navbar: React.FC<NavbarProps> = ({
   onNavigate,
   onApplyForAdmission,
-  onOpenLogoShowcase,
   onOpenAdPopup,
   onOpenAdmin
 }) => {
@@ -49,27 +47,22 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-8 h-16">
         {/* Zone 1: Animated School Logo Emblem + Brand Name (auto-shrinking on narrow phones) */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 md:flex-initial">
-          <button
-            type="button"
-            onClick={() => {
-              if (onOpenLogoShowcase) {
-                onOpenLogoShowcase();
-              }
-            }}
-            aria-label="Open Animated School Logo View"
-            title="Click to open Animated School Logo Showcase"
-            className="relative group flex items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-amber-500 cursor-pointer shrink-0"
+          <a
+            href="#hero"
+            onClick={(e) => handleLinkClick(e, '#hero')}
+            aria-label={`${config.name} Home`}
+            className="relative group flex items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-amber-500 shrink-0"
           >
             <span
               aria-hidden="true"
-              className="absolute -inset-0.5 sm:-inset-1 rounded-xl border border-dashed border-amber-500/60 animate-crest-halo pointer-events-none"
+              className="absolute -inset-0.5 sm:-inset-1 rounded-full border border-dashed border-amber-500/60 animate-crest-halo pointer-events-none"
             />
             <img
               src={logoSrc}
               alt={`${config.name} Official Logo`}
               className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full object-contain bg-white p-0.5 border-2 border-amber-500/85 shadow-sm crisp-logo contrast-125 group-hover:scale-105 transition-transform animate-logo-zoom-pulse shrink-0"
             />
-          </button>
+          </a>
 
           <a
             href="#hero"
@@ -179,19 +172,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           )}
 
-          <div className="pt-2 grid grid-cols-2 gap-2">
-            {onOpenLogoShowcase && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onOpenLogoShowcase();
-                }}
-                className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-amber-300 text-center cursor-pointer"
-              >
-                Animated Logo View
-              </button>
-            )}
+          <div className="pt-2">
             {onOpenAdPopup && (
               <button
                 type="button"

@@ -1,18 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, ArrowRight, PhoneCall, Sparkles, Eye } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ArrowRight, PhoneCall, Sparkles } from 'lucide-react';
 import { useSchoolConfig } from '../context/SchoolContext';
 import { DEFAULT_SCHOOL_LOGO } from '../data/schoolData';
 import { SafeImage } from './SafeImage';
 
 interface HeroSectionProps {
   onApplyForAdmission?: () => void;
-  onOpenLogoShowcase?: () => void;
   onOpenAdPopup?: () => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
   onApplyForAdmission,
-  onOpenLogoShowcase,
   onOpenAdPopup
 }) => {
   const { config } = useSchoolConfig();
@@ -92,12 +90,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <div className="lg:col-span-8 space-y-5 sm:space-y-6 min-w-0">
                 {/* Official Crest & Metadata Kicker */}
                 <div className="flex items-center gap-3 text-xs sm:text-sm font-medium text-amber-400 tracking-wide min-w-0">
-                  <button
-                    type="button"
-                    onClick={onOpenLogoShowcase}
-                    title="Click to open Full Animated School Crest Showcase"
-                    className="relative group shrink-0 cursor-pointer"
-                  >
+                  <div className="relative shrink-0">
                     <span
                       aria-hidden="true"
                       className="absolute -inset-1 rounded-full border border-dashed border-amber-400/60 animate-crest-halo"
@@ -105,9 +98,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                     <img
                       src={logoSrc}
                       alt={`${config.name} Crest`}
-                      className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full object-contain bg-white p-0.5 border-2 border-amber-400 shadow-md crisp-logo contrast-125 group-hover:scale-105 transition-transform animate-logo-zoom-pulse"
+                      className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full object-contain bg-white p-0.5 border-2 border-amber-400 shadow-md crisp-logo contrast-125 animate-logo-zoom-pulse"
                     />
-                  </button>
+                  </div>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 break-words">
                     <span>{activeSlide.subtitle}</span>
                     <span aria-hidden="true" className="hidden sm:inline">·</span>
@@ -149,7 +142,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                     </a>
                   )}
 
-                  <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 sm:gap-3.5">
+                  <div className="flex items-center gap-2.5 sm:gap-3.5">
                     <a
                       href="#contact"
                       className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3 sm:py-3.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/25 font-semibold text-xs sm:text-base backdrop-blur-xs transition-all"
@@ -157,17 +150,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       <PhoneCall className="w-4 h-4 text-amber-400 shrink-0" />
                       <span>Contact Us</span>
                     </a>
-
-                    {onOpenLogoShowcase && (
-                      <button
-                        type="button"
-                        onClick={onOpenLogoShowcase}
-                        className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-3 sm:py-3.5 rounded-lg bg-blue-950/80 hover:bg-blue-900/90 text-amber-300 border border-amber-400/35 font-semibold text-xs sm:text-sm backdrop-blur-xs transition-all cursor-pointer"
-                      >
-                        <Eye className="w-4 h-4 text-amber-400 shrink-0" />
-                        <span>Logo View</span>
-                      </button>
-                    )}
                   </div>
                 </div>
 
@@ -223,12 +205,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               {/* Right 4 Columns: Animated School Logo Crest Showcase Card */}
               <div className="lg:col-span-4 lg:pr-12 flex flex-col items-center min-w-0">
                 <div className="w-full max-w-sm p-5 sm:p-6 rounded-3xl bg-slate-900/80 backdrop-blur-md border border-amber-400/35 shadow-2xl flex flex-col items-center text-center space-y-4 sm:space-y-5 overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={onOpenLogoShowcase}
-                    aria-label="Inspect Animated School Crest"
-                    className="relative group my-2 cursor-pointer"
-                  >
+                  <div className="relative my-2">
                     <span
                       aria-hidden="true"
                       className="absolute -inset-3.5 rounded-full border-2 border-dashed border-amber-400/50 animate-crest-halo"
@@ -237,14 +214,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       aria-hidden="true"
                       className="absolute -inset-2 rounded-full border border-amber-300/30 animate-crest-halo-reverse"
                     />
-                    <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white p-1 border-2 border-amber-400 shadow-xl animate-logo-zoom-pulse group-hover:scale-105 transition-transform flex items-center justify-center overflow-hidden">
+                    <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white p-1 border-2 border-amber-400 shadow-xl animate-logo-zoom-pulse flex items-center justify-center overflow-hidden">
                       <img
                         src={logoSrc}
                         alt={`${config.name} Animated Official Logo`}
                         className="w-full h-full rounded-full object-contain crisp-logo contrast-125"
                       />
                     </div>
-                  </button>
+                  </div>
 
                   <div className="space-y-1 min-w-0 w-full">
                     <div className="text-[11px] font-semibold uppercase tracking-widest text-amber-400 break-words">
@@ -258,28 +235,18 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                     </p>
                   </div>
 
-                  <div className="w-full pt-2 border-t border-white/10 grid grid-cols-2 gap-2">
-                    {onOpenLogoShowcase && (
-                      <button
-                        type="button"
-                        onClick={onOpenLogoShowcase}
-                        className="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        <Eye className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        <span className="truncate">3D Logo View</span>
-                      </button>
-                    )}
-                    {onOpenAdPopup && (
+                  {onOpenAdPopup && (
+                    <div className="w-full pt-2 border-t border-white/10">
                       <button
                         type="button"
                         onClick={onOpenAdPopup}
-                        className="py-2 px-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-xs font-semibold text-amber-300 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        className="w-full py-2.5 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-xs font-semibold text-amber-300 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        <span className="truncate">Next Ad Popup</span>
+                        <span>Next Ad Popup</span>
                       </button>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

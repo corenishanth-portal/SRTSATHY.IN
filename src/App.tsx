@@ -15,7 +15,6 @@ import { ContactAndFooter } from './components/ContactAndFooter';
 import { AdminSettingsPage } from './components/AdminSettingsPage';
 import { AdmissionQuestionForm } from './components/AdmissionQuestionForm';
 import { AdvertisementPopupModal } from './components/AdvertisementPopupModal';
-import { SchoolLogoShowcaseModal } from './components/SchoolLogoShowcaseModal';
 import {
   getActiveAdvertisements,
   selectRotatedAdvertisement
@@ -59,7 +58,6 @@ const MainAppContent: React.FC = () => {
   const activeAds = getActiveAdvertisements(config.advertisements);
   const [adModalOpen, setAdModalOpen] = useState(false);
   const [currentAdIndex, setCurrentAdIndex] = useState(0);
-  const [logoShowcaseOpen, setLogoShowcaseOpen] = useState(false);
 
   const openRotatedAdPopup = () => {
     if (!config.permissions.showAdPopup || activeAds.length === 0) return;
@@ -166,7 +164,6 @@ const MainAppContent: React.FC = () => {
           {/* Sticky Navigation Bar */}
           <Navbar
             onApplyForAdmission={handleOpenAdmissionQuestionPage}
-            onOpenLogoShowcase={() => setLogoShowcaseOpen(true)}
             onOpenAdPopup={handleManualOpenAdPopup}
             onOpenAdmin={handleOpenAdminPage}
           />
@@ -176,7 +173,6 @@ const MainAppContent: React.FC = () => {
             {/* 1. Hero Section + Announcement Ticker + Animated Logo Crest Card */}
             <HeroSection
               onApplyForAdmission={handleOpenAdmissionQuestionPage}
-              onOpenLogoShowcase={() => setLogoShowcaseOpen(true)}
               onOpenAdPopup={handleManualOpenAdPopup}
             />
 
@@ -208,19 +204,11 @@ const MainAppContent: React.FC = () => {
             onSelectAdIndex={(idx) => {
               setCurrentAdIndex(idx);
               try {
-                localStorage.setItem(STORAGE_KEY_LAST_AD_INDEX, String(idx));
+                window.sessionStorage.setItem(STORAGE_KEY_LAST_AD_INDEX, String(idx));
               } catch {
                 // ignore
               }
             }}
-            onApplyForAdmission={handleOpenAdmissionQuestionPage}
-            onOpenLogoShowcase={() => setLogoShowcaseOpen(true)}
-          />
-
-          {/* Animated School Crest & Official Logo View Modal */}
-          <SchoolLogoShowcaseModal
-            isOpen={logoShowcaseOpen}
-            onClose={() => setLogoShowcaseOpen(false)}
             onApplyForAdmission={handleOpenAdmissionQuestionPage}
           />
         </div>

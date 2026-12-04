@@ -20,7 +20,6 @@ interface AdvertisementPopupModalProps {
   currentAdIndex: number;
   onSelectAdIndex: (index: number) => void;
   onApplyForAdmission?: () => void;
-  onOpenLogoShowcase?: () => void;
 }
 
 export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = ({
@@ -29,8 +28,7 @@ export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = (
   activeAds,
   currentAdIndex,
   onSelectAdIndex,
-  onApplyForAdmission,
-  onOpenLogoShowcase
+  onApplyForAdmission
 }) => {
   const { config } = useSchoolConfig();
 
@@ -73,24 +71,14 @@ export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = (
         {/* Top Official Animated Crest & Rotation Status Header (Sticky so Close button is always reachable on phones) */}
         <div className="sticky top-0 z-20 px-3.5 sm:px-6 py-3 bg-gradient-to-r from-blue-950 via-slate-900 to-blue-950 border-b border-slate-800 flex items-center justify-between gap-2.5 shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-            <button
-              type="button"
-              onClick={() => {
-                if (onOpenLogoShowcase) {
-                  onClose();
-                  onOpenLogoShowcase();
-                }
-              }}
-              title="Click to open Full Animated School Logo View"
-              className="relative group shrink-0 cursor-pointer"
-            >
-              <span className="absolute -inset-1 rounded-full bg-gradient-to-tr from-amber-500 via-yellow-300 to-amber-600 opacity-75 blur-xs group-hover:opacity-100 transition-opacity" />
+            <div className="relative shrink-0">
+              <span className="absolute -inset-1 rounded-full bg-gradient-to-tr from-amber-500 via-yellow-300 to-amber-600 opacity-75 blur-xs" />
               <img
                 src={logoSrc}
                 alt={`${config.name} Official Crest`}
                 className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full object-contain bg-white p-0.5 border-2 border-amber-400 shadow-md crisp-logo contrast-125 animate-logo-zoom-pulse"
               />
-            </button>
+            </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="font-display font-bold text-xs sm:text-base text-white truncate">
@@ -196,20 +184,6 @@ export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = (
                   <span>{currentAd.ctaText}</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </button>
-
-                {onOpenLogoShowcase && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onOpenLogoShowcase();
-                    }}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-semibold text-xs transition-colors cursor-pointer"
-                  >
-                    <Eye className="w-3.5 h-3.5 shrink-0" />
-                    <span>Logo View</span>
-                  </button>
-                )}
               </div>
 
               {/* Bottom Ad Rotation Switcher Bar */}

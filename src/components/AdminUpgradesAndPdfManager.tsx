@@ -27,6 +27,7 @@ import {
 import { SafeImage } from './SafeImage';
 import { EditableSectionCard } from './EditableSectionCard';
 import { uploadImageToSupabase } from '../lib/supabase';
+import { processAndUploadImageToSupabase } from '../utils/imagePipeline';
 
 interface AdminUpgradesAndPdfManagerProps {
   onToast: (msg: string) => void;
@@ -67,11 +68,13 @@ export const AdminUpgradesAndPdfManager: React.FC<AdminUpgradesAndPdfManagerProp
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    onToast('Uploading advertisement image to Supabase Storage...');
+    onToast('Optimizing ad image to WebP & uploading to Supabase Storage...');
     try {
-      const publicUrl = await uploadImageToSupabase(file, 'ads');
-      onLoaded(publicUrl);
-      onToast('Advertisement image uploaded to Supabase Storage.');
+      const result = await processAndUploadImageToSupabase(file, 'ads');
+      onLoaded(result.publicUrl);
+      onToast(
+        `Ad image optimized (${result.optimizedSizeKb} KB WebP) & uploaded to Supabase Storage.`
+      );
     } catch (err) {
       onToast(err instanceof Error ? err.message : 'Advertisement image upload failed.');
     } finally {

@@ -44,8 +44,9 @@ interface SchoolContextValue {
   signInWithGoogle: () => Promise<{ error: string | null }>;
   signOutAdmin: () => Promise<void>;
   enquiries: SubmittedEnquiryRecord[];
-  addEnquiry: (enquiry: SubmittedEnquiryRecord) => Promise<void>;
+  addEnquiry: (enquiry: SubmittedEnquiryRecord) => Promise<{ error: string | null }>;
   deleteEnquiry: (referenceId: string) => Promise<void>;
+  deleteAllEnquiries: () => Promise<void>;
   pendingAdmissions: AdmissionApplicationRecord[];
   approvalHistory: AdmissionApplicationRecord[];
   rejectionHistory: AdmissionApplicationRecord[];
@@ -111,6 +112,12 @@ function mergeSchoolConfig(parsed: Partial<SchoolConfigType> | null | undefined)
   return {
     ...SCHOOL_CONFIG,
     ...parsed,
+    name: parsed.name?.trim() || SCHOOL_CONFIG.name,
+    officialRegisteredName:
+      parsed.officialRegisteredName?.trim() || SCHOOL_CONFIG.officialRegisteredName,
+    establishedYear: parsed.establishedYear?.trim() || SCHOOL_CONFIG.establishedYear,
+    udiseCode: parsed.udiseCode?.trim() || SCHOOL_CONFIG.udiseCode,
+    academicYear: parsed.academicYear?.trim() || SCHOOL_CONFIG.academicYear,
     logo: parsed.logo || DEFAULT_SCHOOL_LOGO,
     permissions: {
       ...SCHOOL_CONFIG.permissions,
@@ -645,27 +652,39 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setAdminPassword(newPassword);
   };
 
-  const addEnquiry = async (enquiry: SubmittedEnquiryRecord) => {
+  const addEnquiry = async (enquiry: SubmittedEnquiryRecord): Promise<{ error: string | null }> => {
+    if (supabase) {
+      const { error } = await supabase.from('enquiries').insert({
+        reference_id: enquiry.referenceId,
+        student_name: enquiry.studentName,
+        parent_name: enquiry.parentName,
+        phone: enquiry.phone,
+        email: enquiry.email,
+        class_applying_for: enquiry.classApplyingFor,
+        board_preference: enquiry.boardPreference,
+        medium_preference: enquiry.mediumPreference,
+        message: enquiry.message,
+        submitted_at: enquiry.submittedAt
+      });
+      if (error) {
+        setSyncError(error.message);
+        return { error: error.message };
+      }
+    }
     setEnquiries((prev) => [enquiry, ...prev]);
-    if (!supabase) return;
-    await supabase.from('enquiries').insert({
-      reference_id: enquiry.referenceId,
-      student_name: enquiry.studentName,
-      parent_name: enquiry.parentName,
-      phone: enquiry.phone,
-      email: enquiry.email,
-      class_applying_for: enquiry.classApplyingFor,
-      board_preference: enquiry.boardPreference,
-      medium_preference: enquiry.mediumPreference,
-      message: enquiry.message,
-      submitted_at: enquiry.submittedAt
-    });
+    return { error: null };
   };
 
   const deleteEnquiry = async (referenceId: string) => {
     setEnquiries((prev) => prev.filter((item) => item.referenceId !== referenceId));
     if (!supabase) return;
     await supabase.from('enquiries').delete().eq('reference_id', referenceId);
+  };
+
+  const deleteAllEnquiries = async () => {
+    setEnquiries([]);
+    if (!supabase) return;
+    await supabase.from('enquiries').delete().neq('reference_id', '');
   };
 
   const submitAdmissionApplication = async (
@@ -821,6 +840,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         enquiries,
         addEnquiry,
         deleteEnquiry,
+        deleteAllEnquiries,
         pendingAdmissions,
         approvalHistory,
         rejectionHistory,

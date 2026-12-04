@@ -84,7 +84,8 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
     signInWithGoogle,
     signOutAdmin,
     enquiries,
-    deleteEnquiry
+    deleteEnquiry,
+    deleteAllEnquiries
   } = useSchoolConfig();
 
   // Supabase Auth Lock screen state
@@ -2241,11 +2242,31 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
               </div>
             </div>
 
-            {/* Submitted Admission Enquiries Log */}
+            {/* Submitted Admission Enquiries & Website Messages Log */}
             <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-              <h2 className="font-display text-xl font-bold">
-                Received Online Admission Enquiries ({enquiries.length})
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-xl font-bold">
+                    Received Messages &amp; Enquiries ({enquiries.length})
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Messages sent from &quot;Send Us a Message&quot; are saved in Supabase and automatically deleted after 20 days.
+                  </p>
+                </div>
+                {enquiries.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void deleteAllEnquiries();
+                      triggerToast('Deleted all messages from Supabase.');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete All Messages</span>
+                  </button>
+                )}
+              </div>
               {enquiries.length === 0 ? (
                 <p className="text-sm text-slate-500">
                   No online admission enquiries submitted yet in this browser session.

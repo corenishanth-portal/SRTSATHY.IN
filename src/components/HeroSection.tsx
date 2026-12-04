@@ -70,17 +70,24 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
       {/* Main Hero Slideshow Area */}
       {activeSlide && (
-        <div className="relative min-h-[460px] sm:min-h-[520px] lg:min-h-[580px] flex items-center bg-slate-950">
-          {/* Full-Bleed Background Image Layer */}
-          <div className="absolute inset-0 z-0 bg-slate-950">
+        <div className="relative min-h-[460px] sm:min-h-[520px] lg:min-h-[580px] flex items-center bg-slate-950 overflow-hidden">
+          {/* Dual-Layer Background: Ambient Blur Fill + Full Uncropped Image (All 4 Sides Shown) */}
+          <div className="absolute inset-0 z-0 bg-slate-950 overflow-hidden">
+            <SafeImage
+              key={`${activeSlide.id}-ambient`}
+              src={activeSlide.image}
+              alt=""
+              aria-hidden="true"
+              className="w-full h-full object-cover scale-110 blur-2xl opacity-40"
+            />
             <SafeImage
               key={activeSlide.id}
               src={activeSlide.image}
               alt={activeSlide.title}
-              className="w-full h-full object-cover object-center transition-opacity duration-500"
+              className="absolute inset-0 w-full h-full object-contain object-center transition-opacity duration-500"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/75 to-slate-950/50" />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/25 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/75 to-slate-950/55" />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/25 to-slate-950/35" />
           </div>
 
           {/* Foreground Content Container */}

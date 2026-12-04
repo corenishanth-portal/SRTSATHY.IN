@@ -54,19 +54,19 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
 
   const buildEmptyForm = (admNo: string): StudentAdmissionApplicationInput => ({
     studentName: '',
-    rollNumber: '-',
+    rollNumber: 'N/A',
     admissionNumber: admNo,
-    batch: config.academicYear,
+    batch: config.academicYear || '2026–2027',
     gender: 'Male',
     dateOfBirth: '',
     classAndSection: '',
     residenceType: 'Dayscholar',
     parentName: '',
     parentPhone: '',
-    parentDateOfBirth: '-',
+    parentDateOfBirth: 'N/A',
     address: '',
-    userId: 'applicant',
-    password: 'portal-user',
+    userId: 'online-admission',
+    password: 'N/A',
     googleMailId: '',
     confirmed: false
   });
@@ -455,7 +455,7 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
         </div>
 
         {/* Confirmation & Submit */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1 pb-12 sm:pb-2 sm:pr-44">
           <div>
             <label
               htmlFor={`${idPrefix}-confirmed`}

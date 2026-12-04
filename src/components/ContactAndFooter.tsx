@@ -32,13 +32,15 @@ const INITIAL_CONTACT: ContactFormInput = {
 };
 
 export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin }) => {
-  const { config } = useSchoolConfig();
+  const { config, addEnquiry } = useSchoolConfig();
   const { contact, socials, socialFeed, permissions } = config;
   const [contactForm, setContactForm] = useState<ContactFormInput>(INITIAL_CONTACT);
   const [contactErrors, setContactErrors] = useState<
     Partial<Record<keyof ContactFormInput, string>>
   >({});
   const [contactSubmittedName, setContactSubmittedName] = useState<string | null>(null);
+  const [contactSubmitError, setContactSubmitError] = useState<string | null>(null);
+  const [contactSubmitting, setContactSubmitting] = useState(false);
   const [copiedMapLink, setCopiedMapLink] = useState(false);
 
   const handleContactChange = (
@@ -51,11 +53,39 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
     }
   };
 
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const validation = validateContactForm(contactForm);
     if (!validation.valid) {
       setContactErrors(validation.errors);
+      return;
+    }
+
+    setContactSubmitting(true);
+    setContactSubmitError(null);
+    const nowStr = new Date().toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+    const { error } = await addEnquiry({
+      referenceId: `SRT-MSG-${Date.now().toString().slice(-6)}`,
+      studentName: contactForm.name.trim(),
+      parentName: contactForm.name.trim(),
+      phone: contactForm.phone.trim(),
+      email: contactForm.email.trim(),
+      classApplyingFor: contactForm.subject.trim() || 'General Enquiry',
+      boardPreference: config.boardAndMedium,
+      mediumPreference: 'Website Message',
+      message: contactForm.message.trim(),
+      submittedAt: nowStr
+    });
+    setContactSubmitting(false);
+
+    if (error) {
+      setContactSubmitError(`Could not save message to database: ${error}`);
       return;
     }
 
@@ -238,6 +268,16 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
                   </p>
                 </div>
 
+                {contactSubmitError && (
+                  <div
+                    role="alert"
+                    className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs sm:text-sm flex items-center gap-2"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{contactSubmitError}</span>
+                  </div>
+                )}
+
                 {contactSubmittedName && (
                   <div
                     role="status"
@@ -374,10 +414,11 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
 
                   <button
                     type="submit"
-                    className="w-full py-3 px-6 rounded-lg bg-blue-950 dark:bg-amber-500 hover:bg-blue-900 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    disabled={contactSubmitting}
+                    className="w-full py-3 px-6 rounded-lg bg-blue-950 dark:bg-amber-500 hover:bg-blue-900 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
                   >
                     <Send className="w-4 h-4" />
-                    <span>Send Message</span>
+                    <span>{contactSubmitting ? 'Sending...' : 'Send Message'}</span>
                   </button>
                 </form>
               </div>

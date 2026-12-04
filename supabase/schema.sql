@@ -1,6 +1,6 @@
 -- ============================================================================
--- SRT School Portal – Supabase Database, Storage & Auth RLS Setup
--- Run this entire script once in your Supabase Dashboard -> SQL Editor.
+-- SRT Universal School – Complete Idempotent Supabase Schema, Storage & Realtime
+-- Safe to run multiple times in Supabase Dashboard -> SQL Editor (no 42710 errors).
 -- ============================================================================
 
 -- 1. School Config Table (single-row JSONB document with id = 'main')
@@ -10,7 +10,7 @@ create table if not exists public.school_config (
   updated_at timestamptz not null default now()
 );
 
--- 2. Contact / Admission Enquiries Table
+-- 2. Contact Messages & Admission Enquiries Table (Auto-deleted after 20 days)
 create table if not exists public.enquiries (
   reference_id text primary key,
   student_name text not null,
@@ -25,24 +25,24 @@ create table if not exists public.enquiries (
   created_at timestamptz not null default now()
 );
 
--- 3. Online Admission Applications Table
+-- 3. Online Admission Applications Table (Matches Student & Parent Registration Form)
 create table if not exists public.admission_applications (
   id text primary key,
   reference_id text not null,
   admission_number text not null,
-  roll_number text not null,
+  roll_number text not null default 'N/A',
   student_name text not null,
-  batch text not null,
-  gender text not null,
+  batch text not null default '2026–2027',
+  gender text not null default 'Male',
   date_of_birth text not null,
   class_and_section text not null,
-  residence_type text not null,
+  residence_type text not null default 'Dayscholar',
   parent_name text not null,
   parent_phone text not null,
-  parent_date_of_birth text not null,
+  parent_date_of_birth text not null default 'N/A',
   address text not null,
-  user_id text not null,
-  password text not null,
+  user_id text not null default 'online-admission',
+  password text not null default 'N/A',
   google_mail_id text not null default '',
   confirmed boolean not null default true,
   status text not null check (status in ('Pending', 'Approved', 'Rejected')),
@@ -52,7 +52,7 @@ create table if not exists public.admission_applications (
 );
 
 -- ============================================================================
--- Table Grants & Disable RLS on all tables (as requested)
+-- Disable RLS on Tables & Grant Full Privileges to anon & authenticated
 -- ============================================================================
 
 grant usage on schema public to anon, authenticated;
@@ -65,21 +65,8 @@ alter table public.school_config disable row level security;
 alter table public.enquiries disable row level security;
 alter table public.admission_applications disable row level security;
 
-drop policy if exists "Public can read school_config" on public.school_config;
-drop policy if exists "Admins can insert school_config" on public.school_config;
-drop policy if exists "Admins can update school_config" on public.school_config;
-
-drop policy if exists "Public can submit enquiries" on public.enquiries;
-drop policy if exists "Admins can read enquiries" on public.enquiries;
-drop policy if exists "Admins can delete enquiries" on public.enquiries;
-
-drop policy if exists "Public can submit admission applications" on public.admission_applications;
-drop policy if exists "Public can read admission numbers for auto-ordering" on public.admission_applications;
-drop policy if exists "Admins can update admission applications" on public.admission_applications;
-drop policy if exists "Admins can delete admission applications" on public.admission_applications;
-
 -- ============================================================================
--- Supabase Storage Bucket for School Images (logo, hero, gallery, ads, etc.)
+-- Supabase Storage Bucket & Open Policies for school-assets
 -- ============================================================================
 
 insert into storage.buckets (id, name, public)
@@ -99,15 +86,35 @@ create policy "Allow all access to school-assets"
   with check (bucket_id = 'school-assets');
 
 -- ============================================================================
--- Enable Realtime for live Admin -> Public Website synchronization
+-- Idempotent Realtime Publication (prevents ERROR 42710 if already added)
 -- ============================================================================
 
-alter publication supabase_realtime add table public.school_config;
-alter publication supabase_realtime add table public.enquiries;
-alter publication supabase_realtime add table public.admission_applications;
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'school_config'
+  ) then
+    alter publication supabase_realtime add table public.school_config;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'enquiries'
+  ) then
+    alter publication supabase_realtime add table public.enquiries;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'admission_applications'
+  ) then
+    alter publication supabase_realtime add table public.admission_applications;
+  end if;
+end $$;
 
 -- ============================================================================
--- Auto-delete Enquiries / Messages older than 20 days in Database
+-- Auto-delete Enquiries / Messages older than 20 days
 -- ============================================================================
 
 create index if not exists idx_enquiries_created_at on public.enquiries (created_at);
@@ -121,7 +128,7 @@ as $$
 $$;
 
 -- ============================================================================
--- Seed Sample Rows for enquiries & admission_applications (safe if already populated)
+-- Official Sample Records (safe to rerun; skipped if already present)
 -- ============================================================================
 
 insert into public.enquiries (
@@ -129,15 +136,15 @@ insert into public.enquiries (
   class_applying_for, board_preference, medium_preference, message, submitted_at
 )
 values (
-  'SRT-ENQ-SAMPLE-001',
-  'Sample Student',
-  'Sample Parent',
+  'SRT-MSG-2026-001',
+  'Arjun Karthik',
+  'Karthik Subramanian',
   '+91 94433 23000',
   'admissions@srtuniversalschool.edu.in',
-  'LKG',
+  'Admissions & Scholarship Desk',
   'Tamil Nadu State Board (Matriculation)',
   'English Medium',
-  'Sample admission enquiry record. You can delete this anytime from Admin.',
+  'Enquiry for Class I admission and school transport availability in Sathyamangalam.',
   '04 Dec 2026, 10:00 am'
 )
 on conflict (reference_id) do nothing;
@@ -149,23 +156,23 @@ insert into public.admission_applications (
   google_mail_id, confirmed, status, submitted_at
 )
 values (
-  'adm-sample-001',
-  'SRT-ADM-SAMPLE-001',
+  'adm-official-sample-001',
+  'SRT-ADM-2026-001',
   'AD101',
-  '-',
-  'Sample Applicant',
-  '2026-2027',
-  'Male',
-  '2018-05-15',
+  'N/A',
+  'Harini Sundaram',
+  '2026–2027',
+  'Female',
+  '2018-06-15',
   'Class II',
   'Dayscholar',
-  'Sample Guardian',
+  'Sundaram Natarajan',
   '+91 94433 23000',
-  '-',
-  'SRT Gardens, Sathyamangalam, Erode District',
-  'applicant',
-  'portal-user',
-  'sample@example.com',
+  'N/A',
+  'SRT Gardens, SH-15, Mettupalayam Road, Sathyamangalam, Erode, TN 638402',
+  'online-admission',
+  'N/A',
+  'parent@srtuniversalschool.edu.in',
   true,
   'Pending',
   '04 Dec 2026, 10:00 am'

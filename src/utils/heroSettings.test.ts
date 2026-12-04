@@ -42,9 +42,9 @@ test('checkHeroAspectRatioWarning allows 16:9 and warns on portrait, square, or 
   assert.ok(ultraWarn && ultraWarn.includes('1920×640'));
 });
 
-test('resolveHeroVisualSettings returns safe contain defaults and respects persisted settings', () => {
+test('resolveHeroVisualSettings returns safe cover defaults and respects persisted settings', () => {
   const defaults = resolveHeroVisualSettings({});
-  assert.equal(defaults.fitMode, 'contain');
+  assert.equal(defaults.fitMode, 'cover');
   assert.equal(defaults.objectPosition, 'center center');
   assert.equal(defaults.bgColor, DEFAULT_HERO_BG_COLOR);
   assert.equal(defaults.blurredFill, false);
@@ -53,14 +53,14 @@ test('resolveHeroVisualSettings returns safe contain defaults and respects persi
   const custom = resolveHeroVisualSettings({
     image: 'https://example.supabase.co/hero.webp',
     image_url: 'https://example.supabase.co/hero.webp',
-    fit_mode: 'cover',
+    fit_mode: 'contain',
     object_position: 'right top',
     bg_color: '#1e293b',
     blurred_fill: true,
     overlay_opacity: 120
   });
   assert.equal(custom.imageUrl, 'https://example.supabase.co/hero.webp');
-  assert.equal(custom.fitMode, 'cover');
+  assert.equal(custom.fitMode, 'contain');
   assert.equal(custom.objectPosition, 'right top');
   assert.equal(custom.bgColor, '#1e293b');
   assert.equal(custom.blurredFill, true);

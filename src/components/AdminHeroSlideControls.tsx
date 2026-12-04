@@ -257,7 +257,7 @@ export const AdminHeroSlideControls: React.FC<AdminHeroSlideControlsProps> = ({
       ...draftSlide,
       image: factoryDefault.image,
       image_url: factoryDefault.image,
-      fit_mode: 'contain',
+      fit_mode: 'cover',
       object_position: 'center center',
       bg_color: DEFAULT_HERO_BG_COLOR,
       blurred_fill: false,
@@ -385,6 +385,9 @@ export const AdminHeroSlideControls: React.FC<AdminHeroSlideControlsProps> = ({
         {/* Left 6 Columns: Fit Mode, 9-Point Focus Grid, Bg Color, Blurred Fill, Overlay Slider & Actions */}
         <div className="xl:col-span-6 space-y-4">
           {/* Upload + Actions Bar */}
+          <div className="p-2.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/80 text-[11px] font-medium text-blue-950 dark:text-blue-200">
+            <strong>Recommended Image Size:</strong> 1920 × 1080 px (16:9 Widescreen) · JPG, PNG, or WebP · Max 5 MB
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-950 dark:bg-amber-500 hover:bg-blue-900 dark:hover:bg-amber-400 text-white dark:text-slate-950 text-xs font-bold cursor-pointer shadow-xs">
               {uploading ? (

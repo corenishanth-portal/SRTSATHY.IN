@@ -11,14 +11,14 @@ export const HERO_FIT_MODE_OPTIONS: {
   hint: string;
 }[] = [
   {
+    value: 'cover',
+    label: 'Fill Screen (Full Size)',
+    hint: 'Full width & height, no black bars'
+  },
+  {
     value: 'contain',
     label: 'Fit Full Image (no crop)',
     hint: 'Shows 100% of image edges'
-  },
-  {
-    value: 'cover',
-    label: 'Fill Screen (may crop)',
-    hint: 'Fills full frame edge-to-edge'
   },
   {
     value: 'fill',
@@ -64,9 +64,9 @@ export function resolveHeroVisualSettings(
   const imageUrl = (rawUrl || '').trim();
 
   const fitMode: HeroFitMode =
-    slide?.fit_mode === 'cover' || slide?.fit_mode === 'fill' || slide?.fit_mode === 'contain'
+    slide?.fit_mode === 'contain' || slide?.fit_mode === 'fill' || slide?.fit_mode === 'cover'
       ? slide.fit_mode
-      : 'contain';
+      : 'cover';
 
   const objectPosition: HeroObjectPosition =
     slide?.object_position && VALID_POSITIONS.has(slide.object_position)

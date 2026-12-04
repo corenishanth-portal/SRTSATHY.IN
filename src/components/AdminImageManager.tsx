@@ -38,14 +38,54 @@ type TargetSlotId =
   | 'facility-0'
   | 'gallery-0';
 
-const TARGET_SLOTS: { id: TargetSlotId; label: string; folder: ImageFolder }[] = [
-  { id: 'logo', label: 'Official School Logo', folder: 'logo' },
-  { id: 'correspondent', label: 'Correspondent Portrait', folder: 'correspondent' },
-  { id: 'hero-0', label: 'Hero Banner Slide 1', folder: 'hero' },
-  { id: 'hero-1', label: 'Hero Banner Slide 2', folder: 'hero' },
-  { id: 'hero-2', label: 'Hero Banner Slide 3', folder: 'hero' },
-  { id: 'facility-0', label: 'Facility Tab 1 Photo', folder: 'gallery' },
-  { id: 'gallery-0', label: 'Latest Gallery Photo', folder: 'gallery' }
+const TARGET_SLOTS: {
+  id: TargetSlotId;
+  label: string;
+  folder: ImageFolder;
+  recommendedSize: string;
+}[] = [
+  {
+    id: 'logo',
+    label: 'Official School Logo',
+    folder: 'logo',
+    recommendedSize: 'Recommended: 512 × 512 px (1:1 Square)'
+  },
+  {
+    id: 'correspondent',
+    label: 'Correspondent Portrait',
+    folder: 'correspondent',
+    recommendedSize: 'Recommended: 800 × 1000 px (4:5 Portrait)'
+  },
+  {
+    id: 'hero-0',
+    label: 'Hero Banner Slide 1',
+    folder: 'hero',
+    recommendedSize: 'Recommended: 1920 × 1080 px (16:9 Widescreen, Max 5 MB)'
+  },
+  {
+    id: 'hero-1',
+    label: 'Hero Banner Slide 2',
+    folder: 'hero',
+    recommendedSize: 'Recommended: 1920 × 1080 px (16:9 Widescreen, Max 5 MB)'
+  },
+  {
+    id: 'hero-2',
+    label: 'Hero Banner Slide 3',
+    folder: 'hero',
+    recommendedSize: 'Recommended: 1920 × 1080 px (16:9 Widescreen, Max 5 MB)'
+  },
+  {
+    id: 'facility-0',
+    label: 'Facility Tab 1 Photo',
+    folder: 'gallery',
+    recommendedSize: 'Recommended: 1200 × 800 px (3:2 Landscape)'
+  },
+  {
+    id: 'gallery-0',
+    label: 'Latest Gallery Photo',
+    folder: 'gallery',
+    recommendedSize: 'Recommended: 1200 × 900 px (4:3 Landscape)'
+  }
 ];
 
 const PIPELINE_STEPS: { key: PipelineStage; label: string }[] = [
@@ -168,6 +208,7 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
     onToast(`${slotMeta.label} deleted from Supabase Storage & Database.`);
   };
 
+  const selectedSlotMeta = TARGET_SLOTS.find((s) => s.id === selectedSlot) || TARGET_SLOTS[0];
   const currentUrl = getCurrentSlotUrl();
   const objectFitClass = displayMode === 'contain' ? 'object-contain' : 'object-cover';
   const objectPosClass =
@@ -328,6 +369,10 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
                 <option value="right">Right</option>
               </select>
             </div>
+          </div>
+
+          <div className="px-3 py-2 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/80 text-[11px] font-semibold text-blue-900 dark:text-blue-200">
+            {selectedSlotMeta.recommendedSize} · JPG, PNG, WebP (Auto WebP)
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">

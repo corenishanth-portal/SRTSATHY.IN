@@ -1123,7 +1123,7 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                       Core School Identity, Official Logo &amp; Streams
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Official SRT Universal School logo active across navbar, hero, admissions page, footer, and admin portal.
+                      Official SRT Universal School logo active across navbar, hero, admissions page, footer, and admin portal. Recommended upload size: 512 × 512 px (1:1 Square).
                     </p>
                   </div>
                 </div>
@@ -1363,6 +1363,9 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                         }
                       />
                     </label>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Recommended size: 800 × 1000 px (4:5 Portrait)
+                    </p>
                   </div>
                 </div>
 
@@ -2606,6 +2609,9 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                       />
                     </label>
                   </div>
+                  <p className="sm:col-span-2 text-[11px] text-slate-500 dark:text-slate-400 -mt-2">
+                    Recommended Gallery Photo size: 1200 × 900 px (4:3 Landscape)
+                  </p>
                   <input
                     type="text"
                     placeholder="Caption description"

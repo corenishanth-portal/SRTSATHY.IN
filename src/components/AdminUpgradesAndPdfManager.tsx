@@ -367,10 +367,15 @@ export const AdminUpgradesAndPdfManager: React.FC<AdminUpgradesAndPdfManagerProp
             onSubmit={handleAddAdvertisement}
             className="p-5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-4"
           >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                Upload &amp; Add New Rotating Advertisement
-              </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                  Upload &amp; Add New Rotating Advertisement
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Recommended size: 1200 × 800 px (3:2 Banner) · JPG, PNG, WebP
+                </p>
+              </div>
               <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-950 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold cursor-pointer">
                 <Upload className="w-3.5 h-3.5" />
                 <span>Upload Ad Banner Image</span>

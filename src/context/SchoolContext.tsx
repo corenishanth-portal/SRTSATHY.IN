@@ -491,11 +491,14 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 
   const saveConfig = async (nextConfig?: SchoolConfigType): Promise<{ error: string | null }> => {
-    const targetConfig = nextConfig ?? configRef.current;
+    if (!nextConfig) {
+      // Automatically seed any remaining local assets to Supabase Storage and save full config immediately
+      return seedDefaultsToSupabase(true);
+    }
     lastLocalMutationAtRef.current = Date.now();
-    configRef.current = targetConfig;
-    setConfig(targetConfig);
-    return persistConfigToSupabase(targetConfig);
+    configRef.current = nextConfig;
+    setConfig(nextConfig);
+    return persistConfigToSupabase(nextConfig);
   };
 
   const updateConfig = (updater: (prev: SchoolConfigType) => SchoolConfigType) => {

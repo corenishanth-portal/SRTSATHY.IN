@@ -87,3 +87,24 @@ export async function uploadImageToSupabase(
 
   return data.publicUrl;
 }
+
+/**
+ * Deletes an uploaded image from the `school-assets` Supabase Storage bucket
+ * when its item/photo is deleted in Admin. Preserves shared `defaults/` assets.
+ */
+export async function deleteImageFromSupabase(publicUrl: string | undefined | null): Promise<void> {
+  if (!supabase || !publicUrl) return;
+  try {
+    const cleanUrl = publicUrl.split('?')[0];
+    const marker = `/storage/v1/object/public/${SCHOOL_ASSETS_BUCKET}/`;
+    const idx = cleanUrl.indexOf(marker);
+    if (idx === -1) return;
+
+    const storagePath = decodeURIComponent(cleanUrl.slice(idx + marker.length));
+    if (!storagePath || storagePath.startsWith('defaults/')) return;
+
+    await supabase.storage.from(SCHOOL_ASSETS_BUCKET).remove([storagePath]);
+  } catch {
+    // Ignore storage cleanup errors so database deletion still succeeds
+  }
+}

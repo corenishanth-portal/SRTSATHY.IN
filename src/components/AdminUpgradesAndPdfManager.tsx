@@ -26,7 +26,7 @@ import {
 } from '../utils/schoolUtils';
 import { SafeImage } from './SafeImage';
 import { EditableSectionCard } from './EditableSectionCard';
-import { uploadImageToSupabase } from '../lib/supabase';
+import { uploadImageToSupabase, deleteImageFromSupabase } from '../lib/supabase';
 import { processAndUploadImageToSupabase } from '../utils/imagePipeline';
 
 interface AdminUpgradesAndPdfManagerProps {
@@ -134,11 +134,15 @@ export const AdminUpgradesAndPdfManager: React.FC<AdminUpgradesAndPdfManagerProp
   };
 
   const handleRemoveAdvertisement = (id: string) => {
+    const targetAd = (config.advertisements || []).find((a) => a.id === id);
+    if (targetAd?.image) {
+      void deleteImageFromSupabase(targetAd.image);
+    }
     updateConfig((prev) => ({
       ...prev,
       advertisements: removeAdvertisementItem(prev.advertisements || [], id)
     }));
-    onToast('Advertisement removed from rotating pop-ups.');
+    onToast('Advertisement and its image deleted from Supabase.');
   };
 
   const handleToggleAdActive = (id: string) => {

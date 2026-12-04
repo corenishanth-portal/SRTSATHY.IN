@@ -44,7 +44,7 @@ import { AdminAdmissionsManager } from './AdminAdmissionsManager';
 import { AdminUpgradesAndPdfManager } from './AdminUpgradesAndPdfManager';
 import { AdminImageManager } from './AdminImageManager';
 import { EditableSectionCard } from './EditableSectionCard';
-import { isSupabaseConfigured } from '../lib/supabase';
+import { isSupabaseConfigured, deleteImageFromSupabase } from '../lib/supabase';
 import { processAndUploadImageToSupabase } from '../utils/imagePipeline';
 
 interface AdminSettingsPageProps {
@@ -72,7 +72,6 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
     config,
     updateConfig,
     resetConfigToDefaults,
-    seedDefaultsToSupabase,
     adminPassword,
     updateAdminPassword,
     isAdminUnlocked,
@@ -160,9 +159,8 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
     () => parseGoogleMapsInput(config.contact.locationShareLink).label
   );
 
-  // Confirm reset / seeding state
+  // Confirm reset state
   const [confirmReset, setConfirmReset] = useState(false);
-  const [seedingSupabase, setSeedingSupabase] = useState(false);
 
   const triggerToast = (msg: string) => {
     setSaveToast(msg);
@@ -708,29 +706,6 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            <button
-              type="button"
-              disabled={seedingSupabase}
-              onClick={async () => {
-                setSeedingSupabase(true);
-                triggerToast('Seeding all images & school data to Supabase...');
-                const { error } = await seedDefaultsToSupabase(true);
-                setSeedingSupabase(false);
-                if (error) {
-                  triggerToast(`Seed error: ${error}`);
-                } else {
-                  triggerToast('All admin data & images seeded to Supabase!');
-                }
-              }}
-              className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-60"
-            >
-              <Upload className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden md:inline">
-                {seedingSupabase ? 'Seeding...' : 'Seed All to Supabase'}
-              </span>
-              <span className="md:hidden">{seedingSupabase ? '...' : 'Seed'}</span>
-            </button>
-
             {!confirmReset ? (
               <button
                 type="button"
@@ -2612,12 +2587,14 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                       />
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          void deleteImageFromSupabase(item.image);
                           updateConfig((prev) => ({
                             ...prev,
                             gallery: prev.gallery.filter((g) => g.id !== item.id)
-                          }))
-                        }
+                          }));
+                          triggerToast(`Deleted "${item.title}" and its image from Supabase.`);
+                        }}
                         aria-label={`Delete ${item.title}`}
                         className="absolute top-2 right-2 p-1.5 rounded-lg bg-red-600 text-white hover:bg-red-500 cursor-pointer"
                       >

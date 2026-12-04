@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useSchoolConfig } from '../context/SchoolContext';
 import { DEFAULT_SCHOOL_LOGO } from '../data/schoolData';
+import { deleteImageFromSupabase } from '../lib/supabase';
 import {
   processAndUploadImageToSupabase,
   type ImageDisplayMode,
@@ -142,8 +143,10 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
     }
   };
 
-  const handleDeleteOrReset = () => {
+  const handleDeleteOrReset = async () => {
     const slotMeta = TARGET_SLOTS.find((s) => s.id === selectedSlot) || TARGET_SLOTS[0];
+    const existingUrl = getCurrentSlotUrl();
+    await deleteImageFromSupabase(existingUrl);
     const fallbackUrl =
       selectedSlot === 'logo'
         ? DEFAULT_SCHOOL_LOGO
@@ -151,8 +154,8 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
     applySlotUrl(fallbackUrl);
     setLastResult(null);
     setActiveStage('completed');
-    setStageMessage(`${slotMeta.label} reset to default image and updated live.`);
-    onToast(`${slotMeta.label} reset and synced to Supabase.`);
+    setStageMessage(`${slotMeta.label} deleted from Supabase Storage & reset.`);
+    onToast(`${slotMeta.label} deleted from Supabase Storage & Database.`);
   };
 
   const currentUrl = getCurrentSlotUrl();

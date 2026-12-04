@@ -7,9 +7,28 @@
  * advertisements, gallery photos, events, toppers, testimonials, and notices.
  */
 
+export type HeroFitMode = 'contain' | 'cover' | 'fill';
+
+export type HeroObjectPosition =
+  | 'left top'
+  | 'center top'
+  | 'right top'
+  | 'left center'
+  | 'center center'
+  | 'right center'
+  | 'left bottom'
+  | 'center bottom'
+  | 'right bottom';
+
 export interface HeroSlide {
   id: string;
   image: string;
+  image_url?: string;
+  fit_mode?: HeroFitMode;
+  object_position?: HeroObjectPosition;
+  bg_color?: string;
+  blurred_fill?: boolean;
+  overlay_opacity?: number;
   subtitle: string;
   title: string;
   description: string;
@@ -312,6 +331,12 @@ export const SCHOOL_CONFIG = {
     {
       id: 'slide-campus',
       image: IMG_CAMPUS,
+      image_url: IMG_CAMPUS,
+      fit_mode: 'contain',
+      object_position: 'center center',
+      bg_color: '#020617',
+      blurred_fill: false,
+      overlay_opacity: 55,
       subtitle: 'TN State Board (Matriculation) · English Medium · Pre-KG to Class 12',
       title: 'Welcome to SRT Universal School – Inspiring Young Minds',
       description:
@@ -321,6 +346,12 @@ export const SCHOOL_CONFIG = {
     {
       id: 'slide-classroom',
       image: IMG_CLASSROOM,
+      image_url: IMG_CLASSROOM,
+      fit_mode: 'contain',
+      object_position: 'center center',
+      bg_color: '#020617',
+      blurred_fill: false,
+      overlay_opacity: 55,
       subtitle: 'Digital Smart Classrooms & Atal Tinkering Lab · 26:1 Student-Teacher Ratio',
       title: 'Where Curiosity Transforms Into Lifelong Mastery',
       description:
@@ -330,6 +361,12 @@ export const SCHOOL_CONFIG = {
     {
       id: 'slide-sports',
       image: IMG_SPORTS,
+      image_url: IMG_SPORTS,
+      fit_mode: 'contain',
+      object_position: 'center center',
+      bg_color: '#020617',
+      blurred_fill: false,
+      overlay_opacity: 55,
       subtitle: 'Residential Boarding, Outdoor Sports Playground & On-Campus Medical Care',
       title: 'Nurturing Champions Inside and Beyond the Classroom',
       description:

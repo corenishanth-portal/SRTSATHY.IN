@@ -43,9 +43,15 @@ import { SafeImage } from './SafeImage';
 import { AdminAdmissionsManager } from './AdminAdmissionsManager';
 import { AdminUpgradesAndPdfManager } from './AdminUpgradesAndPdfManager';
 import { AdminImageManager } from './AdminImageManager';
+import { AdminHeroSlideControls } from './AdminHeroSlideControls';
+import { HeroSlideBackground, resolveHeroVisualSettings } from './HeroSlideBackground';
 import { EditableSectionCard } from './EditableSectionCard';
 import { isSupabaseConfigured, deleteImageFromSupabase } from '../lib/supabase';
-import { processAndUploadImageToSupabase } from '../utils/imagePipeline';
+import {
+  processAndUploadImageToSupabase,
+  validateHeroImageFile,
+  deleteReplacedImageIfUnused
+} from '../utils/imagePipeline';
 
 interface AdminSettingsPageProps {
   onBackToSite: () => void;
@@ -161,6 +167,7 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
 
   // Confirm reset state
   const [confirmReset, setConfirmReset] = useState(false);
+  const [selectedHeroStudioIdx, setSelectedHeroStudioIdx] = useState(0);
 
   const triggerToast = (msg: string) => {
     setSaveToast(msg);
@@ -200,14 +207,31 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
     onLoaded: (publicUrl: string) => void,
-    folder: 'logo' | 'correspondent' | 'hero' | 'gallery' | 'ads' | 'toppers' | 'general' = 'general'
+    folder: 'logo' | 'correspondent' | 'hero' | 'gallery' | 'ads' | 'toppers' | 'general' = 'general',
+    previousUrl?: string
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (folder === 'hero') {
+      const validationErr = validateHeroImageFile(file);
+      if (validationErr) {
+        triggerToast(validationErr);
+        e.target.value = '';
+        return;
+      }
+    }
     triggerToast('Validating & optimizing image to WebP...');
     try {
       const result = await processAndUploadImageToSupabase(file, folder);
       onLoaded(result.publicUrl);
+      if (previousUrl) {
+        await deleteReplacedImageIfUnused(previousUrl, result.publicUrl, [
+          config.logo,
+          config.correspondent?.photo,
+          ...config.gallery.map((g) => g.image),
+          ...config.advertisements.map((a) => a.image)
+        ]);
+      }
       triggerToast(
         `Optimized (${result.optimizedSizeKb} KB WebP, ${result.width}×${result.height}) & published to Supabase!`
       );
@@ -2294,6 +2318,13 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
             TAB 4: ALL PHOTOS, HERO SLIDES, FACILITIES & GALLERY MANAGER
         ==================================================================== */}
         {activeTab === 'photos-gallery' && (
+          <div className="space-y-6">
+            <AdminHeroSlideControls
+              slideIndex={selectedHeroStudioIdx}
+              onChangeSlideIndex={setSelectedHeroStudioIdx}
+              onToast={triggerToast}
+            />
+
           <EditableSectionCard
             title="4. Hero Banners, Facilities & Photo Gallery"
             subtitle="Click Edit to upload new photos to Supabase Storage or update captions"
@@ -2302,19 +2333,37 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
           <div className="space-y-8">
             {/* Hero Slideshow Photos & Text */}
             <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6">
-              <h2 className="font-display text-xl font-bold">Hero Banner Slideshow Photos & Text</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-xl font-bold">Hero Banner Slideshow Photos &amp; Text</h2>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Best size: 1920x1080 (16:9) · JPG, PNG, WebP · Max 5 MB
+                </span>
+              </div>
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {config.heroSlides.map((slide, idx) => (
+                {config.heroSlides.map((slide, idx) => {
+                  const visual = resolveHeroVisualSettings(slide);
+                  return (
                   <div
                     key={slide.id}
                     className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3"
                   >
-                    <div className="h-36 rounded-lg overflow-hidden bg-slate-900">
-                      <SafeImage
-                        src={slide.image}
-                        alt={slide.title}
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="relative h-36 rounded-lg overflow-hidden bg-slate-900">
+                      <HeroSlideBackground slide={slide} />
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+                      <span>
+                        Fit: <strong className="text-slate-800 dark:text-slate-200">{visual.fitMode}</strong> · {visual.overlayOpacity}% dark
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedHeroStudioIdx(idx);
+                          document.getElementById('hero-display-studio')?.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                        className="font-semibold text-blue-900 dark:text-amber-400 underline hover:no-underline cursor-pointer"
+                      >
+                        Fit &amp; Preview Studio
+                      </button>
                     </div>
                     <div>
                       <label className="block text-[11px] font-semibold mb-1">Slide Headline</label>
@@ -2357,7 +2406,7 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                           const val = e.target.value;
                           updateConfig((prev) => {
                             const next = [...prev.heroSlides];
-                            next[idx] = { ...next[idx], image: val };
+                            next[idx] = { ...next[idx], image: val, image_url: val };
                             return { ...prev, heroSlides: next };
                           });
                         }}
@@ -2369,7 +2418,7 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                       <span>Upload Slide Photo</span>
                       <input
                         type="file"
-                        accept="image/*"
+                        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                         className="hidden"
                         onChange={(e) =>
                           handleFileUpload(
@@ -2377,16 +2426,18 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                             (dataUrl) =>
                               updateConfig((prev) => {
                                 const next = [...prev.heroSlides];
-                                next[idx] = { ...next[idx], image: dataUrl };
+                                next[idx] = { ...next[idx], image: dataUrl, image_url: dataUrl };
                                 return { ...prev, heroSlides: next };
                               }),
-                            'hero'
+                            'hero',
+                            slide.image
                           )
                         }
                       />
                     </label>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -2656,6 +2707,7 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
             </div>
           </div>
           </EditableSectionCard>
+          </div>
         )}
 
         {/* ====================================================================

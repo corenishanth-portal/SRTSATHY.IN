@@ -15,12 +15,14 @@ import { DEFAULT_SCHOOL_LOGO } from '../data/schoolData';
 import { deleteImageFromSupabase } from '../lib/supabase';
 import {
   processAndUploadImageToSupabase,
+  deleteReplacedImageIfUnused,
   type ImageDisplayMode,
   type ImagePosition,
   type PipelineStage,
   type ImagePipelineResult,
   type ImageFolder
 } from '../utils/imagePipeline';
+import { AdminHeroSlideControls } from './AdminHeroSlideControls';
 import { SafeImage } from './SafeImage';
 
 interface AdminImageManagerProps {
@@ -120,6 +122,7 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
     if (!file) return;
     const slotMeta = TARGET_SLOTS.find((s) => s.id === selectedSlot) || TARGET_SLOTS[0];
 
+    const previousUrl = getCurrentSlotUrl();
     setUploading(true);
     setErrorText(null);
     setLastResult(null);
@@ -131,6 +134,13 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
       });
       setLastResult(result);
       applySlotUrl(result.publicUrl);
+      await deleteReplacedImageIfUnused(previousUrl, result.publicUrl, [
+        config.logo,
+        config.correspondent?.photo,
+        ...config.heroSlides.map((s) => s.image),
+        ...config.gallery.map((g) => g.image),
+        ...config.advertisements.map((a) => a.image)
+      ].filter((u) => (u || '').split('?')[0] !== (previousUrl || '').split('?')[0]));
       onToast(`${slotMeta.label} optimized to WebP, uploaded to Supabase & published live!`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Image upload pipeline failed.';
@@ -175,6 +185,10 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
     ? PIPELINE_STEPS.findIndex((s) => s.key === activeStage)
     : -1;
 
+  const isHeroSlot =
+    selectedSlot === 'hero-0' || selectedSlot === 'hero-1' || selectedSlot === 'hero-2';
+  const heroSlotIndex = isHeroSlot ? Number(selectedSlot.split('-')[1]) : 0;
+
   return (
     <section
       aria-label="Part 2: Smart Image Upload & Display Studio"
@@ -189,12 +203,34 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
             Image Upload, WebP Optimization, Display Mode &amp; Live Publish
           </h2>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold">
-          No Cropping · Auto WebP · Cache Refresh
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Select Image Section"
+            value={selectedSlot}
+            onChange={(e) => setSelectedSlot(e.target.value as TargetSlotId)}
+            className="px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold"
+          >
+            {TARGET_SLOTS.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+          <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold">
+            No Cropping · Auto WebP · Cache Refresh
+          </span>
+        </div>
       </div>
 
-      {/* Pipeline Status Strip */}
+      {isHeroSlot ? (
+        <AdminHeroSlideControls
+          slideIndex={heroSlotIndex}
+          onChangeSlideIndex={(idx) => setSelectedSlot(`hero-${idx}` as TargetSlotId)}
+          onToast={onToast}
+        />
+      ) : (
+        <>
+          {/* Pipeline Status Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
         {PIPELINE_STEPS.map((step, idx) => {
           const done = activeStage === 'completed' || (currentStageIndex >= idx && activeStage !== 'error');
@@ -363,6 +399,8 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
           </div>
         </div>
       </div>
+        </>
+      )}
     </section>
   );
 };

@@ -3,8 +3,10 @@ import type { User } from '@supabase/supabase-js';
 import {
   SCHOOL_CONFIG,
   DEFAULT_ADMIN_PASSWORD,
-  DEFAULT_SCHOOL_LOGO
+  DEFAULT_SCHOOL_LOGO,
+  type HeroSlide
 } from '../data/schoolData';
+import { resolveHeroVisualSettings } from '../components/HeroSlideBackground';
 import {
   resolveGoogleMapsEmbedUrl,
   getNextAdmissionNumber,
@@ -82,6 +84,30 @@ function normalizeAssetPath(url: string | undefined): string {
   return url.replace(/^\/src\/assets\/images\//, '/assets/images/');
 }
 
+function normalizeHeroSlide(slide: Partial<HeroSlide>, fallback?: HeroSlide): HeroSlide {
+  const resolved = resolveHeroVisualSettings({
+    ...(fallback || {}),
+    ...slide,
+    image: normalizeAssetPath(slide.image !== undefined ? slide.image : slide.image_url),
+    image_url: normalizeAssetPath(slide.image_url !== undefined ? slide.image_url : slide.image)
+  });
+
+  return {
+    id: slide.id || fallback?.id || `slide-${Date.now()}`,
+    image: resolved.imageUrl,
+    image_url: resolved.imageUrl,
+    fit_mode: resolved.fitMode,
+    object_position: resolved.objectPosition,
+    bg_color: resolved.bgColor,
+    blurred_fill: resolved.blurredFill,
+    overlay_opacity: resolved.overlayOpacity,
+    subtitle: slide.subtitle ?? fallback?.subtitle ?? '',
+    title: slide.title ?? fallback?.title ?? '',
+    description: slide.description ?? fallback?.description ?? '',
+    highlightMetric: slide.highlightMetric ?? fallback?.highlightMetric ?? ''
+  };
+}
+
 function mergeSchoolConfig(parsed: Partial<SchoolConfigType> | null | undefined): SchoolConfigType {
   if (!parsed || typeof parsed !== 'object') return SCHOOL_CONFIG;
 
@@ -140,8 +166,10 @@ function mergeSchoolConfig(parsed: Partial<SchoolConfigType> | null | undefined)
     },
     admissions: mergedAdmissions,
     heroSlides: Array.isArray(parsed.heroSlides)
-      ? parsed.heroSlides.map((s) => ({ ...s, image: normalizeAssetPath(s.image) }))
-      : SCHOOL_CONFIG.heroSlides,
+      ? parsed.heroSlides.map((s, idx) =>
+          normalizeHeroSlide(s, SCHOOL_CONFIG.heroSlides[idx] || SCHOOL_CONFIG.heroSlides[0])
+        )
+      : SCHOOL_CONFIG.heroSlides.map((s) => normalizeHeroSlide(s, s)),
     facilitiesTabs: Array.isArray(parsed.facilitiesTabs)
       ? parsed.facilitiesTabs.map((t) => ({ ...t, image: normalizeAssetPath(t.image) }))
       : SCHOOL_CONFIG.facilitiesTabs,
@@ -472,10 +500,19 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (!supabase) {
         return { error: 'Supabase is not configured.' };
       }
+
+      const normalizedHeroSlides = (nextConfig.heroSlides || []).map((s, idx) =>
+        normalizeHeroSlide(s, SCHOOL_CONFIG.heroSlides[idx] || SCHOOL_CONFIG.heroSlides[0])
+      );
+      const payloadConfig: SchoolConfigType = {
+        ...nextConfig,
+        heroSlides: normalizedHeroSlides
+      };
+
       const { error } = await supabase.from('school_config').upsert(
         {
           id: 'main',
-          data: nextConfig,
+          data: payloadConfig,
           updated_at: new Date().toISOString()
         },
         { onConflict: 'id' }
@@ -484,6 +521,27 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setSyncError(error.message);
         return { error: error.message };
       }
+
+      // Best-effort sync to dedicated public.hero_images table when migration has been applied
+      try {
+        if (normalizedHeroSlides.length > 0) {
+          const heroRows = normalizedHeroSlides.map((s, idx) => ({
+            id: s.id,
+            slide_index: idx,
+            image_url: s.image_url ?? s.image ?? '',
+            fit_mode: s.fit_mode ?? 'contain',
+            object_position: s.object_position ?? 'center center',
+            bg_color: s.bg_color ?? '#020617',
+            blurred_fill: Boolean(s.blurred_fill),
+            overlay_opacity: typeof s.overlay_opacity === 'number' ? s.overlay_opacity : 55,
+            updated_at: new Date().toISOString()
+          }));
+          await supabase.from('hero_images').upsert(heroRows, { onConflict: 'id' });
+        }
+      } catch {
+        // Ignore if hero_images table migration has not been run manually yet
+      }
+
       setSyncError(null);
       return { error: null };
     },
@@ -567,10 +625,14 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ...baseConfig.correspondent,
         photo: toSeededUrl(baseConfig.correspondent?.photo || SCHOOL_CONFIG.correspondent.photo)
       },
-      heroSlides: (baseConfig.heroSlides || SCHOOL_CONFIG.heroSlides).map((s) => ({
-        ...s,
-        image: toSeededUrl(s.image)
-      })),
+      heroSlides: (baseConfig.heroSlides || SCHOOL_CONFIG.heroSlides).map((s) => {
+        const seededImg = toSeededUrl(s.image_url ?? s.image);
+        return {
+          ...s,
+          image: seededImg,
+          image_url: seededImg
+        };
+      }),
       facilitiesTabs: (baseConfig.facilitiesTabs || SCHOOL_CONFIG.facilitiesTabs).map((t) => ({
         ...t,
         image: toSeededUrl(t.image)

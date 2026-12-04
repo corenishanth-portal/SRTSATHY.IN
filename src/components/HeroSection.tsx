@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, ArrowRight, PhoneCall, Sparkles, Lock } from 'lucide-react';
 import { useSchoolConfig } from '../context/SchoolContext';
 import { DEFAULT_SCHOOL_LOGO } from '../data/schoolData';
+import { HeroSlideBackground, resolveHeroVisualSettings } from './HeroSlideBackground';
 
 interface HeroSectionProps {
   onApplyForAdmission?: () => void;
@@ -15,8 +16,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const { config } = useSchoolConfig();
   const slides = config.heroSlides;
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
-  const fallbackHeroUrl = '/assets/images/hero_campus_main.png';
 
   useEffect(() => {
     if (slides.length <= 1) return;
@@ -26,37 +25,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     return () => clearInterval(timer);
   }, [slides.length]);
 
-  // Preload slide background URLs so any broken URL gracefully falls back while fresh Supabase URLs load immediately
-  useEffect(() => {
-    let cancelled = false;
-    slides.forEach((slide) => {
-      const url = (slide.image || '').trim();
-      if (!url) return;
-      const probe = new Image();
-      probe.onload = () => {
-        if (!cancelled) {
-          setFailedUrls((prev) => {
-            if (!prev[url]) return prev;
-            const next = { ...prev };
-            delete next[url];
-            return next;
-          });
-        }
-      };
-      probe.onerror = () => {
-        if (!cancelled) {
-          setFailedUrls((prev) => (prev[url] ? prev : { ...prev, [url]: true }));
-        }
-      };
-      probe.src = url;
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [slides]);
-
   const safeSlideIndex = slides.length > 0 ? currentSlide % slides.length : 0;
   const activeSlide = slides[safeSlideIndex] || slides[0];
+  const activeVisual = resolveHeroVisualSettings(activeSlide);
 
   const handlePrevSlide = () => {
     if (slides.length <= 1) return;
@@ -67,16 +38,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     if (slides.length <= 1) return;
     setCurrentSlide((prev) => (prev + 1) % slides.length);
   };
-
-  const toCssBgUrl = (rawUrl: string): string => {
-    const cleaned = (rawUrl || '').trim() || fallbackHeroUrl;
-    const resolved = failedUrls[cleaned] ? fallbackHeroUrl : cleaned;
-    return `url("${resolved.replace(/"/g, '\\"')}")`;
-  };
-
-  const heroMinHeightClass = config.permissions.showAnnouncementBanner
-    ? 'min-h-[calc(100vh-6.25rem)]'
-    : 'min-h-[calc(100vh-4rem)]';
 
   const logoSrc = config.logo || DEFAULT_SCHOOL_LOGO;
   const displayAnnouncements = config.permissions.admissionsOpen
@@ -119,55 +80,31 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       )}
 
       {/* Main Hero Slideshow Area */}
+      {/* Main Hero Slideshow Area: min-h-screen on desktop, aspect/content safe non-cropping height on mobile */}
       {activeSlide && (
         <div
-          className={`relative w-full ${heroMinHeightClass} flex items-center bg-slate-950 overflow-hidden`}
-          style={{ width: '100%' }}
+          className="relative w-full min-h-[340px] sm:min-h-[500px] lg:min-h-screen flex items-center overflow-hidden"
+          style={{ width: '100%', backgroundColor: activeVisual.bgColor }}
         >
-          {/* Full-Bleed CSS Cover Background Layer across all carousel slides */}
+          {/* Configurable Background Layer driven by Admin Fit Mode, Focus Position, Bg Color, & Overlay */}
           <div
             aria-hidden="true"
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              zIndex: 0
-            }}
+            className="absolute inset-0 w-full h-full z-0 pointer-events-none"
           >
             {slides.map((slide, idx) => (
               <div
-                key={`${slide.id}-${slide.image}`}
-                className={`transition-opacity duration-700 ease-out pointer-events-none ${
+                key={`${slide.id}-${slide.image_url ?? slide.image}`}
+                className={`absolute inset-0 w-full h-full transition-opacity duration-700 ease-out ${
                   idx === safeSlideIndex ? 'opacity-100' : 'opacity-0'
                 }`}
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  width: '100%',
-                  height: '100%',
-                  backgroundImage: toCssBgUrl(slide.image),
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center center',
-                  backgroundRepeat: 'no-repeat',
-                  backgroundAttachment: 'scroll'
-                }}
-              />
+              >
+                <HeroSlideBackground slide={slide} priority={idx === safeSlideIndex} />
+              </div>
             ))}
-
-            {/* Balanced Translucent Gradient Overlays for Crisp Text Readability */}
-            <div
-              className="pointer-events-none bg-gradient-to-r from-slate-950/75 via-slate-950/45 to-slate-950/25"
-              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1 }}
-            />
-            <div
-              className="pointer-events-none bg-gradient-to-t from-slate-950/80 via-slate-950/15 to-slate-950/35"
-              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1 }}
-            />
           </div>
 
           {/* Foreground Content Container */}
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 lg:py-12 w-full">
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-24 sm:py-14 lg:py-16 w-full">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
               {/* Left 8 Columns: Headline, Tagline, CTAs */}
               <div className="lg:col-span-8 space-y-5 sm:space-y-6 min-w-0">

@@ -1,4 +1,4 @@
-import { uploadImageToSupabase } from '../lib/supabase';
+import { uploadImageToSupabase, deleteImageFromSupabase } from '../lib/supabase';
 
 export type ImageFolder =
   | 'logo'
@@ -31,9 +31,85 @@ export type PipelineStage =
   | 'completed'
   | 'error';
 
-const MAX_INPUT_BYTES = 15 * 1024 * 1024; // 15 MB
-const MAX_DIMENSION_PX = 1600;
+const MAX_INPUT_BYTES = 15 * 1024 * 1024; // 15 MB default for non-hero assets
+const DEFAULT_MAX_DIMENSION_PX = 1600;
 const WEBP_QUALITY = 0.86;
+
+export const HERO_MAX_BYTES = 5 * 1024 * 1024; // 5 MB max for hero background uploads
+export const HERO_ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const HERO_ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
+export const HERO_RECOMMENDED_SIZE_TEXT =
+  'Best size: 1920x1080 (16:9). Keep important content in the center.';
+
+export interface ImageUploadOptions {
+  allowedMimeTypes?: string[];
+  allowedExtensions?: string[];
+  maxBytes?: number;
+  maxDimensionPx?: number;
+}
+
+/**
+ * Validates Hero background image file type (JPG/PNG/WebP only) and size (<= 5 MB).
+ * Returns an explicit error string or null if valid.
+ */
+export function validateHeroImageFile(file: {
+  name: string;
+  type?: string;
+  size: number;
+}): string | null {
+  const mime = (file.type || '').toLowerCase().trim();
+  const nameLower = (file.name || '').toLowerCase();
+  const hasAllowedExt = HERO_ALLOWED_EXTENSIONS.some((ext) => nameLower.endsWith(ext));
+  const hasAllowedMime = HERO_ALLOWED_MIME_TYPES.includes(mime);
+
+  if (!hasAllowedMime && !(mime === '' && hasAllowedExt)) {
+    return 'Invalid Hero image format. Only JPG, PNG, and WebP images are allowed.';
+  }
+  if (file.size > HERO_MAX_BYTES) {
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+    return `Hero image is too large (${sizeMb} MB). Maximum allowed size is 5 MB.`;
+  }
+  return null;
+}
+
+/**
+ * Checks whether an image's aspect ratio is far from the 16:9 recommended widescreen Hero ratio.
+ * Returns a warning string or null if within normal widescreen bounds.
+ */
+export function checkHeroAspectRatioWarning(width: number, height: number): string | null {
+  if (!width || !height || width <= 0 || height <= 0) return null;
+  const targetRatio = 16 / 9;
+  const actualRatio = width / height;
+  const relativeDiff = Math.abs(actualRatio - targetRatio) / targetRatio;
+
+  if (relativeDiff > 0.25) {
+    return `Image resolution is ${width}×${height}px (${actualRatio.toFixed(
+      2
+    )}:1), which is far from 16:9. Use "Fit Full Image (no crop)" so important content is not cut off.`;
+  }
+  return null;
+}
+
+/**
+ * Loads natural dimensions for an already-uploaded image URL in the browser.
+ */
+export function detectImageDimensionsFromUrl(
+  url: string
+): Promise<{ width: number; height: number } | null> {
+  if (!url || typeof Image === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const probe = new Image();
+    probe.onload = () => {
+      resolve(
+        probe.naturalWidth > 0 && probe.naturalHeight > 0
+          ? { width: probe.naturalWidth, height: probe.naturalHeight }
+          : null
+      );
+    };
+    probe.onerror = () => resolve(null);
+    probe.src = url;
+  });
+}
 
 function loadImageDimensions(file: File): Promise<{ img: HTMLImageElement; width: number; height: number }> {
   return new Promise((resolve, reject) => {
@@ -55,13 +131,14 @@ async function convertToOptimizedWebP(
   img: HTMLImageElement,
   width: number,
   height: number,
-  originalName: string
+  originalName: string,
+  maxDimensionPx = DEFAULT_MAX_DIMENSION_PX
 ): Promise<{ file: File; outWidth: number; outHeight: number }> {
   let outWidth = width;
   let outHeight = height;
 
-  if (outWidth > MAX_DIMENSION_PX || outHeight > MAX_DIMENSION_PX) {
-    const ratio = Math.min(MAX_DIMENSION_PX / outWidth, MAX_DIMENSION_PX / outHeight);
+  if (outWidth > maxDimensionPx || outHeight > maxDimensionPx) {
+    const ratio = Math.min(maxDimensionPx / outWidth, maxDimensionPx / outHeight);
     outWidth = Math.max(1, Math.round(outWidth * ratio));
     outHeight = Math.max(1, Math.round(outHeight * ratio));
   }
@@ -102,19 +179,34 @@ async function convertToOptimizedWebP(
 export async function processAndUploadImageToSupabase(
   file: File,
   folder: ImageFolder = 'general',
-  onStage?: (stage: PipelineStage, detail: string) => void
+  onStage?: (stage: PipelineStage, detail: string) => void,
+  options?: ImageUploadOptions
 ): Promise<ImagePipelineResult> {
+  const effectiveMaxBytes =
+    options?.maxBytes ?? (folder === 'hero' ? HERO_MAX_BYTES : MAX_INPUT_BYTES);
+  const effectiveMaxDim =
+    options?.maxDimensionPx ?? (folder === 'hero' ? 1920 : DEFAULT_MAX_DIMENSION_PX);
+
   // 1. Image Validation
   onStage?.('validation', `Validating ${file.name}...`);
-  if (!file.type || !file.type.startsWith('image/')) {
+  if (folder === 'hero' || options?.allowedMimeTypes) {
+    const allowedMimes = options?.allowedMimeTypes ?? HERO_ALLOWED_MIME_TYPES;
+    const allowedExts = options?.allowedExtensions ?? HERO_ALLOWED_EXTENSIONS;
+    const mime = (file.type || '').toLowerCase().trim();
+    const extOk = allowedExts.some((ext) => file.name.toLowerCase().endsWith(ext));
+    if (!allowedMimes.includes(mime) && !(mime === '' && extOk)) {
+      throw new Error('Invalid image format. Only JPG, PNG, and WebP images are allowed.');
+    }
+  } else if (!file.type || !file.type.startsWith('image/')) {
     throw new Error('Invalid file type. Please select an image file (JPG, PNG, WebP).');
   }
 
   // 2. File Size Verification
   const originalSizeKb = Math.max(1, Math.round(file.size / 1024));
   onStage?.('size-check', `Verified file size: ${originalSizeKb} KB`);
-  if (file.size > MAX_INPUT_BYTES) {
-    throw new Error(`Image is too large (${originalSizeKb} KB). Maximum allowed size is 15 MB.`);
+  if (file.size > effectiveMaxBytes) {
+    const maxMb = Math.round((effectiveMaxBytes / (1024 * 1024)) * 10) / 10;
+    throw new Error(`Image is too large (${originalSizeKb} KB). Maximum allowed size is ${maxMb} MB.`);
   }
 
   // 3. Image Dimension Detection
@@ -130,7 +222,13 @@ export async function processAndUploadImageToSupabase(
   let format = file.type;
 
   if (file.type !== 'image/svg+xml') {
-    const converted = await convertToOptimizedWebP(img, width, height, file.name);
+    const converted = await convertToOptimizedWebP(
+      img,
+      width,
+      height,
+      file.name,
+      effectiveMaxDim
+    );
     uploadFile = converted.file;
     finalWidth = converted.outWidth;
     finalHeight = converted.outHeight;
@@ -161,4 +259,25 @@ export async function processAndUploadImageToSupabase(
     height: finalHeight,
     format
   };
+}
+
+/**
+ * Safely deletes a previously uploaded image from Supabase Storage when replaced or removed,
+ * provided the URL is not still referenced elsewhere in the site configuration.
+ */
+export async function deleteReplacedImageIfUnused(
+  previousUrl: string | undefined | null,
+  newUrl: string | undefined | null,
+  otherReferencedUrls: string[] = []
+): Promise<void> {
+  const prevClean = (previousUrl || '').split('?')[0].trim();
+  const nextClean = (newUrl || '').split('?')[0].trim();
+  if (!prevClean || prevClean === nextClean) return;
+
+  const stillReferenced = otherReferencedUrls.some(
+    (u) => (u || '').split('?')[0].trim() === prevClean
+  );
+  if (stillReferenced) return;
+
+  await deleteImageFromSupabase(previousUrl);
 }

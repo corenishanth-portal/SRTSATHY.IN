@@ -1,0 +1,42 @@
+name: Keep Supabase Database Always Active
+
+on:
+  schedule:
+    # Runs every 4 days at 09:00 UTC so Supabase Free Tier never pauses after 7 days of inactivity
+    - cron: '0 9 */4 * *'
+  workflow_dispatch:
+
+jobs:
+  keep-supabase-alive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API and clean up 20-day expired messages
+        env:
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY is not set in GitHub Repo Variables/Secrets."
+            exit 0
+          fi
+
+          CLEAN_URL="${SUPABASE_URL%/}"
+          echo "Pinging ${CLEAN_URL}/rest/v1/school_config?select=id&limit=1 ..."
+          STATUS=$(curl -sS -o /tmp/sb_ping.json -w "%{http_code}" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            "${CLEAN_URL}/rest/v1/school_config?select=id&limit=1")
+          echo "Supabase Keep-Alive HTTP $STATUS"
+          cat /tmp/sb_ping.json || true
+
+          if [ "$STATUS" -ge 400 ]; then
+            echo "Supabase keep-alive query failed with HTTP $STATUS"
+            exit 1
+          fi
+
+          # Also run 20-day expired enquiries cleanup RPC
+          curl -sS -X POST \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            -H "Content-Type: application/json" \
+            "${CLEAN_URL}/rest/v1/rpc/delete_expired_enquiries" >/dev/null || true

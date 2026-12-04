@@ -11,9 +11,13 @@ import {
   RotateCcw,
   UserCheck,
   UserX,
-  Inbox
+  Inbox,
+  Pencil,
+  Check,
+  X,
+  MessageSquare
 } from 'lucide-react';
-import { useSchoolConfig } from '../context/SchoolContext';
+import { useSchoolConfig, type SubmittedEnquiryRecord } from '../context/SchoolContext';
 import {
   AdmissionApplicationRecord,
   generateAdmissionsCsvContent,
@@ -35,7 +39,12 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
     rejectionHistory,
     approveAdmission,
     rejectAdmission,
+    updateAdmissionRecord,
     deletePendingAdmission,
+    deleteAllPendingAdmissions,
+    updateEnquiryRecord,
+    deleteEnquiry,
+    deleteAllEnquiries,
     deleteApprovalHistoryItem,
     deleteAllApprovalHistory,
     restoreApprovalHistory,
@@ -44,6 +53,11 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
     restoreRejectionHistory,
     refreshAllFromSupabase
   } = useSchoolConfig();
+
+  const [editingAdmId, setEditingAdmId] = useState<string | null>(null);
+  const [admDraft, setAdmDraft] = useState<Partial<AdmissionApplicationRecord>>({});
+  const [editingEnqRef, setEditingEnqRef] = useState<string | null>(null);
+  const [enqDraft, setEnqDraft] = useState<Partial<SubmittedEnquiryRecord>>({});
 
   const [lastClearedApprovals, setLastClearedApprovals] = useState<
     AdmissionApplicationRecord[] | null
@@ -270,6 +284,19 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
             <span className="px-3 py-1.5 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 font-mono text-xs font-bold shrink-0">
               Pending: {pendingAdmissions.length}
             </span>
+            {pendingAdmissions.length > 0 && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await deleteAllPendingAdmissions();
+                  notify('Deleted all Pending admission applications from Supabase.');
+                }}
+                className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete All Pending</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -306,8 +333,59 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
                     </span>
                   </div>
 
-                  {/* Approve / Reject / Delete Action Buttons */}
+                  {/* Edit / Approve / Reject / Delete Action Buttons */}
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {editingAdmId === app.id ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const { error } = await updateAdmissionRecord(app.id, admDraft);
+                            if (error) {
+                              notify(`Update failed: ${error}`);
+                            } else {
+                              setEditingAdmId(null);
+                              notify(`Updated ${app.admissionNumber} in Supabase.`);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Save</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingAdmId(null)}
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                          <span>Cancel</span>
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingAdmId(app.id);
+                          setAdmDraft({
+                            studentName: app.studentName,
+                            classAndSection: app.classAndSection,
+                            dateOfBirth: app.dateOfBirth,
+                            gender: app.gender,
+                            residenceType: app.residenceType,
+                            parentName: app.parentName,
+                            parentPhone: app.parentPhone,
+                            googleMailId: app.googleMailId,
+                            address: app.address
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => handleApprove(app)}
@@ -332,7 +410,7 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
                       type="button"
                       onClick={() => {
                         deletePendingAdmission(app.id);
-                        notify(`Removed pending application ${app.admissionNumber}.`);
+                        notify(`Removed pending application ${app.admissionNumber} from Supabase.`);
                       }}
                       aria-label={`Delete pending application ${app.admissionNumber}`}
                       className="p-2 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-red-100 dark:hover:bg-red-950 text-slate-700 dark:text-slate-300 hover:text-red-600 transition-colors cursor-pointer"
@@ -342,49 +420,146 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
                   </div>
                 </div>
 
-                {/* Detailed Student & Parent Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                  <div>
-                    <span className="text-slate-500 dark:text-slate-400">Batch &amp; Gender:</span>{' '}
-                    <strong className="text-slate-900 dark:text-white">
-                      {app.batch || 'N/A'} · {app.gender}
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 dark:text-slate-400">Student DOB:</span>{' '}
-                    <strong className="text-slate-900 dark:text-white">{app.dateOfBirth}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 dark:text-slate-400">Residence:</span>{' '}
-                    <strong className="text-slate-900 dark:text-white">{app.residenceType}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 dark:text-slate-400">Submitted:</span>{' '}
-                    <strong className="text-slate-900 dark:text-white">{app.submittedAt}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 dark:text-slate-400">Parent Name:</span>{' '}
-                    <strong className="text-slate-900 dark:text-white">{app.parentName}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 dark:text-slate-400">Parent Phone:</span>{' '}
-                    <strong className="text-slate-900 dark:text-white">{app.parentPhone}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 dark:text-slate-400">User ID:</span>{' '}
-                    <strong className="text-slate-900 dark:text-white">{app.userId}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 dark:text-slate-400">Google Mail ID:</span>{' '}
-                    <strong className="text-slate-900 dark:text-white">{app.googleMailId}</strong>
-                  </div>
-                  {app.address && (
-                    <div className="sm:col-span-2 lg:col-span-4">
-                      <span className="text-slate-500 dark:text-slate-400">Address:</span>{' '}
-                      <strong className="text-slate-900 dark:text-white">{app.address}</strong>
+                {/* Detailed Student & Parent Grid (Editable when Edit is clicked) */}
+                {editingAdmId === app.id ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs bg-white dark:bg-slate-900 p-4 rounded-xl border border-amber-400/50">
+                    <div>
+                      <label className="block font-semibold mb-1">Student Name</label>
+                      <input
+                        type="text"
+                        value={admDraft.studentName ?? ''}
+                        onChange={(e) => setAdmDraft((p) => ({ ...p, studentName: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      />
                     </div>
-                  )}
-                </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Class Applying For</label>
+                      <input
+                        type="text"
+                        value={admDraft.classAndSection ?? ''}
+                        onChange={(e) => setAdmDraft((p) => ({ ...p, classAndSection: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Date of Birth</label>
+                      <input
+                        type="date"
+                        value={admDraft.dateOfBirth ?? ''}
+                        onChange={(e) => setAdmDraft((p) => ({ ...p, dateOfBirth: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Gender</label>
+                      <select
+                        value={admDraft.gender ?? 'Male'}
+                        onChange={(e) =>
+                          setAdmDraft((p) => ({
+                            ...p,
+                            gender: e.target.value as 'Male' | 'Female' | 'Other'
+                          }))
+                        }
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      >
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Boarding / Day Scholar</label>
+                      <select
+                        value={admDraft.residenceType ?? 'Dayscholar'}
+                        onChange={(e) =>
+                          setAdmDraft((p) => ({
+                            ...p,
+                            residenceType: e.target.value as 'Dayscholar' | 'Hostel'
+                          }))
+                        }
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      >
+                        <option value="Dayscholar">Dayscholar</option>
+                        <option value="Hostel">Hostel</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Parent Name</label>
+                      <input
+                        type="text"
+                        value={admDraft.parentName ?? ''}
+                        onChange={(e) => setAdmDraft((p) => ({ ...p, parentName: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Parent Phone</label>
+                      <input
+                        type="text"
+                        value={admDraft.parentPhone ?? ''}
+                        onChange={(e) => setAdmDraft((p) => ({ ...p, parentPhone: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Email</label>
+                      <input
+                        type="text"
+                        value={admDraft.googleMailId ?? ''}
+                        onChange={(e) => setAdmDraft((p) => ({ ...p, googleMailId: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Address</label>
+                      <input
+                        type="text"
+                        value={admDraft.address ?? ''}
+                        onChange={(e) => setAdmDraft((p) => ({ ...p, address: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                    <div>
+                      <span className="text-slate-500 dark:text-slate-400">Batch &amp; Gender:</span>{' '}
+                      <strong className="text-slate-900 dark:text-white">
+                        {app.batch || 'N/A'} · {app.gender}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 dark:text-slate-400">Student DOB:</span>{' '}
+                      <strong className="text-slate-900 dark:text-white">{app.dateOfBirth}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 dark:text-slate-400">Residence:</span>{' '}
+                      <strong className="text-slate-900 dark:text-white">{app.residenceType}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 dark:text-slate-400">Submitted:</span>{' '}
+                      <strong className="text-slate-900 dark:text-white">{app.submittedAt}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 dark:text-slate-400">Parent Name:</span>{' '}
+                      <strong className="text-slate-900 dark:text-white">{app.parentName}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 dark:text-slate-400">Parent Phone:</span>{' '}
+                      <strong className="text-slate-900 dark:text-white">{app.parentPhone}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 dark:text-slate-400">Email:</span>{' '}
+                      <strong className="text-slate-900 dark:text-white">{app.googleMailId || '—'}</strong>
+                    </div>
+                    {app.address && (
+                      <div className="sm:col-span-2 lg:col-span-4">
+                        <span className="text-slate-500 dark:text-slate-400">Address:</span>{' '}
+                        <strong className="text-slate-900 dark:text-white">{app.address}</strong>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -711,6 +886,203 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+      </div>
+
+      {/* ====================================================================
+          4. RECEIVED WEBSITE MESSAGES & ENQUIRIES (EDIT / DELETE / 20-DAY AUTO-DELETE)
+      ==================================================================== */}
+      <div
+        aria-label="Received Messages and Enquiries Section"
+        className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-blue-500/30 dark:border-blue-500/30 space-y-5 shadow-xs"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-700 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <MessageSquare className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                Received Website Messages &amp; Enquiries ({enquiries.length})
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Messages from &quot;Send Us a Message&quot;. Edit or delete directly in Supabase (auto-deleted after 20 days).
+              </p>
+            </div>
+          </div>
+
+          {enquiries.length > 0 && (
+            <button
+              type="button"
+              onClick={async () => {
+                await deleteAllEnquiries();
+                notify('Deleted all messages from Supabase.');
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold cursor-pointer self-start lg:self-auto"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete All Messages</span>
+            </button>
+          )}
+        </div>
+
+        {enquiries.length === 0 ? (
+          <div className="p-6 rounded-xl bg-slate-50 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-slate-800 text-center text-xs text-slate-500">
+            No messages or enquiries in database.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {enquiries.map((enq) => (
+              <div
+                key={enq.referenceId}
+                className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-blue-950 text-amber-400">
+                      {enq.referenceId}
+                    </span>
+                    <span className="font-bold text-sm text-slate-900 dark:text-white">
+                      {enq.studentName}
+                    </span>
+                    <span className="text-xs text-blue-800 dark:text-amber-300 font-semibold">
+                      ({enq.classApplyingFor})
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {editingEnqRef === enq.referenceId ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const { error } = await updateEnquiryRecord(enq.referenceId, enqDraft);
+                            if (error) {
+                              notify(`Update failed: ${error}`);
+                            } else {
+                              setEditingEnqRef(null);
+                              notify(`Updated message ${enq.referenceId} in Supabase.`);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Save</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingEnqRef(null)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-200 dark:bg-slate-800 text-xs font-semibold cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                          <span>Cancel</span>
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingEnqRef(enq.referenceId);
+                          setEnqDraft({
+                            studentName: enq.studentName,
+                            parentName: enq.parentName,
+                            phone: enq.phone,
+                            email: enq.email,
+                            classApplyingFor: enq.classApplyingFor,
+                            message: enq.message
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" />
+                        <span>Edit</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await deleteEnquiry(enq.referenceId);
+                        notify(`Deleted message ${enq.referenceId} from Supabase.`);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 hover:bg-red-100 text-xs font-semibold cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </div>
+
+                {editingEnqRef === enq.referenceId ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-white dark:bg-slate-900 p-3 rounded-lg border border-amber-400/50">
+                    <div>
+                      <label className="block font-semibold mb-1">Sender / Student Name</label>
+                      <input
+                        type="text"
+                        value={enqDraft.studentName ?? ''}
+                        onChange={(e) =>
+                          setEnqDraft((p) => ({
+                            ...p,
+                            studentName: e.target.value,
+                            parentName: e.target.value
+                          }))
+                        }
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Phone</label>
+                      <input
+                        type="text"
+                        value={enqDraft.phone ?? ''}
+                        onChange={(e) => setEnqDraft((p) => ({ ...p, phone: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Email</label>
+                      <input
+                        type="text"
+                        value={enqDraft.email ?? ''}
+                        onChange={(e) => setEnqDraft((p) => ({ ...p, email: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Subject / Class</label>
+                      <input
+                        type="text"
+                        value={enqDraft.classApplyingFor ?? ''}
+                        onChange={(e) =>
+                          setEnqDraft((p) => ({ ...p, classApplyingFor: e.target.value }))
+                        }
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold mb-1">Message</label>
+                      <textarea
+                        rows={2}
+                        value={enqDraft.message ?? ''}
+                        onChange={(e) => setEnqDraft((p) => ({ ...p, message: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1">
+                    <div>
+                      Phone: <strong>{enq.phone}</strong> · Email: <strong>{enq.email}</strong> · Submitted:{' '}
+                      <strong>{enq.submittedAt}</strong>
+                    </div>
+                    {enq.message && (
+                      <div className="text-slate-700 dark:text-slate-200 italic">“{enq.message}”</div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         )}
       </div>

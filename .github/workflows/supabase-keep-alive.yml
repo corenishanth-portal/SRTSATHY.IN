@@ -9,6 +9,7 @@ on:
 jobs:
   keep-supabase-alive:
     runs-on: ubuntu-latest
+    environment: VITE_SUPABASE_URL
     steps:
       - name: Ping Supabase REST API and clean up 20-day expired messages
         env:

@@ -71,13 +71,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       {/* Main Hero Slideshow Area */}
       {activeSlide && (
         <div className="relative min-h-[460px] sm:min-h-[520px] lg:min-h-[580px] flex items-center bg-slate-950">
-          {/* Background Image Layer (Full Image, No Cropping) */}
+          {/* Full-Bleed Background Image Layer */}
           <div className="absolute inset-0 z-0 bg-slate-950">
             <SafeImage
               key={activeSlide.id}
               src={activeSlide.image}
               alt={activeSlide.title}
-              className="w-full h-full object-contain object-center transition-opacity duration-500"
+              className="w-full h-full object-cover object-center transition-opacity duration-500"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/75 to-slate-950/50" />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/25 to-transparent" />

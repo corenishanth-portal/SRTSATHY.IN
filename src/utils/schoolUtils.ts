@@ -1052,3 +1052,107 @@ export function generateSchoolProspectusPdf(params: {
   return buildStandalonePdfFromLines(lines, 9.5, 14);
 }
 
+/**
+ * Exports ALL database tables (school_config summary, enquiries, and all admission_applications)
+ * into a single Excel (.xls) workbook file.
+ */
+export function generateFullDatabaseExcelContent(params: {
+  schoolName: string;
+  officialRegisteredName?: string;
+  udiseCode?: string;
+  academicYear: string;
+  boardAndMedium: string;
+  phonePrimary: string;
+  emailGeneral: string;
+  enquiries: Array<{
+    referenceId: string;
+    studentName: string;
+    parentName: string;
+    phone: string;
+    email: string;
+    classApplyingFor: string;
+    message: string;
+    submittedAt: string;
+  }>;
+  admissions: AdmissionApplicationRecord[];
+}): string {
+  const esc = (v: string | number | undefined | null) =>
+    String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  const enquiryRows =
+    params.enquiries.length === 0
+      ? '<tr><td colspan="8">No enquiries recorded yet.</td></tr>'
+      : params.enquiries
+          .map(
+            (e) => `<tr>
+              <td>${esc(e.referenceId)}</td>
+              <td>${esc(e.studentName)}</td>
+              <td>${esc(e.parentName)}</td>
+              <td>${esc(e.phone)}</td>
+              <td>${esc(e.email)}</td>
+              <td>${esc(e.classApplyingFor)}</td>
+              <td>${esc(e.message)}</td>
+              <td>${esc(e.submittedAt)}</td>
+            </tr>`
+          )
+          .join('');
+
+  const admissionRows =
+    params.admissions.length === 0
+      ? '<tr><td colspan="11">No admission applications recorded yet.</td></tr>'
+      : params.admissions
+          .map(
+            (a) => `<tr>
+              <td>${esc(a.status)}</td>
+              <td>${esc(a.admissionNumber)}</td>
+              <td>${esc(a.referenceId)}</td>
+              <td>${esc(a.studentName)}</td>
+              <td>${esc(a.classAndSection)}</td>
+              <td>${esc(a.dateOfBirth)}</td>
+              <td>${esc(a.gender)}</td>
+              <td>${esc(a.residenceType)}</td>
+              <td>${esc(a.parentName)}</td>
+              <td>${esc(a.parentPhone)}</td>
+              <td>${esc(a.submittedAt)}</td>
+            </tr>`
+          )
+          .join('');
+
+  return `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>SRT School Full Database Export</title></head>
+<body>
+  <h2>1. School Profile (school_config)</h2>
+  <table border="1" cellspacing="0" cellpadding="6">
+    <tr><th>School Name</th><th>Official Name</th><th>UDISE</th><th>Academic Year</th><th>Board &amp; Medium</th><th>Phone</th><th>Email</th></tr>
+    <tr>
+      <td>${esc(params.schoolName)}</td>
+      <td>${esc(params.officialRegisteredName)}</td>
+      <td>${esc(params.udiseCode)}</td>
+      <td>${esc(params.academicYear)}</td>
+      <td>${esc(params.boardAndMedium)}</td>
+      <td>${esc(params.phonePrimary)}</td>
+      <td>${esc(params.emailGeneral)}</td>
+    </tr>
+  </table>
+  <br/>
+  <h2>2. Admission Applications (admission_applications: Pending, Approved &amp; Rejected)</h2>
+  <table border="1" cellspacing="0" cellpadding="6">
+    <tr><th>Status</th><th>Admission No</th><th>Reference ID</th><th>Student Name</th><th>Class</th><th>DOB</th><th>Gender</th><th>Boarding</th><th>Parent Name</th><th>Phone</th><th>Submitted At</th></tr>
+    ${admissionRows}
+  </table>
+  <br/>
+  <h2>3. Contact Enquiries &amp; Messages (enquiries - Auto-deleted after 20 days)</h2>
+  <table border="1" cellspacing="0" cellpadding="6">
+    <tr><th>Reference ID</th><th>Student Name</th><th>Parent Name</th><th>Phone</th><th>Email</th><th>Class</th><th>Message</th><th>Submitted At</th></tr>
+    ${enquiryRows}
+  </table>
+</body>
+</html>`;
+}
+
+

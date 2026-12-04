@@ -18,7 +18,8 @@ import {
   AdmissionApplicationRecord,
   generateAdmissionsCsvContent,
   generateAdmissionsExcelContent,
-  generateAdmissionsPdfContent
+  generateAdmissionsPdfContent,
+  generateFullDatabaseExcelContent
 } from '../utils/schoolUtils';
 
 interface AdminAdmissionsManagerProps {
@@ -112,6 +113,27 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
         `${isApproval ? 'Approval History' : 'Rejection History'} exported as PDF (${baseFilename}.pdf).`
       );
     }
+  };
+
+  const handleExportFullDatabaseExcel = () => {
+    const allAdmissions = [...pendingAdmissions, ...approvalHistory, ...rejectionHistory];
+    const excelHtml = generateFullDatabaseExcelContent({
+      schoolName: config.name,
+      officialRegisteredName: config.officialRegisteredName,
+      udiseCode: config.udiseCode,
+      academicYear: config.academicYear,
+      boardAndMedium: config.boardAndMedium,
+      phonePrimary: config.contact.phonePrimary,
+      emailGeneral: config.contact.emailGeneral,
+      enquiries,
+      admissions: allAdmissions
+    });
+    triggerFileDownload(
+      excelHtml,
+      'SRT_School_All_Data.xls',
+      'application/vnd.ms-excel;charset=utf-8;'
+    );
+    notify('All database tables exported to SRT_School_All_Data.xls (Excel).');
   };
 
   const handleExportFullDatabase = () => {
@@ -231,11 +253,19 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
             </button>
             <button
               type="button"
+              onClick={handleExportFullDatabaseExcel}
+              className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>All Data (Excel)</span>
+            </button>
+            <button
+              type="button"
               onClick={handleExportFullDatabase}
               className="px-3 py-1.5 rounded-lg bg-blue-950 dark:bg-amber-500 hover:bg-blue-900 dark:hover:bg-amber-400 text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Download Database (.json)</span>
+              <span>Database (.json)</span>
             </button>
             <span className="px-3 py-1.5 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 font-mono text-xs font-bold shrink-0">
               Pending: {pendingAdmissions.length}

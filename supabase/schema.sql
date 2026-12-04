@@ -119,3 +119,55 @@ as $$
   delete from public.enquiries
   where created_at < now() - interval '20 days';
 $$;
+
+-- ============================================================================
+-- Seed Sample Rows for enquiries & admission_applications (safe if already populated)
+-- ============================================================================
+
+insert into public.enquiries (
+  reference_id, student_name, parent_name, phone, email,
+  class_applying_for, board_preference, medium_preference, message, submitted_at
+)
+values (
+  'SRT-ENQ-SAMPLE-001',
+  'Sample Student',
+  'Sample Parent',
+  '+91 94433 23000',
+  'admissions@srtuniversalschool.edu.in',
+  'LKG',
+  'Tamil Nadu State Board (Matriculation)',
+  'English Medium',
+  'Sample admission enquiry record. You can delete this anytime from Admin.',
+  '04 Dec 2026, 10:00 am'
+)
+on conflict (reference_id) do nothing;
+
+insert into public.admission_applications (
+  id, reference_id, admission_number, roll_number, student_name, batch,
+  gender, date_of_birth, class_and_section, residence_type, parent_name,
+  parent_phone, parent_date_of_birth, address, user_id, password,
+  google_mail_id, confirmed, status, submitted_at
+)
+values (
+  'adm-sample-001',
+  'SRT-ADM-SAMPLE-001',
+  'AD101',
+  '-',
+  'Sample Applicant',
+  '2026-2027',
+  'Male',
+  '2018-05-15',
+  'Class II',
+  'Dayscholar',
+  'Sample Guardian',
+  '+91 94433 23000',
+  '-',
+  'SRT Gardens, Sathyamangalam, Erode District',
+  'applicant',
+  'portal-user',
+  'sample@example.com',
+  true,
+  'Pending',
+  '04 Dec 2026, 10:00 am'
+)
+on conflict (id) do nothing;

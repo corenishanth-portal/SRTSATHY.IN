@@ -89,7 +89,7 @@ create policy "Allow all access to school-assets"
 -- Idempotent Realtime Publication (prevents ERROR 42710 if already added)
 -- ============================================================================
 
-do $$
+do $rt$
 begin
   if not exists (
     select 1 from pg_publication_tables
@@ -111,7 +111,7 @@ begin
   ) then
     alter publication supabase_realtime add table public.admission_applications;
   end if;
-end $$;
+end $rt$;
 
 -- ============================================================================
 -- Auto-delete Enquiries / Messages older than 20 days
@@ -122,10 +122,10 @@ create index if not exists idx_enquiries_created_at on public.enquiries (created
 create or replace function public.delete_expired_enquiries()
 returns void
 language sql
-as $$
+as $fn$
   delete from public.enquiries
   where created_at < now() - interval '20 days';
-$$;
+$fn$;
 
 -- ============================================================================
 -- Official Sample Records (safe to rerun; skipped if already present)

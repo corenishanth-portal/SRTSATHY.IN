@@ -11,6 +11,7 @@ import {
   Move
 } from 'lucide-react';
 import { useSchoolConfig } from '../context/schoolContextCore';
+import { EditableSectionCard } from './EditableSectionCard';
 import { DEFAULT_SCHOOL_LOGO } from '../data/schoolData';
 import { deleteImageFromSupabase } from '../lib/supabase';
 import {
@@ -255,9 +256,15 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
   const heroSlotIndex = isHeroSlot ? Number(selectedSlot.split('-')[1]) : 0;
 
   return (
+    <EditableSectionCard
+      title="Part 2 · Website Media Pipeline (WebP + school_config)"
+      subtitle="Upload & preview images first — click Save Changes to publish to Supabase"
+      onSaved={onToast}
+      className="bg-white dark:bg-slate-900 border-2 border-blue-900/20 dark:border-amber-500/30 shadow-xs"
+    >
     <section
       aria-label="Part 2: Media Upload & Display Settings"
-      className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border-2 border-blue-900/20 dark:border-amber-500/30 shadow-xs space-y-5"
+      className="space-y-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3.5">
         <div>
@@ -475,5 +482,6 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
         </>
       )}
     </section>
+    </EditableSectionCard>
   );
 };

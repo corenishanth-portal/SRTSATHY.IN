@@ -507,7 +507,6 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const next = updater(configRef.current);
     configRef.current = next;
     setConfig(next);
-    void persistConfigToSupabase(next);
   };
 
   const seedDefaultsToSupabase = async (

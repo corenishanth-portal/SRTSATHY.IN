@@ -54,7 +54,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       {/* Scrolling Announcements Bar */}
       {config.permissions.showAnnouncementBanner && (
         <div className="bg-blue-950 text-slate-100 border-b border-blue-900/70">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center gap-2.5 sm:gap-3 overflow-hidden">
+          <div className="w-full px-4 sm:px-6 lg:px-10 py-2 flex items-center gap-2.5 sm:gap-3 overflow-hidden">
             <span
               className={`text-[11px] sm:text-xs font-semibold tracking-wide whitespace-nowrap shrink-0 ${
                 config.permissions.admissionsOpen ? 'text-amber-400' : 'text-red-300'
@@ -107,42 +107,44 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           {/* Foreground Content Container */}
           <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-24 sm:py-14 lg:py-16 w-full">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-              {/* Left 8 Columns: Headline, Tagline, CTAs */}
+              {/* Left 8 Columns: Grand Headline, Trust Highlights, CTAs */}
               <div className="lg:col-span-8 space-y-5 sm:space-y-6 min-w-0">
-                {/* Official Crest & Metadata Kicker */}
-                <div className="flex items-center gap-3.5 text-xs sm:text-sm font-medium text-amber-400 tracking-wide min-w-0">
-                  <div className="relative shrink-0">
-                    <span
-                      aria-hidden="true"
-                      className="absolute -inset-1 rounded-full border border-dashed border-amber-400/60 animate-crest-halo"
-                    />
-                    <div className="relative w-14 h-14 sm:w-[68px] sm:h-[68px] rounded-full bg-white border-2 border-amber-400 shadow-md overflow-hidden animate-logo-zoom-pulse">
-                      <img
-                        src={logoSrc}
-                        alt={`${config.name} Crest`}
-                        className="w-full h-full rounded-full object-contain crisp-logo"
-                      />
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 break-words">
+                {/* Grand Subtitle Pill Badge (No Duplicate Crest) */}
+                <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-semibold tracking-wide min-w-0">
+                  <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-300 shadow-sm backdrop-blur-xs">
+                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
                     <span>{activeSlide.subtitle}</span>
-                    <span aria-hidden="true" className="hidden sm:inline">·</span>
-                    <span className="text-slate-300 text-xs sm:text-sm">{config.affiliationCode}</span>
-                  </div>
+                  </span>
+                  <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-slate-200 text-xs sm:text-sm backdrop-blur-xs">
+                    {config.affiliationCode}
+                  </span>
                 </div>
 
-                {/* Dominant Hero Headline */}
+                {/* Dominant Grand Hero Headline */}
                 <h1
-                  className="font-display font-bold text-white tracking-tight leading-[1.15] break-words"
-                  style={{ fontSize: 'clamp(1.65rem, 4.2vw, 3.6rem)' }}
+                  className="font-display font-extrabold text-white tracking-tight leading-[1.1] drop-shadow-md break-words"
+                  style={{ fontSize: 'clamp(1.95rem, 4.7vw, 4rem)' }}
                 >
                   {activeSlide.title}
                 </h1>
 
                 {/* Tagline & Description */}
-                <p className="text-sm sm:text-base lg:text-lg text-slate-200 leading-relaxed max-w-2xl break-words">
+                <p className="text-sm sm:text-base lg:text-lg text-slate-100/95 leading-relaxed max-w-2xl break-words">
                   {activeSlide.description}
                 </p>
+
+                {/* Quick Trust Highlights */}
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+                  <span className="px-3 py-1.5 rounded-lg bg-slate-900/75 border border-amber-400/30 text-amber-300 font-semibold backdrop-blur-xs">
+                    Est. {config.establishedYear || '1999'} · 27+ Years Excellence
+                  </span>
+                  <span className="px-3 py-1.5 rounded-lg bg-slate-900/75 border border-white/15 text-slate-100 font-semibold backdrop-blur-xs">
+                    100% Board Results
+                  </span>
+                  <span className="px-3 py-1.5 rounded-lg bg-slate-900/75 border border-white/15 text-slate-100 font-semibold backdrop-blur-xs">
+                    26:1 Student-Teacher Ratio
+                  </span>
+                </div>
 
                 {/* Primary & Secondary Call-To-Action Buttons */}
                 <div className="pt-1 sm:pt-2 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3.5">
@@ -150,8 +152,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                     <button
                       type="button"
                       onClick={onApplyForAdmission}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 sm:py-3.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm sm:text-base shadow-sm transition-all cursor-pointer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-3.5 sm:py-4 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-400 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-bold text-sm sm:text-base shadow-[0_0_28px_rgba(245,158,11,0.45)] hover:shadow-[0_0_36px_rgba(245,158,11,0.65)] transition-all cursor-pointer"
                     >
+                      <span className="px-2 py-0.5 rounded-full bg-slate-950 text-amber-400 text-[10px] font-extrabold uppercase tracking-wider">
+                        Open
+                      </span>
                       <span>{config.buttonLabels?.heroApply || 'Apply for Admission'}</span>
                       <ArrowRight className="w-4 h-4 shrink-0" />
                     </button>

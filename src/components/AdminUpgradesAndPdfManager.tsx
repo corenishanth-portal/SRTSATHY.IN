@@ -28,6 +28,7 @@ import { SafeImage } from './SafeImage';
 import { EditableSectionCard } from './EditableSectionCard';
 import { uploadImageToSupabase, deleteImageFromSupabase } from '../lib/supabase';
 import { processAndUploadImageToSupabase } from '../utils/imagePipeline';
+import { useImageCropper } from '../context/ImageCropperContext';
 
 interface AdminUpgradesAndPdfManagerProps {
   onToast: (msg: string) => void;
@@ -37,6 +38,7 @@ export const AdminUpgradesAndPdfManager: React.FC<AdminUpgradesAndPdfManagerProp
   onToast
 }) => {
   const { config, updateConfig } = useSchoolConfig();
+  const { requestCroppedImage } = useImageCropper();
 
   // Sub-panel tabs inside the Upgrade & PDF Template Manager
   const [subTab, setSubTab] = useState<'ads' | 'pdf-template' | 'school-overview'>('ads');
@@ -68,12 +70,17 @@ export const AdminUpgradesAndPdfManager: React.FC<AdminUpgradesAndPdfManagerProp
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    onToast('Optimizing ad image to WebP & uploading to Supabase Storage...');
+    const croppedFile = await requestCroppedImage(file, 'ad', onToast);
+    if (!croppedFile) {
+      e.target.value = '';
+      return;
+    }
+    onToast('Optimizing cropped ad image to WebP & saving...');
     try {
-      const result = await processAndUploadImageToSupabase(file, 'ads');
+      const result = await processAndUploadImageToSupabase(croppedFile, 'ads');
       onLoaded(result.publicUrl);
       onToast(
-        `Ad image optimized (${result.optimizedSizeKb} KB WebP) & uploaded to Supabase Storage.`
+        `Ad image cropped, optimized (${result.optimizedSizeKb} KB WebP) & published.`
       );
     } catch (err) {
       onToast(err instanceof Error ? err.message : 'Advertisement image upload failed.');

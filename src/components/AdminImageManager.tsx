@@ -24,6 +24,8 @@ import {
 } from '../utils/imagePipeline';
 import { AdminHeroSlideControls } from './AdminHeroSlideControls';
 import { SafeImage } from './SafeImage';
+import { useImageCropper } from '../context/ImageCropperContext';
+import type { CropPresetId } from '../utils/imageCropper';
 
 interface AdminImageManagerProps {
   onToast: (msg: string) => void;
@@ -42,48 +44,56 @@ const TARGET_SLOTS: {
   id: TargetSlotId;
   label: string;
   folder: ImageFolder;
+  presetId: CropPresetId;
   recommendedSize: string;
 }[] = [
   {
     id: 'logo',
     label: 'Official School Logo',
     folder: 'logo',
+    presetId: 'logo',
     recommendedSize: 'Recommended: 512 × 512 px (1:1 Square)'
   },
   {
     id: 'correspondent',
     label: 'Correspondent Portrait',
     folder: 'correspondent',
+    presetId: 'correspondent',
     recommendedSize: 'Recommended: 800 × 1000 px (4:5 Portrait)'
   },
   {
     id: 'hero-0',
     label: 'Hero Banner Slide 1',
     folder: 'hero',
+    presetId: 'hero',
     recommendedSize: 'Recommended: 1920 × 1080 px (16:9 Widescreen, Max 5 MB)'
   },
   {
     id: 'hero-1',
     label: 'Hero Banner Slide 2',
     folder: 'hero',
+    presetId: 'hero',
     recommendedSize: 'Recommended: 1920 × 1080 px (16:9 Widescreen, Max 5 MB)'
   },
   {
     id: 'hero-2',
     label: 'Hero Banner Slide 3',
     folder: 'hero',
+    presetId: 'hero',
     recommendedSize: 'Recommended: 1920 × 1080 px (16:9 Widescreen, Max 5 MB)'
   },
   {
     id: 'facility-0',
     label: 'Facility Tab 1 Photo',
     folder: 'gallery',
+    presetId: 'facility',
     recommendedSize: 'Recommended: 1200 × 800 px (3:2 Landscape)'
   },
   {
     id: 'gallery-0',
     label: 'Latest Gallery Photo',
     folder: 'gallery',
+    presetId: 'gallery-standard',
     recommendedSize: 'Recommended: 1200 × 900 px (4:3 Landscape)'
   }
 ];
@@ -100,6 +110,7 @@ const PIPELINE_STEPS: { key: PipelineStage; label: string }[] = [
 
 export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast }) => {
   const { config, updateConfig } = useSchoolConfig();
+  const { requestCroppedImage } = useImageCropper();
   const [selectedSlot, setSelectedSlot] = useState<TargetSlotId>('hero-0');
   const [displayMode, setDisplayMode] = useState<ImageDisplayMode>('contain');
   const [imagePosition, setImagePosition] = useState<ImagePosition>('center');
@@ -162,16 +173,29 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
     if (!file) return;
     const slotMeta = TARGET_SLOTS.find((s) => s.id === selectedSlot) || TARGET_SLOTS[0];
 
+    const croppedFile = await requestCroppedImage(file, slotMeta.presetId, (msg) => {
+      setErrorText(msg);
+      onToast(msg);
+    });
+    if (!croppedFile) {
+      e.target.value = '';
+      return;
+    }
+
     const previousUrl = getCurrentSlotUrl();
     setUploading(true);
     setErrorText(null);
     setLastResult(null);
 
     try {
-      const result = await processAndUploadImageToSupabase(file, slotMeta.folder, (stage, detail) => {
-        setActiveStage(stage);
-        setStageMessage(detail);
-      });
+      const result = await processAndUploadImageToSupabase(
+        croppedFile,
+        slotMeta.folder,
+        (stage, detail) => {
+          setActiveStage(stage);
+          setStageMessage(detail);
+        }
+      );
       setLastResult(result);
       applySlotUrl(result.publicUrl);
       await deleteReplacedImageIfUnused(previousUrl, result.publicUrl, [

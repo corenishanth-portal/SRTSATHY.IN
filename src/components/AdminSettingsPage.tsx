@@ -52,6 +52,8 @@ import {
   validateHeroImageFile,
   deleteReplacedImageIfUnused
 } from '../utils/imagePipeline';
+import { ImageCropperProvider, useImageCropper } from '../context/ImageCropperContext';
+import type { CropPresetId } from '../utils/imageCropper';
 
 interface AdminSettingsPageProps {
   onBackToSite: () => void;
@@ -73,7 +75,8 @@ const GALLERY_CATEGORIES_EDIT: Exclude<GalleryCategory, 'All'>[] = [
   'Achievements'
 ];
 
-export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSite }) => {
+const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSite }) => {
+  const { requestCroppedImage } = useImageCropper();
   const {
     config,
     updateConfig,
@@ -208,7 +211,8 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
     e: React.ChangeEvent<HTMLInputElement>,
     onLoaded: (publicUrl: string) => void,
     folder: 'logo' | 'correspondent' | 'hero' | 'gallery' | 'ads' | 'toppers' | 'general' = 'general',
-    previousUrl?: string
+    previousUrl?: string,
+    cropPresetOverride?: CropPresetId
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -220,9 +224,30 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
         return;
       }
     }
-    triggerToast('Validating & optimizing image to WebP...');
+
+    const presetId: CropPresetId =
+      cropPresetOverride ||
+      (folder === 'hero'
+        ? 'hero'
+        : folder === 'logo'
+        ? 'logo'
+        : folder === 'correspondent'
+        ? 'correspondent'
+        : folder === 'ads'
+        ? 'ad'
+        : folder === 'gallery'
+        ? 'gallery-standard'
+        : 'facility');
+
+    const croppedFile = await requestCroppedImage(file, presetId, triggerToast);
+    if (!croppedFile) {
+      e.target.value = '';
+      return;
+    }
+
+    triggerToast('Optimizing cropped image to WebP & saving...');
     try {
-      const result = await processAndUploadImageToSupabase(file, folder);
+      const result = await processAndUploadImageToSupabase(croppedFile, folder);
       onLoaded(result.publicUrl);
       if (previousUrl) {
         await deleteReplacedImageIfUnused(previousUrl, result.publicUrl, [
@@ -233,10 +258,10 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
         ]);
       }
       triggerToast(
-        `Optimized (${result.optimizedSizeKb} KB WebP, ${result.width}×${result.height}) & published to Supabase!`
+        `Cropped & optimized (${result.optimizedSizeKb} KB WebP, ${result.width}×${result.height}) & published live!`
       );
     } catch (err) {
-      triggerToast(err instanceof Error ? err.message : 'Failed to upload image to Supabase.');
+      triggerToast(err instanceof Error ? err.message : 'Failed to upload image.');
     } finally {
       e.target.value = '';
     }
@@ -2520,7 +2545,9 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                                       next[idx] = { ...next[idx], image: dataUrl };
                                       return { ...prev, facilitiesTabs: next };
                                     }),
-                                  'gallery'
+                                  'gallery',
+                                  fac.image,
+                                  'facility'
                                 )
                               }
                             />
@@ -3448,3 +3475,9 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBackToSi
     </div>
   );
 };
+
+export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = (props) => (
+  <ImageCropperProvider>
+    <AdminSettingsPageContent {...props} />
+  </ImageCropperProvider>
+);

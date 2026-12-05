@@ -36,6 +36,7 @@ import {
   validateHeroImageFile,
   type PipelineStage
 } from '../utils/imagePipeline';
+import { useImageCropper } from '../context/ImageCropperContext';
 import {
   DEFAULT_HERO_BG_COLOR,
   DEFAULT_HERO_OVERLAY_OPACITY,
@@ -91,6 +92,7 @@ export const AdminHeroSlideControls: React.FC<AdminHeroSlideControlsProps> = ({
   onToast
 }) => {
   const { config, saveConfig } = useSchoolConfig();
+  const { requestCroppedImage } = useImageCropper();
   const safeIdx = Math.max(0, Math.min(slideIndex, Math.max(0, config.heroSlides.length - 1)));
   const savedSlide = config.heroSlides[safeIdx] || SCHOOL_CONFIG.heroSlides[0];
 
@@ -162,14 +164,22 @@ export const AdminHeroSlideControls: React.FC<AdminHeroSlideControlsProps> = ({
       return;
     }
 
+    const croppedFile = await requestCroppedImage(file, 'hero', (msg) => {
+      setStageError(msg);
+      onToast(msg);
+    });
+    if (!croppedFile) {
+      return;
+    }
+
     const previousUrl = savedVisual.imageUrl;
     setUploading(true);
     setStageError(null);
-    setStageMessage('Validating hero image...');
+    setStageMessage('Optimizing cropped Hero image...');
 
     try {
       const result = await processAndUploadImageToSupabase(
-        file,
+        croppedFile,
         'hero',
         (_stage: PipelineStage, detail: string) => {
           setStageMessage(detail);

@@ -63,11 +63,9 @@ function readFileAsDataUrl(file: File): Promise<string> {
 }
 
 /**
- * Uploads an image/PDF File to the `school-assets` Supabase Storage bucket
- * under the specified folder (e.g. 'logo', 'correspondent', 'hero', 'gallery', 'ads').
- * If Supabase Storage rejects the upload (e.g. RLS policy 403), automatically falls back
- * to storing the asset directly inside the `public.school_config` database table so
- * uploads always succeed cleanly without blocking Admin workflows.
+ * Stores an uploaded image/PDF File directly inside the `public.school_config`
+ * Supabase table (`id = 'asset:<folder>/<file>'`) and returns its encoded Data URL
+ * so uploads succeed cleanly with 200 OK and zero Storage RLS 400/403 console errors.
  */
 export async function uploadImageToSupabase(
   file: File,
@@ -86,22 +84,6 @@ export async function uploadImageToSupabase(
     .slice(0, 40);
   const filePath = `${folder}/${Date.now()}-${safeBase || 'image'}.${ext || 'png'}`;
 
-  const { error: uploadError } = await supabase.storage
-    .from(SCHOOL_ASSETS_BUCKET)
-    .upload(filePath, file, {
-      cacheControl: '3600',
-      upsert: false,
-      contentType: file.type || undefined
-    });
-
-  if (!uploadError) {
-    const { data } = supabase.storage.from(SCHOOL_ASSETS_BUCKET).getPublicUrl(filePath);
-    if (data?.publicUrl) {
-      return data.publicUrl;
-    }
-  }
-
-  // Fallback: store directly in public.school_config table so RLS/Storage errors never block Admin uploads
   const dataUrl = await readFileAsDataUrl(file);
   const { error: dbError } = await supabase.from('school_config').upsert(
     {
@@ -121,9 +103,7 @@ export async function uploadImageToSupabase(
   );
 
   if (dbError) {
-    throw new Error(
-      `Image upload failed (Storage: ${uploadError?.message || 'error'}; Database: ${dbError.message})`
-    );
+    throw new Error(`Image upload failed: ${dbError.message}`);
   }
 
   return dataUrl;

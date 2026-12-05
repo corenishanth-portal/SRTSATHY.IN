@@ -1359,13 +1359,18 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                     <label className="block text-xs font-semibold">Correspondent Photo URL</label>
                     <input
                       type="text"
-                      value={config.correspondent.photo}
-                      onChange={(e) =>
+                      value={
+                        config.correspondent.photo?.startsWith('data:')
+                          ? '[Stored in school_config database]'
+                          : config.correspondent.photo
+                      }
+                      onChange={(e) => {
+                        if (e.target.value === '[Stored in school_config database]') return;
                         updateConfig((prev) => ({
                           ...prev,
                           correspondent: { ...prev.correspondent, photo: e.target.value }
-                        }))
-                      }
+                        }));
+                      }}
                       className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
                     />
                     <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-blue-950 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold cursor-pointer">
@@ -2429,9 +2434,14 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                       <label className="block text-[11px] font-semibold mb-1">Image URL</label>
                       <input
                         type="text"
-                        value={slide.image}
+                        value={
+                          slide.image?.startsWith('data:')
+                            ? '[Stored in school_config database]'
+                            : slide.image
+                        }
                         onChange={(e) => {
                           const val = e.target.value;
+                          if (val === '[Stored in school_config database]') return;
                           updateConfig((prev) => {
                             const next = [...prev.heroSlides];
                             next[idx] = { ...next[idx], image: val, image_url: val };
@@ -2518,9 +2528,14 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                         <div className="flex gap-2">
                           <input
                             type="text"
-                            value={fac.image}
+                            value={
+                              fac.image?.startsWith('data:')
+                                ? '[Stored in school_config database]'
+                                : fac.image
+                            }
                             onChange={(e) => {
                               const val = e.target.value;
+                              if (val === '[Stored in school_config database]') return;
                               updateConfig((prev) => {
                                 const next = [...prev.facilitiesTabs];
                                 next[idx] = { ...next[idx], image: val };
@@ -2619,8 +2634,15 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                     <input
                       type="text"
                       placeholder="Paste Image URL or Upload File *"
-                      value={newPhotoUrl}
-                      onChange={(e) => setNewPhotoUrl(e.target.value)}
+                      value={
+                        newPhotoUrl?.startsWith('data:')
+                          ? '[Stored in school_config database]'
+                          : newPhotoUrl
+                      }
+                      onChange={(e) => {
+                        if (e.target.value === '[Stored in school_config database]') return;
+                        setNewPhotoUrl(e.target.value);
+                      }}
                       className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
                     />
                     <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-200 dark:bg-slate-800 text-xs font-semibold cursor-pointer shrink-0">
@@ -2701,9 +2723,14 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                     <div className="flex gap-2">
                       <input
                         type="text"
-                        value={item.image}
+                        value={
+                          item.image?.startsWith('data:')
+                            ? '[Stored in school_config database]'
+                            : item.image
+                        }
                         onChange={(e) => {
                           const val = e.target.value;
+                          if (val === '[Stored in school_config database]') return;
                           updateConfig((prev) => {
                             const next = [...prev.gallery];
                             next[idx] = { ...next[idx], image: val };

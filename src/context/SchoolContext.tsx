@@ -522,26 +522,6 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return { error: error.message };
       }
 
-      // Best-effort sync to dedicated public.hero_images table when migration has been applied
-      try {
-        if (normalizedHeroSlides.length > 0) {
-          const heroRows = normalizedHeroSlides.map((s, idx) => ({
-            id: s.id,
-            slide_index: idx,
-            image_url: s.image_url ?? s.image ?? '',
-            fit_mode: s.fit_mode ?? 'contain',
-            object_position: s.object_position ?? 'center center',
-            bg_color: s.bg_color ?? '#020617',
-            blurred_fill: Boolean(s.blurred_fill),
-            overlay_opacity: typeof s.overlay_opacity === 'number' ? s.overlay_opacity : 55,
-            updated_at: new Date().toISOString()
-          }));
-          await supabase.from('hero_images').upsert(heroRows, { onConflict: 'id' });
-        }
-      } catch {
-        // Ignore if hero_images table migration has not been run manually yet
-      }
-
       setSyncError(null);
       return { error: null };
     },

@@ -160,16 +160,16 @@ export const AboutAndStats: React.FC = () => {
           {/* Correspondent Welcome Message Feature Box */}
           <div className="rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 overflow-hidden">
             <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-              {/* Portrait Column (matches 4:5 cropped ratio cleanly with zero text overlap) */}
-              <div className="lg:col-span-4 flex flex-col justify-between bg-slate-900">
-                <div className="relative w-full aspect-[4/5] bg-slate-900 overflow-hidden">
+              {/* Portrait Column (matches 4:5 cropped ratio cleanly with zero gaps or overlap) */}
+              <div className="lg:col-span-4 flex flex-col bg-slate-950">
+                <div className="relative w-full aspect-[4/5] bg-slate-900 overflow-hidden shrink-0">
                   <SafeImage
                     src={correspondent.photo}
                     alt={`Correspondent ${correspondent.name}`}
                     className="w-full h-full object-contain object-center bg-slate-900"
                   />
                 </div>
-                <div className="bg-slate-950 border-t border-slate-800 px-5 py-4 text-white">
+                <div className="flex-1 bg-slate-950 border-t border-slate-800 px-5 py-5 text-white flex flex-col justify-center">
                   <div className="font-display text-lg sm:text-xl font-bold tracking-tight">
                     {correspondent.name}
                   </div>

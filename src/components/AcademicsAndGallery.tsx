@@ -128,16 +128,16 @@ export const AcademicsAndGallery: React.FC = () => {
               className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden"
             >
               <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                {/* Facility Image (matches 3:2 cropped ratio cleanly with zero text overlap) */}
-                <div className="lg:col-span-6 flex flex-col justify-between bg-slate-900">
-                  <div className="relative w-full aspect-[3/2] bg-slate-900 overflow-hidden">
+                {/* Facility Image (matches 3:2 cropped ratio cleanly with zero empty gap) */}
+                <div className="lg:col-span-6 flex flex-col bg-slate-950">
+                  <div className="relative w-full aspect-[3/2] bg-slate-900 overflow-hidden shrink-0">
                     <SafeImage
                       src={activeFacility.image}
                       alt={activeFacility.title}
                       className="w-full h-full object-contain object-center bg-slate-900"
                     />
                   </div>
-                  <div className="bg-slate-950 border-t border-slate-800 px-6 py-4 text-white">
+                  <div className="flex-1 bg-slate-950 border-t border-slate-800 px-6 py-4 text-white flex flex-col justify-center">
                     <div className="text-xs font-medium text-amber-400">
                       {activeFacility.subtitle}
                     </div>

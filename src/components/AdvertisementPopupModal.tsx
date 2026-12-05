@@ -124,9 +124,9 @@ export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = (
 
         {/* Scrollable Split Advertisement Content */}
         <div className="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-12 items-stretch">
-          {/* Left Visual Banner (matches 3:2 cropped ratio cleanly without covering photo) */}
-          <div className="md:col-span-5 flex flex-col justify-between bg-slate-950">
-            <div className="relative w-full aspect-[3/2] bg-slate-950 overflow-hidden">
+          {/* Left Visual Banner (matches 3:2 cropped ratio cleanly with zero empty gaps) */}
+          <div className="md:col-span-5 flex flex-col bg-slate-950">
+            <div className="relative w-full aspect-[3/2] bg-slate-950 overflow-hidden shrink-0">
               <SafeImage
                 key={currentAd.id}
                 src={currentAd.image}
@@ -135,7 +135,7 @@ export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = (
               />
             </div>
 
-            <div className="p-3 sm:p-4 space-y-2 border-t border-slate-800 bg-slate-950">
+            <div className="flex-1 p-3 sm:p-4 space-y-2 border-t border-slate-800 bg-slate-950 flex flex-col justify-center">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-amber-400/40 text-amber-300 text-[11px] font-semibold max-w-full">
                 <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span className="truncate">

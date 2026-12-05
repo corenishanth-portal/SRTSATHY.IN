@@ -444,9 +444,11 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
             </button>
           </div>
 
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 break-all">
-            <span className="font-semibold text-slate-700 dark:text-slate-300">Active URL:</span>{' '}
-            {currentUrl || 'None'}
+          <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-semibold">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>{currentUrl ? 'Image ready & stored in school_config' : 'No image set'}</span>
+            </span>
           </div>
         </div>
 

@@ -245,9 +245,12 @@ export async function processAndUploadImageToSupabase(
   onStage?.('supabase-upload', `Uploading to Supabase Storage (${folder}/)...`);
   const rawPublicUrl = await uploadImageToSupabase(uploadFile, folder);
 
-  // 6. Cache Refresh (append version timestamp so CDN & browser render fresh image immediately)
-  const separator = rawPublicUrl.includes('?') ? '&' : '?';
-  const publicUrl = `${rawPublicUrl}${separator}v=${Date.now()}`;
+  // 6. Cache Refresh (append version timestamp for remote Storage URLs; keep data: URIs intact)
+  let publicUrl = rawPublicUrl;
+  if (!rawPublicUrl.startsWith('data:')) {
+    const separator = rawPublicUrl.includes('?') ? '&' : '?';
+    publicUrl = `${rawPublicUrl}${separator}v=${Date.now()}`;
+  }
   onStage?.('cache-refresh', 'Cache refreshed & live URL ready.');
   onStage?.('completed', 'Published to live website!');
 

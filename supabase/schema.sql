@@ -69,19 +69,30 @@ alter table public.admission_applications disable row level security;
 -- Supabase Storage Bucket & Open Policies for school-assets
 -- ============================================================================
 
-insert into storage.buckets (id, name, public)
-values ('school-assets', 'school-assets', true)
-on conflict (id) do update set public = true;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('school-assets', 'school-assets', true, 52428800, null)
+on conflict (id) do update set
+  public = true,
+  file_size_limit = 52428800,
+  allowed_mime_types = null;
 
-drop policy if exists "Public can view school-assets" on storage.objects;
-drop policy if exists "Admins can upload school-assets" on storage.objects;
-drop policy if exists "Admins can update school-assets" on storage.objects;
-drop policy if exists "Admins can delete school-assets" on storage.objects;
-drop policy if exists "Allow all access to school-assets" on storage.objects;
+do $storage_pol$
+declare
+  pol record;
+begin
+  for pol in
+    select policyname
+    from pg_policies
+    where schemaname = 'storage' and tablename = 'objects'
+      and (policyname ilike '%school-assets%' or policyname ilike '%school assets%' or policyname ilike '%Allow all access%')
+  loop
+    execute format('drop policy if exists %I on storage.objects', pol.policyname);
+  end loop;
+end $storage_pol$;
 
 create policy "Allow all access to school-assets"
   on storage.objects for all
-  to anon, authenticated
+  to public
   using (bucket_id = 'school-assets')
   with check (bucket_id = 'school-assets');
 

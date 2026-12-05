@@ -752,18 +752,22 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
               </span>
               <Phone className="w-4 h-4 sm:w-5 sm:h-5 relative z-10" />
             </a>
-          </div>
 
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Chat on WhatsApp with SRT School Admissions"
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm shadow-lg transition-all duration-200 hover:scale-105 active:scale-95 whitespace-nowrap shrink-0"
-          >
-            <MessageCircle className="w-4 h-4 fill-current shrink-0" />
-            <span>Chat on WhatsApp</span>
-          </a>
+            {/* 5. WhatsApp Circle (matching circular dock icons) */}
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat on WhatsApp with SRT School Admissions"
+              style={{ animationDelay: '320ms' }}
+              className="group relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/60 hover:border-emerald-200 shadow-lg transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-110 hover:-translate-x-1 active:scale-95 animate-social-circle"
+            >
+              <span className="pointer-events-none absolute right-13 px-2.5 py-1 rounded-full bg-slate-900/95 text-emerald-300 text-[11px] font-semibold whitespace-nowrap opacity-0 translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 border border-slate-700 shadow-md hidden sm:block">
+                WhatsApp
+              </span>
+              <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
+            </a>
+          </div>
         </div>
       )}
     </>

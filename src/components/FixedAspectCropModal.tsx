@@ -365,44 +365,51 @@ export const FixedAspectCropModal: React.FC<FixedAspectCropModalProps> = ({
                   </div>
                 </div>
 
-                {/* Live Result Mirror matching exact aspect ratio */}
-                <div className="p-3 rounded-xl bg-slate-900 flex items-center justify-center">
-                  <div
-                    style={{
-                      aspectRatio: String(preset.aspectRatio),
-                      width: preset.previewShape === 'circle' ? '140px' : '100%'
-                    }}
-                    className={`relative overflow-hidden bg-slate-950 border border-white/15 ${
-                      preset.previewShape === 'circle'
-                        ? 'rounded-full border-2 border-amber-400'
-                        : 'rounded-lg max-h-48'
-                    }`}
-                  >
-                    {objectUrl && (
-                      <img
-                        src={objectUrl}
-                        alt="Live placement preview"
+                {/* Live Result Mirror matching exact aspect ratio (never distorted by fixed max-height) */}
+                {(() => {
+                  const previewWidth =
+                    preset.previewShape === 'circle'
+                      ? 140
+                      : preset.aspectRatio < 1
+                      ? 160
+                      : 260;
+                  const previewScale = previewWidth / Math.max(1, boxSize.w);
+                  return (
+                    <div className="p-3 rounded-xl bg-slate-900 flex items-center justify-center">
+                      <div
                         style={{
-                          position: 'absolute',
-                          left: '50%',
-                          top: '50%',
-                          width: `${imgDisplayW}px`,
-                          height: `${imgDisplayH}px`,
-                          maxWidth: 'none',
-                          maxHeight: 'none',
-                          marginLeft: `${-imgDisplayW / 2}px`,
-                          marginTop: `${-imgDisplayH / 2}px`,
-                          transform: `${transformCss} scale(${
-                            preset.previewShape === 'circle'
-                              ? 140 / Math.max(1, boxSize.w)
-                              : Math.min(1, 240 / Math.max(1, boxSize.w))
-                          })`,
-                          transformOrigin: 'center center'
+                          aspectRatio: String(preset.aspectRatio),
+                          width: `${previewWidth}px`
                         }}
-                      />
-                    )}
-                  </div>
-                </div>
+                        className={`relative overflow-hidden bg-slate-950 border border-white/15 shrink-0 ${
+                          preset.previewShape === 'circle'
+                            ? 'rounded-full border-2 border-amber-400'
+                            : 'rounded-lg'
+                        }`}
+                      >
+                        {objectUrl && (
+                          <img
+                            src={objectUrl}
+                            alt="Live placement preview"
+                            style={{
+                              position: 'absolute',
+                              left: '50%',
+                              top: '50%',
+                              width: `${imgDisplayW}px`,
+                              height: `${imgDisplayH}px`,
+                              maxWidth: 'none',
+                              maxHeight: 'none',
+                              marginLeft: `${-imgDisplayW / 2}px`,
+                              marginTop: `${-imgDisplayH / 2}px`,
+                              transform: `${transformCss} scale(${previewScale})`,
+                              transformOrigin: 'center center'
+                            }}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <dl className="grid grid-cols-2 gap-2 text-xs pt-1">
                   <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">

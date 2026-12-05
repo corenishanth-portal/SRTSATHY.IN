@@ -128,14 +128,16 @@ export const AcademicsAndGallery: React.FC = () => {
               className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden"
             >
               <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                {/* Facility Image */}
-                <div className="lg:col-span-6 relative min-h-[300px] lg:min-h-[420px] bg-slate-900">
-                  <SafeImage
-                    src={activeFacility.image}
-                    alt={activeFacility.title}
-                    className="w-full h-full object-contain object-center bg-slate-900"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent p-6 text-white">
+                {/* Facility Image (matches 3:2 cropped ratio cleanly with zero text overlap) */}
+                <div className="lg:col-span-6 flex flex-col justify-between bg-slate-900">
+                  <div className="relative w-full aspect-[3/2] bg-slate-900 overflow-hidden">
+                    <SafeImage
+                      src={activeFacility.image}
+                      alt={activeFacility.title}
+                      className="w-full h-full object-contain object-center bg-slate-900"
+                    />
+                  </div>
+                  <div className="bg-slate-950 border-t border-slate-800 px-6 py-4 text-white">
                     <div className="text-xs font-medium text-amber-400">
                       {activeFacility.subtitle}
                     </div>
@@ -237,9 +239,16 @@ export const AcademicsAndGallery: React.FC = () => {
               </div>
             </div>
 
-            {/* Photo Gallery Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredGallery.map((item, idx) => (
+            {/* Photo Gallery Grid (matches each card's cropped aspect ratio cleanly) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
+              {filteredGallery.map((item, idx) => {
+                const aspectClass =
+                  item.aspect === 'wide'
+                    ? 'aspect-video'
+                    : item.aspect === 'tall'
+                    ? 'aspect-[3/4]'
+                    : 'aspect-[4/3]';
+                return (
                 <button
                   key={item.id}
                   type="button"
@@ -247,13 +256,12 @@ export const AcademicsAndGallery: React.FC = () => {
                   aria-label={`View photo: ${item.title}`}
                   className="group text-left rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 hover:border-blue-800/50 dark:hover:border-amber-500/50 transition-all flex flex-col justify-between cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500"
                 >
-                  <div className="relative h-60 w-full overflow-hidden bg-slate-900">
+                  <div className={`relative w-full ${aspectClass} overflow-hidden bg-slate-900`}>
                     <SafeImage
                       src={item.image}
                       alt={item.title}
-                      className="w-full h-full object-contain object-center bg-slate-900 group-hover:scale-105 transition-transform duration-300"
+                      className="w-full h-full object-contain object-center bg-slate-900 transition-opacity duration-300"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent opacity-80 group-hover:opacity-95 transition-opacity" />
                     <div className="absolute bottom-3 right-3 w-9 h-9 rounded-lg bg-slate-950/75 text-white flex items-center justify-center">
                       <ZoomIn className="w-4 h-4 text-amber-400" />
                     </div>
@@ -275,7 +283,8 @@ export const AcademicsAndGallery: React.FC = () => {
                     </p>
                   </div>
                 </button>
-              ))}
+                );
+              })}
             </div>
 
             {/* Upcoming Events Calendar Strip */}

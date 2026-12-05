@@ -160,15 +160,17 @@ export const AboutAndStats: React.FC = () => {
           {/* Correspondent Welcome Message Feature Box */}
           <div className="rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 overflow-hidden">
             <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-              {/* Portrait Column */}
-              <div className="lg:col-span-4 relative min-h-[340px] lg:min-h-full bg-slate-900">
-                <SafeImage
-                  src={correspondent.photo}
-                  alt={`Correspondent ${correspondent.name}`}
-                  className="w-full h-full object-contain object-center bg-slate-900"
-                />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-transparent p-6 text-white">
-                  <div className="font-display text-xl font-bold tracking-tight">
+              {/* Portrait Column (matches 4:5 cropped ratio cleanly with zero text overlap) */}
+              <div className="lg:col-span-4 flex flex-col justify-between bg-slate-900">
+                <div className="relative w-full aspect-[4/5] bg-slate-900 overflow-hidden">
+                  <SafeImage
+                    src={correspondent.photo}
+                    alt={`Correspondent ${correspondent.name}`}
+                    className="w-full h-full object-contain object-center bg-slate-900"
+                  />
+                </div>
+                <div className="bg-slate-950 border-t border-slate-800 px-5 py-4 text-white">
+                  <div className="font-display text-lg sm:text-xl font-bold tracking-tight">
                     {correspondent.name}
                   </div>
                   <div className="text-xs text-amber-400 font-medium mt-0.5">

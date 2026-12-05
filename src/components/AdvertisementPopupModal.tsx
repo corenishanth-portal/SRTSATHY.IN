@@ -124,32 +124,33 @@ export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = (
 
         {/* Scrollable Split Advertisement Content */}
         <div className="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-12 items-stretch">
-          {/* Left Visual Banner */}
-          <div className="md:col-span-5 relative min-h-[175px] sm:min-h-[220px] md:min-h-[340px] bg-slate-950 overflow-hidden">
-            <SafeImage
-              key={currentAd.id}
-              src={currentAd.image}
-              alt={currentAd.title}
-              className="w-full h-full object-contain object-center bg-slate-950"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
-
-            {/* Floating Animated Logo Emblem Badge on Image */}
-            <div className="absolute top-3 left-3 right-3 flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-xs border border-amber-400/40 text-amber-300 text-[11px] sm:text-xs font-semibold max-w-fit">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span className="truncate">
-                {!config.permissions.admissionsOpen && currentAd.ctaTarget === 'apply-admission'
-                  ? `Admissions Closed (${config.academicYear})`
-                  : currentAd.badgeText}
-              </span>
+          {/* Left Visual Banner (matches 3:2 cropped ratio cleanly without covering photo) */}
+          <div className="md:col-span-5 flex flex-col justify-between bg-slate-950">
+            <div className="relative w-full aspect-[3/2] bg-slate-950 overflow-hidden">
+              <SafeImage
+                key={currentAd.id}
+                src={currentAd.image}
+                alt={currentAd.title}
+                className="w-full h-full object-contain object-center bg-slate-950"
+              />
             </div>
 
-            <div className="absolute bottom-3 left-3 right-3 p-2.5 sm:p-3 rounded-xl bg-slate-950/85 backdrop-blur-xs border border-white/15 space-y-0.5">
-              <div className="text-[10px] sm:text-[11px] font-semibold text-amber-400">
-                Campus Highlight
+            <div className="p-3 sm:p-4 space-y-2 border-t border-slate-800 bg-slate-950">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-amber-400/40 text-amber-300 text-[11px] font-semibold max-w-full">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span className="truncate">
+                  {!config.permissions.admissionsOpen && currentAd.ctaTarget === 'apply-admission'
+                    ? `Admissions Closed (${config.academicYear})`
+                    : currentAd.badgeText}
+                </span>
               </div>
-              <div className="text-xs font-medium text-white leading-snug break-words">
-                {currentAd.highlightText}
+              <div className="space-y-0.5">
+                <div className="text-[10px] sm:text-[11px] font-semibold text-amber-400">
+                  Campus Highlight
+                </div>
+                <div className="text-xs font-medium text-white leading-snug break-words">
+                  {currentAd.highlightText}
+                </div>
               </div>
             </div>
           </div>

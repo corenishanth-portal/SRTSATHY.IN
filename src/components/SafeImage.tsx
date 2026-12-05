@@ -21,13 +21,14 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   if (hasError || !src) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-slate-200 p-6 text-center ${className}`}
+        className={`flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-slate-200 p-2 text-center ${className}`}
         role="img"
         aria-label={alt || fallbackTitle || 'SRT School Campus Illustration'}
+        title={fallbackTitle || alt || 'SRT School Campus'}
       >
-        <GraduationCap className="w-10 h-10 text-amber-400 mb-2 shrink-0" />
-        <span className="text-xs font-medium tracking-wide text-slate-300 max-w-xs">
-          {fallbackTitle || alt || 'SRT School Campus'}
+        <GraduationCap className="w-6 h-6 text-amber-400 shrink-0" />
+        <span className="mt-1 text-[10px] leading-tight font-medium tracking-wide text-slate-300 max-w-full line-clamp-2 break-words">
+          {fallbackTitle || alt || 'SRT School'}
         </span>
       </div>
     );

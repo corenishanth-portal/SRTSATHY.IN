@@ -128,7 +128,18 @@ function mergeSchoolConfig(parsed: Partial<SchoolConfigType> | null | undefined)
     gallery: Array.isArray(parsed.gallery)
       ? parsed.gallery.map((g) => ({ ...g, image: normalizeAssetPath(g.image) }))
       : SCHOOL_CONFIG.gallery,
-    toppers: Array.isArray(parsed.toppers) ? parsed.toppers : SCHOOL_CONFIG.toppers,
+    toppers: Array.isArray(parsed.toppers)
+      ? parsed.toppers.map((t) => ({ ...t, photo: normalizeAssetPath(t.photo) }))
+      : SCHOOL_CONFIG.toppers,
+    socialFeed: Array.isArray(parsed.socialFeed)
+      ? parsed.socialFeed.map((s, idx) => ({
+          ...s,
+          image:
+            normalizeAssetPath(s.image) ||
+            SCHOOL_CONFIG.socialFeed[idx]?.image ||
+            '/assets/images/hero_campus_main_1794568487684.jpg'
+        }))
+      : SCHOOL_CONFIG.socialFeed,
     notices: Array.isArray(parsed.notices) ? parsed.notices : SCHOOL_CONFIG.notices,
     upcomingEvents: Array.isArray(parsed.upcomingEvents)
       ? parsed.upcomingEvents
@@ -576,6 +587,10 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       advertisements: (baseConfig.advertisements || SCHOOL_CONFIG.advertisements).map((a) => ({
         ...a,
         image: toSeededUrl(a.image)
+      })),
+      socialFeed: (baseConfig.socialFeed || SCHOOL_CONFIG.socialFeed).map((s) => ({
+        ...s,
+        image: toSeededUrl(s.image)
       }))
     };
 

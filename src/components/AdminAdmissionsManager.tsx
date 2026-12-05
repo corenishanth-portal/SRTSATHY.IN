@@ -27,10 +27,14 @@ import {
 } from '../utils/schoolUtils';
 
 interface AdminAdmissionsManagerProps {
+  mode?: 'all' | 'applications' | 'messages';
   onToast?: (msg: string) => void;
 }
 
-export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ onToast }) => {
+export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({
+  mode = 'all',
+  onToast
+}) => {
   const {
     config,
     enquiries,
@@ -247,6 +251,8 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
       {/* ====================================================================
           1. APPLIED ADMISSION DETAILS (PENDING REVIEW: APPROVE OR REJECT)
       ==================================================================== */}
+      {mode !== 'messages' && (
+      <>
       <div
         aria-label="Pending Admission Applications"
         className="p-4 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border-2 border-amber-500/40 dark:border-amber-500/40 space-y-5 shadow-xs min-w-0 max-w-full overflow-x-hidden"
@@ -902,10 +908,13 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
           </div>
         )}
       </div>
+      </>
+      )}
 
       {/* ====================================================================
           4. RECEIVED WEBSITE MESSAGES & ENQUIRIES (EDIT / DELETE / 20-DAY AUTO-DELETE)
       ==================================================================== */}
+      {mode !== 'applications' && (
       <div
         aria-label="Received Messages and Enquiries Section"
         className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-blue-500/30 dark:border-blue-500/30 space-y-5 shadow-xs"
@@ -1099,6 +1108,7 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
           </div>
         )}
       </div>
+      )}
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import {
   CROP_PRESETS,
   validateFileForPreset,
@@ -6,16 +6,7 @@ import {
   type CropPresetId
 } from '../utils/imageCropper';
 import { FixedAspectCropModal } from '../components/FixedAspectCropModal';
-
-interface ImageCropperContextValue {
-  requestCroppedImage: (
-    file: File,
-    presetId: CropPresetId,
-    onValidationError?: (msg: string) => void
-  ) => Promise<File | null>;
-}
-
-const ImageCropperContext = createContext<ImageCropperContextValue | null>(null);
+import { ImageCropperContext } from './imageCropperCore';
 
 interface PendingCropRequest {
   file: File;
@@ -84,11 +75,3 @@ export const ImageCropperProvider: React.FC<{ children: React.ReactNode }> = ({ 
     </ImageCropperContext.Provider>
   );
 };
-
-export function useImageCropper(): ImageCropperContextValue {
-  const ctx = useContext(ImageCropperContext);
-  if (!ctx) {
-    throw new Error('useImageCropper must be used inside ImageCropperProvider');
-  }
-  return ctx;
-}

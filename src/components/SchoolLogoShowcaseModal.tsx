@@ -10,7 +10,7 @@ import {
   Phone,
   ArrowRight
 } from 'lucide-react';
-import { useSchoolConfig } from '../context/SchoolContext';
+import { useSchoolConfig } from '../context/schoolContextCore';
 import { DEFAULT_SCHOOL_LOGO } from '../data/schoolData';
 
 interface SchoolLogoShowcaseModalProps {

@@ -8,7 +8,7 @@ import {
   Send,
   Lock
 } from 'lucide-react';
-import { useSchoolConfig } from '../context/SchoolContext';
+import { useSchoolConfig } from '../context/schoolContextCore';
 import {
   StudentAdmissionApplicationInput,
   AdmissionApplicationRecord,
@@ -16,27 +16,7 @@ import {
 } from '../utils/schoolUtils';
 import { DEFAULT_SCHOOL_LOGO } from '../data/schoolData';
 
-export const CLASS_SECTION_OPTIONS = [
-  'Pre-KG / Nursery',
-  'LKG',
-  'UKG',
-  'Class I',
-  'Class II',
-  'Class III',
-  'Class IV',
-  'Class V',
-  'Class VI',
-  'Class VII',
-  'Class VIII',
-  'Class IX',
-  'Class X',
-  'Class XI – Science (Maths / CS)',
-  'Class XI – Science (Maths / Bio)',
-  'Class XI – Commerce',
-  'Class XII – Science (Maths / CS)',
-  'Class XII – Science (Maths / Bio)',
-  'Class XII – Commerce'
-];
+import { CLASS_SECTION_OPTIONS } from '../constants/admissions';
 
 interface AdmissionQuestionFormProps {
   isStandalonePage?: boolean;

@@ -17,7 +17,7 @@ import {
   X,
   MessageSquare
 } from 'lucide-react';
-import { useSchoolConfig, type SubmittedEnquiryRecord } from '../context/SchoolContext';
+import { useSchoolConfig, type SubmittedEnquiryRecord } from '../context/schoolContextCore';
 import {
   AdmissionApplicationRecord,
   generateAdmissionsCsvContent,

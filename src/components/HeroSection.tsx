@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, ArrowRight, PhoneCall, Sparkles, Lock } from 'lucide-react';
-import { useSchoolConfig } from '../context/SchoolContext';
+import { useSchoolConfig } from '../context/schoolContextCore';
 import { DEFAULT_SCHOOL_LOGO } from '../data/schoolData';
-import { HeroSlideBackground, resolveHeroVisualSettings } from './HeroSlideBackground';
+import { HeroSlideBackground } from './HeroSlideBackground';
+import { resolveHeroVisualSettings } from '../utils/heroSettings';
 
 interface HeroSectionProps {
   onApplyForAdmission?: () => void;

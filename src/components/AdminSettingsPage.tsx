@@ -24,9 +24,16 @@ import {
   Moon,
   Navigation,
   ExternalLink,
-  Sliders
+  Sliders,
+  Heart,
+  Video
 } from 'lucide-react';
-import { useSchoolConfig } from '../context/SchoolContext';
+import {
+  parseSocialLink,
+  formatRelativeDaysFromIso,
+  formatSocialLikes
+} from '../utils/socialHighlights';
+import { useSchoolConfig } from '../context/schoolContextCore';
 import {
   verifyAdminPassword,
   parseGoogleMapsInput,
@@ -43,7 +50,8 @@ import { AdminAdmissionsManager } from './AdminAdmissionsManager';
 import { AdminUpgradesAndPdfManager } from './AdminUpgradesAndPdfManager';
 import { AdminImageManager } from './AdminImageManager';
 import { AdminHeroSlideControls } from './AdminHeroSlideControls';
-import { HeroSlideBackground, resolveHeroVisualSettings } from './HeroSlideBackground';
+import { HeroSlideBackground } from './HeroSlideBackground';
+import { resolveHeroVisualSettings } from '../utils/heroSettings';
 import { EditableSectionCard } from './EditableSectionCard';
 import { isSupabaseConfigured, deleteImageFromSupabase } from '../lib/supabase';
 import {
@@ -51,7 +59,8 @@ import {
   validateHeroImageFile,
   deleteReplacedImageIfUnused
 } from '../utils/imagePipeline';
-import { ImageCropperProvider, useImageCropper } from '../context/ImageCropperContext';
+import { ImageCropperProvider } from '../context/ImageCropperContext';
+import { useImageCropper } from '../context/imageCropperCore';
 import type { CropPresetId } from '../utils/imageCropper';
 
 interface AdminSettingsPageProps {
@@ -157,6 +166,13 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
   const [newTestStudent, setNewTestStudent] = useState('');
   const [newTestQuote, setNewTestQuote] = useState('');
   const [newTestOutcome, setNewTestOutcome] = useState('');
+
+  // New Social Highlight (YouTube / Instagram paste link) state
+  const [newSocialLink, setNewSocialLink] = useState('');
+  const [newSocialTitle, setNewSocialTitle] = useState('');
+  const [newSocialLikes, setNewSocialLikes] = useState('0');
+  const [newSocialDuration, setNewSocialDuration] = useState('');
+  const [newSocialImage, setNewSocialImage] = useState('');
 
   // Location paste input state
   const [rawMapInput, setRawMapInput] = useState(config.contact.locationShareLink);
@@ -570,6 +586,49 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
     setNewTestQuote('');
     setNewTestOutcome('');
     triggerToast('Parent testimonial added.');
+  };
+
+  const handleAddSocialPost = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedLink = newSocialLink.trim();
+    const trimmedTitle = newSocialTitle.trim();
+    if (!trimmedLink || !trimmedTitle) {
+      triggerToast('Paste a YouTube or Instagram link and enter a short description.');
+      return;
+    }
+    const parsed = parseSocialLink(trimmedLink);
+    const parsedLikes = Math.max(0, Number.parseInt(newSocialLikes, 10) || 0);
+    const nowIso = new Date().toISOString();
+    const fallbackThumb =
+      newSocialImage ||
+      parsed.thumbnailUrl ||
+      '/assets/images/gallery_campus_aerial_1794568509499.jpg';
+
+    updateConfig((prev) => ({
+      ...prev,
+      socialFeed: [
+        {
+          id: `social-${Date.now()}`,
+          platform: parsed.platform,
+          title: trimmedTitle,
+          date: 'Today',
+          viewsOrLikes: formatSocialLikes(parsedLikes),
+          likesCount: parsedLikes,
+          pastedAt: nowIso,
+          image: fallbackThumb,
+          duration: newSocialDuration.trim() || undefined,
+          link: trimmedLink
+        },
+        ...prev.socialFeed
+      ]
+    }));
+
+    setNewSocialLink('');
+    setNewSocialTitle('');
+    setNewSocialLikes('0');
+    setNewSocialDuration('');
+    setNewSocialImage('');
+    triggerToast(`${parsed.platform} ${parsed.kindLabel} added to Campus Highlights.`);
   };
 
   // ============================================================================
@@ -2528,49 +2587,49 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                     Best size: 1920 × 1080 px (16:9 · Max 5 MB)
                   </span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 min-w-0">
                   <input
                     type="text"
                     placeholder="New Slide Headline *"
                     value={newHeroTitle}
                     onChange={(e) => setNewHeroTitle(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+                    className="w-full min-w-0 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
                   />
                   <input
                     type="text"
                     placeholder="Slide Subtitle (optional)"
                     value={newHeroSubtitle}
                     onChange={(e) => setNewHeroSubtitle(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+                    className="w-full min-w-0 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
                   />
                   <input
                     type="text"
                     placeholder="Short Description (optional)"
                     value={newHeroDesc}
                     onChange={(e) => setNewHeroDesc(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+                    className="w-full min-w-0 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
                   />
-                  <div className="flex items-center gap-2">
-                    <label className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-950 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold cursor-pointer">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{newHeroImg ? 'Photo Ready ✓' : 'Upload Hero Photo *'}</span>
-                      <input
-                        type="file"
-                        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        onChange={(e) =>
-                          handleFileUpload(e, (url) => setNewHeroImg(url), 'hero', undefined, 'hero')
-                        }
-                      />
-                    </label>
-                    <button
-                      type="submit"
-                      className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add Slide</span>
-                    </button>
-                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-blue-950 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold cursor-pointer whitespace-nowrap">
+                    <Upload className="w-3.5 h-3.5 shrink-0" />
+                    <span>{newHeroImg ? 'Photo Ready ✓' : 'Upload Hero Photo *'}</span>
+                    <input
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      onChange={(e) =>
+                        handleFileUpload(e, (url) => setNewHeroImg(url), 'hero', undefined, 'hero')
+                      }
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Slide</span>
+                  </button>
                 </div>
               </form>
             </div>
@@ -3404,6 +3463,259 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                 ))}
               </div>
             </div>
+
+            {/* Instagram & YouTube Campus Highlights (Paste Link Editor) */}
+            <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-xl font-bold">
+                    Instagram &amp; YouTube Campus Highlights (Paste Link)
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    Paste any YouTube video/Shorts or Instagram post/Reel link with a short
+                    description and likes count. Days since upload are automatically calculated from
+                    the date you paste it.
+                  </p>
+                </div>
+              </div>
+
+              <form
+                onSubmit={handleAddSocialPost}
+                className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <input
+                      type="url"
+                      placeholder="Paste YouTube or Instagram Link * (Video / Shorts / Post / Reel)"
+                      value={newSocialLink}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setNewSocialLink(val);
+                        const parsed = parseSocialLink(val);
+                        if (parsed.thumbnailUrl && !newSocialImage) {
+                          setNewSocialImage(parsed.thumbnailUrl);
+                        }
+                      }}
+                      className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+                    />
+                    {newSocialLink.trim() && (
+                      <div className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1.5">
+                        <Video className="w-3.5 h-3.5" />
+                        <span>
+                          Detected: {parseSocialLink(newSocialLink).platform} ·{' '}
+                          {parseSocialLink(newSocialLink).kindLabel} · Date will start as Today
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Short Video / Post Description *"
+                    value={newSocialTitle}
+                    onChange={(e) => setNewSocialTitle(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs self-start"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                      Initial Likes:
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={newSocialLikes}
+                      onChange={(e) => setNewSocialLikes(e.target.value)}
+                      className="w-28 px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Duration (e.g. 04:15, optional)"
+                    value={newSocialDuration}
+                    onChange={(e) => setNewSocialDuration(e.target.value)}
+                    className="w-48 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+                  />
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-950 dark:bg-slate-800 text-white text-xs font-semibold cursor-pointer whitespace-nowrap">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{newSocialImage ? 'Cover Ready ✓' : 'Upload Cover Photo'}</span>
+                    <input
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      onChange={(e) =>
+                        handleFileUpload(
+                          e,
+                          (url) => setNewSocialImage(url),
+                          'gallery',
+                          undefined,
+                          'gallery-standard'
+                        )
+                      }
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer whitespace-nowrap ml-auto"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Highlight</span>
+                  </button>
+                </div>
+              </form>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {config.socialFeed.map((post, idx) => {
+                  const parsed = parseSocialLink(post.link);
+                  const liveDaysLabel = formatRelativeDaysFromIso(post.pastedAt, post.date);
+                  const numericLikes =
+                    typeof post.likesCount === 'number' ? post.likesCount : 0;
+
+                  return (
+                    <div
+                      key={post.id}
+                      className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <SafeImage
+                            src={post.image || parsed.thumbnailUrl || ''}
+                            alt={post.title}
+                            className="w-16 h-12 rounded-lg object-cover bg-slate-900 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                              {post.platform} · {parsed.kindLabel}
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                              Uploaded: <span className="font-semibold">{liveDaysLabel}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateConfig((prev) => ({
+                              ...prev,
+                              socialFeed: prev.socialFeed.filter((p) => p.id !== post.id)
+                            }))
+                          }
+                          aria-label={`Delete ${post.title}`}
+                          className="p-1.5 rounded bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <input
+                        type="url"
+                        value={post.link}
+                        placeholder="YouTube or Instagram link"
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          const nextParsed = parseSocialLink(val);
+                          updateConfig((prev) => {
+                            const next = [...prev.socialFeed];
+                            next[idx] = {
+                              ...next[idx],
+                              link: val,
+                              platform: nextParsed.platform,
+                              image: nextParsed.thumbnailUrl || next[idx].image,
+                              pastedAt: next[idx].pastedAt || new Date().toISOString()
+                            };
+                            return { ...prev, socialFeed: next };
+                          });
+                        }}
+                        className="w-full px-2.5 py-1.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+                      />
+
+                      <input
+                        type="text"
+                        value={post.title}
+                        placeholder="Short video / post description"
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          updateConfig((prev) => {
+                            const next = [...prev.socialFeed];
+                            next[idx] = { ...next[idx], title: val };
+                            return { ...prev, socialFeed: next };
+                          });
+                        }}
+                        className="w-full px-2.5 py-1.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
+                      />
+
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <Heart className="w-3.5 h-3.5 text-rose-500" />
+                          <span className="text-[11px] text-slate-500">Likes:</span>
+                          <input
+                            type="number"
+                            min={0}
+                            value={numericLikes}
+                            onChange={(e) => {
+                              const val = Math.max(0, Number.parseInt(e.target.value, 10) || 0);
+                              updateConfig((prev) => {
+                                const next = [...prev.socialFeed];
+                                next[idx] = {
+                                  ...next[idx],
+                                  likesCount: val,
+                                  viewsOrLikes: formatSocialLikes(val)
+                                };
+                                return { ...prev, socialFeed: next };
+                              });
+                            }}
+                            className="w-24 px-2 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateConfig((prev) => {
+                                const next = [...prev.socialFeed];
+                                next[idx] = {
+                                  ...next[idx],
+                                  pastedAt: new Date().toISOString(),
+                                  date: 'Today'
+                                };
+                                return { ...prev, socialFeed: next };
+                              })
+                            }
+                            className="px-2 py-1 rounded bg-slate-200 dark:bg-slate-800 text-[11px] font-semibold cursor-pointer"
+                          >
+                            Reset Date to Today
+                          </button>
+                          <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px] font-semibold cursor-pointer">
+                            <Upload className="w-3 h-3" />
+                            <span>Cover</span>
+                            <input
+                              type="file"
+                              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                              className="hidden"
+                              onChange={(e) =>
+                                handleFileUpload(
+                                  e,
+                                  (url) =>
+                                    updateConfig((prev) => {
+                                      const next = [...prev.socialFeed];
+                                      next[idx] = { ...next[idx], image: url };
+                                      return { ...prev, socialFeed: next };
+                                    }),
+                                  'gallery',
+                                  post.image,
+                                  'gallery-standard'
+                                )
+                              }
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
           </EditableSectionCard>
         )}
@@ -3568,49 +3880,49 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                     Best size: 1920 × 1080 px (16:9 · Max 5 MB)
                   </span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 min-w-0">
                   <input
                     type="text"
                     placeholder="New Slide Headline *"
                     value={newHeroTitle}
                     onChange={(e) => setNewHeroTitle(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+                    className="w-full min-w-0 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
                   />
                   <input
                     type="text"
                     placeholder="Slide Subtitle (optional)"
                     value={newHeroSubtitle}
                     onChange={(e) => setNewHeroSubtitle(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+                    className="w-full min-w-0 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
                   />
                   <input
                     type="text"
                     placeholder="Short Description (optional)"
                     value={newHeroDesc}
                     onChange={(e) => setNewHeroDesc(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+                    className="w-full min-w-0 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
                   />
-                  <div className="flex items-center gap-2">
-                    <label className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-950 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold cursor-pointer">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{newHeroImg ? 'Photo Ready ✓' : 'Upload Hero Photo *'}</span>
-                      <input
-                        type="file"
-                        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        onChange={(e) =>
-                          handleFileUpload(e, (url) => setNewHeroImg(url), 'hero', undefined, 'hero')
-                        }
-                      />
-                    </label>
-                    <button
-                      type="submit"
-                      className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add Slide</span>
-                    </button>
-                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-blue-950 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold cursor-pointer whitespace-nowrap">
+                    <Upload className="w-3.5 h-3.5 shrink-0" />
+                    <span>{newHeroImg ? 'Photo Ready ✓' : 'Upload Hero Photo *'}</span>
+                    <input
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      onChange={(e) =>
+                        handleFileUpload(e, (url) => setNewHeroImg(url), 'hero', undefined, 'hero')
+                      }
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Slide</span>
+                  </button>
                 </div>
               </form>
             </div>

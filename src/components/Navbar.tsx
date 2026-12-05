@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Menu, X, Sparkles, ArrowRight, Lock } from 'lucide-react';
-import { useSchoolConfig } from '../context/SchoolContext';
+import { useSchoolConfig } from '../context/schoolContextCore';
 import { DEFAULT_SCHOOL_LOGO } from '../data/schoolData';
 
 interface NavbarProps {

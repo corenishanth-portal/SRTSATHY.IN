@@ -10,7 +10,7 @@ import {
   X
 } from 'lucide-react';
 import { NoticeItem } from '../data/schoolData';
-import { useSchoolConfig } from '../context/SchoolContext';
+import { useSchoolConfig } from '../context/schoolContextCore';
 
 export const AchievementsAndNews: React.FC = () => {
   const { config } = useSchoolConfig();

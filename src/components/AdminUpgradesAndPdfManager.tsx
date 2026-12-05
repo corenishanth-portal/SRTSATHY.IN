@@ -12,7 +12,7 @@ import {
   Building2,
   RotateCcw
 } from 'lucide-react';
-import { useSchoolConfig } from '../context/SchoolContext';
+import { useSchoolConfig } from '../context/schoolContextCore';
 import {
   SCHOOL_CONFIG,
   DEFAULT_SCHOOL_LOGO,
@@ -28,7 +28,7 @@ import { SafeImage } from './SafeImage';
 import { EditableSectionCard } from './EditableSectionCard';
 import { uploadImageToSupabase, deleteImageFromSupabase } from '../lib/supabase';
 import { processAndUploadImageToSupabase } from '../utils/imagePipeline';
-import { useImageCropper } from '../context/ImageCropperContext';
+import { useImageCropper } from '../context/imageCropperCore';
 
 interface AdminUpgradesAndPdfManagerProps {
   onToast: (msg: string) => void;

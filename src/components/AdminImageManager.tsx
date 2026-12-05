@@ -10,7 +10,7 @@ import {
   Maximize2,
   Move
 } from 'lucide-react';
-import { useSchoolConfig } from '../context/SchoolContext';
+import { useSchoolConfig } from '../context/schoolContextCore';
 import { DEFAULT_SCHOOL_LOGO } from '../data/schoolData';
 import { deleteImageFromSupabase } from '../lib/supabase';
 import {
@@ -24,7 +24,7 @@ import {
 } from '../utils/imagePipeline';
 import { AdminHeroSlideControls } from './AdminHeroSlideControls';
 import { SafeImage } from './SafeImage';
-import { useImageCropper } from '../context/ImageCropperContext';
+import { useImageCropper } from '../context/imageCropperCore';
 import type { CropPresetId } from '../utils/imageCropper';
 
 interface AdminImageManagerProps {

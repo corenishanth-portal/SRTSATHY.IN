@@ -11,7 +11,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { WhyChooseItem } from '../data/schoolData';
-import { useSchoolConfig } from '../context/SchoolContext';
+import { useSchoolConfig } from '../context/schoolContextCore';
 import { SafeImage } from './SafeImage';
 
 const ICON_MAP: Record<WhyChooseItem['iconName'], React.FC<{ className?: string }>> = {

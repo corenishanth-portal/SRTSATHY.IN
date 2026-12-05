@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Pencil, Check, X, Loader2 } from 'lucide-react';
-import { useSchoolConfig, type SchoolConfigType } from '../context/SchoolContext';
+import { useSchoolConfig, type SchoolConfigType } from '../context/schoolContextCore';
 
 interface EditableSectionCardProps {
   title: string;

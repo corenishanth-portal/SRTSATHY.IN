@@ -13,10 +13,18 @@ import {
   GraduationCap,
   Copy,
   Check,
-  Lock
+  Lock,
+  Heart,
+  X
 } from 'lucide-react';
-import { useSchoolConfig } from '../context/SchoolContext';
+import { useSchoolConfig } from '../context/schoolContextCore';
+import type { SocialPost } from '../data/schoolData';
 import { ContactFormInput, validateContactForm } from '../utils/schoolUtils';
+import {
+  parseSocialLink,
+  formatRelativeDaysFromIso,
+  formatSocialLikes
+} from '../utils/socialHighlights';
 import { SafeImage } from './SafeImage';
 
 interface ContactAndFooterProps {
@@ -42,6 +50,8 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
   const [contactSubmitError, setContactSubmitError] = useState<string | null>(null);
   const [contactSubmitting, setContactSubmitting] = useState(false);
   const [copiedMapLink, setCopiedMapLink] = useState(false);
+  const [likedPosts, setLikedPosts] = useState<Record<string, boolean>>({});
+  const [activeVideoPost, setActiveVideoPost] = useState<SocialPost | null>(null);
 
   const handleContactChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -479,47 +489,147 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {socialFeed.map((post) => (
-                <a
-                  key={post.id}
-                  href={post.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 hover:border-blue-800/40 dark:hover:border-amber-500/40 transition-all flex flex-col justify-between"
-                >
-                  <div className="relative h-48 bg-slate-900 overflow-hidden">
-                    <SafeImage
-                      src={post.image}
-                      alt={post.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
-                    {post.platform === 'YouTube' && (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="w-11 h-11 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
-                          <Play className="w-5 h-5 fill-current ml-0.5" />
-                        </div>
-                      </div>
-                    )}
-                    <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs text-white font-medium">
-                      <span>{post.platform}</span>
-                      {post.duration && <span className="font-mono">{post.duration}</span>}
-                    </div>
-                  </div>
+              {socialFeed.map((post) => {
+                const parsed = parseSocialLink(post.link);
+                const isLiked = Boolean(likedPosts[post.id]);
+                const baseLikes = typeof post.likesCount === 'number' ? post.likesCount : undefined;
+                const displayLikes =
+                  baseLikes !== undefined
+                    ? formatSocialLikes(baseLikes + (isLiked ? 1 : 0))
+                    : isLiked
+                      ? `${post.viewsOrLikes} (+1)`
+                      : post.viewsOrLikes;
+                const displayAge = formatRelativeDaysFromIso(post.pastedAt, post.date);
+                const canEmbedVideo = parsed.platform === 'YouTube' && parsed.embedUrl !== post.link;
 
-                  <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
-                    <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white line-clamp-2 group-hover:text-blue-900 dark:group-hover:text-amber-400 transition-colors">
-                      {post.title}
-                    </p>
-                    <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                      <span>{post.viewsOrLikes}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{post.date}</span>
+                return (
+                  <div
+                    key={post.id}
+                    className="group rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 hover:border-blue-800/40 dark:hover:border-amber-500/40 transition-all flex flex-col justify-between"
+                  >
+                    <a
+                      href={post.link || '#'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => {
+                        if (canEmbedVideo) {
+                          e.preventDefault();
+                          setActiveVideoPost(post);
+                        }
+                      }}
+                      className="block relative h-48 bg-slate-900 overflow-hidden"
+                    >
+                      <SafeImage
+                        src={post.image || parsed.thumbnailUrl || ''}
+                        alt={post.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
+                      {(post.platform === 'YouTube' || parsed.kindLabel === 'Reel') && (
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <div className="w-11 h-11 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
+                            <Play className="w-5 h-5 fill-current ml-0.5" />
+                          </div>
+                        </div>
+                      )}
+                      <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs text-white font-medium">
+                        <span>
+                          {post.platform} · {parsed.kindLabel}
+                        </span>
+                        {post.duration && <span className="font-mono">{post.duration}</span>}
+                      </div>
+                    </a>
+
+                    <div className="p-4 space-y-2.5 flex-1 flex flex-col justify-between">
+                      <a
+                        href={post.link || '#'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white line-clamp-2 group-hover:text-blue-900 dark:group-hover:text-amber-400 transition-colors"
+                      >
+                        {post.title}
+                      </a>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2 pt-1">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setLikedPosts((prev) => ({ ...prev, [post.id]: !prev[post.id] }))
+                            }
+                            aria-label={`Like ${post.title}`}
+                            className={`inline-flex items-center gap-1 font-semibold transition-colors cursor-pointer ${
+                              isLiked
+                                ? 'text-rose-500'
+                                : 'text-slate-600 dark:text-slate-300 hover:text-rose-500'
+                            }`}
+                          >
+                            <Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-current' : ''}`} />
+                            <span>{displayLikes}</span>
+                          </button>
+                          <span aria-hidden="true">·</span>
+                          <span className="truncate">{displayAge}</span>
+                        </div>
+                        <a
+                          href={post.link || '#'}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Open ${post.platform} post`}
+                          className="text-slate-400 hover:text-amber-500 shrink-0"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
                     </div>
                   </div>
-                </a>
-              ))}
+                );
+              })}
             </div>
+
+            {activeVideoPost && (
+              <div
+                className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4"
+                onClick={() => setActiveVideoPost(null)}
+              >
+                <div
+                  className="w-full max-w-3xl rounded-2xl bg-slate-900 border border-slate-700 overflow-hidden shadow-2xl"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="px-4 py-3 flex items-center justify-between border-b border-slate-800">
+                    <div className="text-sm font-bold text-white truncate pr-4">
+                      {activeVideoPost.title}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <a
+                        href={activeVideoPost.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-400"
+                      >
+                        <span>Open Link</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setActiveVideoPost(null)}
+                        aria-label="Close video preview"
+                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="aspect-video w-full bg-black">
+                    <iframe
+                      src={parseSocialLink(activeVideoPost.link).embedUrl}
+                      title={activeVideoPost.title}
+                      className="w-full h-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </section>
       )}

@@ -17,7 +17,7 @@ import {
   ArrowRight,
   Lock
 } from 'lucide-react';
-import { useSchoolConfig } from '../context/SchoolContext';
+import { useSchoolConfig } from '../context/schoolContextCore';
 import {
   DEFAULT_SCHOOL_LOGO,
   SCHOOL_CONFIG,
@@ -36,15 +36,15 @@ import {
   validateHeroImageFile,
   type PipelineStage
 } from '../utils/imagePipeline';
-import { useImageCropper } from '../context/ImageCropperContext';
+import { useImageCropper } from '../context/imageCropperCore';
+import { HeroSlideBackground } from './HeroSlideBackground';
 import {
   DEFAULT_HERO_BG_COLOR,
   DEFAULT_HERO_OVERLAY_OPACITY,
   HERO_FIT_MODE_OPTIONS,
   HERO_FOCUS_POSITIONS,
-  HeroSlideBackground,
   resolveHeroVisualSettings
-} from './HeroSlideBackground';
+} from '../utils/heroSettings';
 
 interface AdminHeroSlideControlsProps {
   slideIndex: number;

@@ -12,7 +12,7 @@ import {
   Check
 } from 'lucide-react';
 import { GalleryCategory } from '../data/schoolData';
-import { useSchoolConfig } from '../context/SchoolContext';
+import { useSchoolConfig } from '../context/schoolContextCore';
 import { filterGalleryItems, getLightboxIndex } from '../utils/schoolUtils';
 import { SafeImage } from './SafeImage';
 

@@ -10,7 +10,7 @@ import {
   Eye,
   Lock
 } from 'lucide-react';
-import { useSchoolConfig } from '../context/SchoolContext';
+import { useSchoolConfig } from '../context/schoolContextCore';
 import { DEFAULT_SCHOOL_LOGO, type AdvertisementItem } from '../data/schoolData';
 import { SafeImage } from './SafeImage';
 

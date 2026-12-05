@@ -156,6 +156,8 @@ export interface SocialPost {
   image: string;
   duration?: string;
   link: string;
+  likesCount?: number;
+  pastedAt?: string;
 }
 
 export interface AdditionalDetailItem {

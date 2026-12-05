@@ -1,0 +1,21 @@
+export const CLASS_SECTION_OPTIONS = [
+  'Pre-KG / Nursery',
+  'LKG',
+  'UKG',
+  'Class I',
+  'Class II',
+  'Class III',
+  'Class IV',
+  'Class V',
+  'Class VI',
+  'Class VII',
+  'Class VIII',
+  'Class IX',
+  'Class X',
+  'Class XI – Science (Maths / CS)',
+  'Class XI – Science (Maths / Bio)',
+  'Class XI – Commerce',
+  'Class XII – Science (Maths / CS)',
+  'Class XII – Science (Maths / Bio)',
+  'Class XII – Commerce'
+];

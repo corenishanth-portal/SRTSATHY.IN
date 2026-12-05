@@ -9,7 +9,7 @@ import {
   DEFAULT_HERO_BG_COLOR,
   DEFAULT_HERO_OVERLAY_OPACITY,
   resolveHeroVisualSettings
-} from '../components/HeroSlideBackground';
+} from './heroSettings';
 
 test('validateHeroImageFile accepts JPG, PNG, and WebP up to 5 MB', () => {
   assert.equal(validateHeroImageFile({ name: 'campus.jpg', type: 'image/jpeg', size: 1024 * 500 }), null);

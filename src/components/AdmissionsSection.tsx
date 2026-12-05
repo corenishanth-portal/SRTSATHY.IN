@@ -10,7 +10,7 @@ import {
   X,
   Sliders
 } from 'lucide-react';
-import { useSchoolConfig } from '../context/SchoolContext';
+import { useSchoolConfig } from '../context/schoolContextCore';
 import {
   generateBlankApplicationFormPdf,
   generateSchoolProspectusPdf

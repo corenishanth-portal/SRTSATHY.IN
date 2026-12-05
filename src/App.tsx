@@ -4,7 +4,8 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { SchoolProvider, useSchoolConfig } from './context/SchoolContext';
+import { SchoolProvider } from './context/SchoolContext';
+import { useSchoolConfig } from './context/schoolContextCore';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { AboutAndStats } from './components/AboutAndStats';

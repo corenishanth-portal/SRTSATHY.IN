@@ -151,7 +151,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       onClick={onApplyForAdmission}
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 sm:py-3.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm sm:text-base shadow-sm transition-all cursor-pointer"
                     >
-                      <span>Apply for Admission</span>
+                      <span>{config.buttonLabels?.heroApply || 'Apply for Admission'}</span>
                       <ArrowRight className="w-4 h-4 shrink-0" />
                     </button>
                   ) : (
@@ -160,7 +160,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 sm:py-3.5 rounded-lg bg-slate-900/85 hover:bg-slate-800 text-amber-300 border border-amber-400/45 font-semibold text-sm sm:text-base shadow-sm backdrop-blur-xs transition-all"
                     >
                       <Lock className="w-4 h-4 shrink-0" />
-                      <span>Admissions Closed · View Info</span>
+                      <span>
+                        {config.buttonLabels?.heroAdmissionsClosed || 'Admissions Closed · View Info'}
+                      </span>
                     </a>
                   )}
 
@@ -170,7 +172,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3 sm:py-3.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/25 font-semibold text-xs sm:text-base backdrop-blur-xs transition-all"
                     >
                       <PhoneCall className="w-4 h-4 text-amber-400 shrink-0" />
-                      <span>Contact Us</span>
+                      <span>{config.buttonLabels?.heroContactUs || 'Contact Us'}</span>
                     </a>
                   </div>
                 </div>
@@ -265,7 +267,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                         className="w-full py-2.5 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-xs font-semibold text-amber-300 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        <span>Next Ad Popup</span>
+                        <span>{config.buttonLabels?.heroNextAd || 'Next Ad Popup'}</span>
                       </button>
                     </div>
                   )}

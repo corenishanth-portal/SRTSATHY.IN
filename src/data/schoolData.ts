@@ -103,6 +103,21 @@ export interface TopperItem {
   score: string;
   stream: string;
   achievement: string;
+  photo?: string;
+}
+
+export interface SiteButtonLabels {
+  navApply: string;
+  navAdmissionsInfo: string;
+  navHighlightsAd: string;
+  heroApply: string;
+  heroAdmissionsClosed: string;
+  heroContactUs: string;
+  heroNextAd: string;
+  admissionsApplyFullPage: string;
+  admissionsDownloadProspectus: string;
+  admissionsDownloadForm: string;
+  admissionsPreviewTemplate: string;
 }
 
 export interface AwardItem {
@@ -233,6 +248,19 @@ export const SCHOOL_CONFIG = {
     showFloatingWhatsApp: true,
     showAdPopup: true
   } as SchoolPermissions,
+  buttonLabels: {
+    navApply: 'Apply for Admission',
+    navAdmissionsInfo: 'Admissions Info',
+    navHighlightsAd: 'Highlights Ad',
+    heroApply: 'Apply for Admission',
+    heroAdmissionsClosed: 'Admissions Closed · View Info',
+    heroContactUs: 'Contact Us',
+    heroNextAd: 'Next Ad Popup',
+    admissionsApplyFullPage: 'Apply for Admission (Full Page)',
+    admissionsDownloadProspectus: 'Download Prospectus (PDF)',
+    admissionsDownloadForm: 'Application Form (PDF)',
+    admissionsPreviewTemplate: 'View PDF Template'
+  } as SiteButtonLabels,
   correspondent: {
     name: 'PRANAV.J',
     designation: 'Correspondent & Managing Trustee, SRT Universal School',

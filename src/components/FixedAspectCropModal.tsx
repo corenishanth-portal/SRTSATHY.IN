@@ -351,6 +351,47 @@ export const FixedAspectCropModal: React.FC<FixedAspectCropModalProps> = ({
                   </button>
                 </div>
               </div>
+
+              {/* Crop & Position 9-Point Quick Snap Controls */}
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    Crop &amp; Position
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                    X: {Math.round(clamped.x)}px · Y: {Math.round(clamped.y)}px · {zoom.toFixed(2)}× · {rotation}°
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-1" role="group" aria-label="Quick Crop Position">
+                  {(
+                    [
+                      { label: 'TL', px: 1, py: 1 },
+                      { label: 'T', px: 0, py: 1 },
+                      { label: 'TR', px: -1, py: 1 },
+                      { label: 'L', px: 1, py: 0 },
+                      { label: 'C', px: 0, py: 0 },
+                      { label: 'R', px: -1, py: 0 },
+                      { label: 'BL', px: 1, py: -1 },
+                      { label: 'B', px: 0, py: -1 },
+                      { label: 'BR', px: -1, py: -1 }
+                    ] as const
+                  ).map((pos) => (
+                    <button
+                      key={pos.label}
+                      type="button"
+                      onClick={() =>
+                        setOffset({
+                          x: pos.px * maxOffsetX,
+                          y: pos.py * maxOffsetY
+                        })
+                      }
+                      className="w-8 h-7 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-amber-500 text-[10px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+                    >
+                      {pos.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
             {/* Right: Live Website Placement Summary & Preview */}

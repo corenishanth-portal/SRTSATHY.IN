@@ -239,28 +239,21 @@ export const AcademicsAndGallery: React.FC = () => {
               </div>
             </div>
 
-            {/* Photo Gallery Grid (matches each card's cropped aspect ratio cleanly) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
-              {filteredGallery.map((item, idx) => {
-                const aspectClass =
-                  item.aspect === 'wide'
-                    ? 'aspect-video'
-                    : item.aspect === 'tall'
-                    ? 'aspect-[3/4]'
-                    : 'aspect-[4/3]';
-                return (
+            {/* Photo Gallery Grid (uniform 4:3 edge-to-edge full-filled structured cards) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+              {filteredGallery.map((item, idx) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setLightboxIndex(idx)}
                   aria-label={`View photo: ${item.title}`}
-                  className="group text-left rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 hover:border-blue-800/50 dark:hover:border-amber-500/50 transition-all flex flex-col justify-between cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500"
+                  className="group h-full text-left rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 hover:border-blue-800/50 dark:hover:border-amber-500/50 transition-all flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500"
                 >
-                  <div className={`relative w-full ${aspectClass} overflow-hidden bg-slate-900`}>
+                  <div className="relative w-full aspect-[4/3] overflow-hidden bg-slate-900 shrink-0">
                     <SafeImage
                       src={item.image}
                       alt={item.title}
-                      className="w-full h-full object-contain object-center bg-slate-900 transition-opacity duration-300"
+                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
                     />
                     <div className="absolute bottom-3 right-3 w-9 h-9 rounded-lg bg-slate-950/75 text-white flex items-center justify-center">
                       <ZoomIn className="w-4 h-4 text-amber-400" />
@@ -283,8 +276,7 @@ export const AcademicsAndGallery: React.FC = () => {
                     </p>
                   </div>
                 </button>
-                );
-              })}
+              ))}
             </div>
 
             {/* Upcoming Events Calendar Strip */}

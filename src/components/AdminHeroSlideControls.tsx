@@ -334,7 +334,7 @@ export const AdminHeroSlideControls: React.FC<AdminHeroSlideControlsProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
         <div>
           <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 dark:text-amber-400">
-            Hero Background Display &amp; Live Preview Studio
+            Hero Background Display &amp; Live Preview
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
             {HERO_RECOMMENDED_SIZE_TEXT} (JPG, PNG, WebP · Max 5 MB)

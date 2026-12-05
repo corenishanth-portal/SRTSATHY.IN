@@ -117,7 +117,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-950 bg-amber-500 hover:bg-amber-400 rounded-lg transition-colors whitespace-nowrap shrink-0 shadow-xs cursor-pointer"
             >
               <span className="sm:hidden">Apply Now</span>
-              <span className="hidden sm:inline">Apply for Admission</span>
+              <span className="hidden sm:inline">
+                {config.buttonLabels?.navApply || 'Apply for Admission'}
+              </span>
             </button>
           ) : (
             <a
@@ -125,7 +127,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={(e) => handleLinkClick(e, '#admissions')}
               className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-950 bg-amber-500 hover:bg-amber-400 rounded-lg transition-colors whitespace-nowrap shrink-0 shadow-xs"
             >
-              {config.permissions.admissionsOpen ? 'Admissions' : 'Admissions Info'}
+              {config.permissions.admissionsOpen
+                ? 'Admissions'
+                : config.buttonLabels?.navAdmissionsInfo || 'Admissions Info'}
             </a>
           )}
 
@@ -168,7 +172,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 className="w-full py-2.5 px-4 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-xs cursor-pointer"
               >
-                <span>Apply for Admission</span>
+                <span>{config.buttonLabels?.navApply || 'Apply for Admission'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

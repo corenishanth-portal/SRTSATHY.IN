@@ -8,6 +8,7 @@ export type CropPresetId =
   | 'hero'
   | 'logo'
   | 'correspondent'
+  | 'topper'
   | 'facility'
   | 'gallery-standard'
   | 'gallery-wide'
@@ -66,6 +67,18 @@ export const CROP_PRESETS: Record<CropPresetId, CropPreset> = {
     outputHeight: 1000,
     previewShape: 'rect',
     recommendedHint: 'Best size: 800 × 1000 px (4:5 Portrait)',
+    maxBytes: DEFAULT_MAX_BYTES
+  },
+  topper: {
+    id: 'topper',
+    title: 'Board Topper Student Photo',
+    placementLabel: 'Board Exam Toppers Card',
+    aspectRatio: 1,
+    aspectLabel: '1:1 Square Portrait',
+    outputWidth: 512,
+    outputHeight: 512,
+    previewShape: 'circle',
+    recommendedHint: 'Best size: 512 × 512 px (1:1 Square Photo)',
     maxBytes: DEFAULT_MAX_BYTES
   },
   facility: {

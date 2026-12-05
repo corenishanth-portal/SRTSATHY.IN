@@ -163,7 +163,9 @@ export const AdmissionsSection: React.FC<AdmissionsSectionProps> = ({
                 onClick={onApplyForAdmission}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-lg bg-blue-950 hover:bg-blue-900 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-xs"
               >
-                <span>Apply for Admission (Full Page)</span>
+                <span>
+                  {config.buttonLabels?.admissionsApplyFullPage || 'Apply for Admission (Full Page)'}
+                </span>
                 <ArrowRight className="w-4 h-4 text-amber-400 shrink-0" />
               </button>
             )}
@@ -176,7 +178,9 @@ export const AdmissionsSection: React.FC<AdmissionsSectionProps> = ({
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                 >
                   <Download className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>Download Prospectus (PDF)</span>
+                  <span>
+                    {config.buttonLabels?.admissionsDownloadProspectus || 'Download Prospectus (PDF)'}
+                  </span>
                 </button>
 
                 <button
@@ -185,7 +189,7 @@ export const AdmissionsSection: React.FC<AdmissionsSectionProps> = ({
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-xs"
                 >
                   <FileText className="w-4 h-4 shrink-0" />
-                  <span>Application Form (PDF)</span>
+                  <span>{config.buttonLabels?.admissionsDownloadForm || 'Application Form (PDF)'}</span>
                 </button>
 
                 <button
@@ -194,7 +198,7 @@ export const AdmissionsSection: React.FC<AdmissionsSectionProps> = ({
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                 >
                   <Eye className="w-4 h-4 text-blue-900 dark:text-amber-400 shrink-0" />
-                  <span>View PDF Template</span>
+                  <span>{config.buttonLabels?.admissionsPreviewTemplate || 'View PDF Template'}</span>
                 </button>
               </>
             )}

@@ -61,13 +61,33 @@ export const AchievementsAndNews: React.FC = () => {
                     key={topper.id}
                     className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-4"
                   >
-                    <div className="space-y-2">
-                      <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                        {topper.grade}
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-3">
+                        {topper.photo ? (
+                          <img
+                            src={topper.photo}
+                            alt={topper.name}
+                            className="w-14 h-14 rounded-full object-cover border-2 border-amber-400 shadow-xs shrink-0 bg-slate-100 dark:bg-slate-800"
+                          />
+                        ) : (
+                          <div className="w-14 h-14 rounded-full bg-blue-950 dark:bg-amber-500/20 border-2 border-amber-400/70 text-amber-400 font-display font-bold text-base flex items-center justify-center shrink-0">
+                            {topper.name
+                              .split(/\s+/)
+                              .slice(0, 2)
+                              .map((p) => p[0] || '')
+                              .join('')
+                              .toUpperCase()}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+                            {topper.grade}
+                          </div>
+                          <h4 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight break-words">
+                            {topper.name}
+                          </h4>
+                        </div>
                       </div>
-                      <h4 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                        {topper.name}
-                      </h4>
                       <div className="font-mono text-xl font-bold text-blue-900 dark:text-amber-400 tabular-nums">
                         {topper.score}
                       </div>

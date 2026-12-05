@@ -91,6 +91,18 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
     }
   };
 
+  const buildExportHeader = () => ({
+    schoolName: config.name,
+    officialRegisteredName: config.officialRegisteredName,
+    address: `${config.contact.addressLine1}, ${config.contact.addressLine2}`,
+    udiseCode: config.udiseCode,
+    establishedYear: config.establishedYear,
+    phone: config.contact.phoneAdmissions || config.contact.phonePrimary,
+    email: config.contact.emailAdmissions || config.contact.emailGeneral,
+    academicYear: config.academicYear,
+    logoUrl: config.logo
+  });
+
   const handleExport = (
     historyType: 'approval' | 'rejection',
     format: 'excel' | 'pdf' | 'csv'
@@ -98,20 +110,21 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
     const isApproval = historyType === 'approval';
     const records = isApproval ? approvalHistory : rejectionHistory;
     const title = isApproval
-      ? 'SRT School – Admission Approval History'
-      : 'SRT School – Admission Rejection History';
+      ? 'Admission Approval History'
+      : 'Admission Rejection History';
     const baseFilename = isApproval
       ? 'SRT_School_Approval_History'
       : 'SRT_School_Rejection_History';
+    const schoolHeader = buildExportHeader();
 
     if (format === 'csv') {
-      const csv = '\uFEFF' + generateAdmissionsCsvContent(records);
+      const csv = '\uFEFF' + generateAdmissionsCsvContent(records, title, schoolHeader);
       triggerFileDownload(csv, `${baseFilename}.csv`, 'text/csv;charset=utf-8;');
       notify(
         `${isApproval ? 'Approval History' : 'Rejection History'} exported as CSV (${baseFilename}.csv).`
       );
     } else if (format === 'excel') {
-      const excelHtml = generateAdmissionsExcelContent(records, title);
+      const excelHtml = generateAdmissionsExcelContent(records, title, schoolHeader);
       triggerFileDownload(
         excelHtml,
         `${baseFilename}.xls`,
@@ -121,7 +134,7 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({ 
         `${isApproval ? 'Approval History' : 'Rejection History'} exported as Excel (${baseFilename}.xls).`
       );
     } else {
-      const pdfContent = generateAdmissionsPdfContent(records, title);
+      const pdfContent = generateAdmissionsPdfContent(records, title, schoolHeader);
       triggerFileDownload(pdfContent, `${baseFilename}.pdf`, 'application/pdf');
       notify(
         `${isApproval ? 'Approval History' : 'Rejection History'} exported as PDF (${baseFilename}.pdf).`

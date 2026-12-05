@@ -256,13 +256,13 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
 
   return (
     <section
-      aria-label="Part 2: Smart Image Upload & Display Studio"
+      aria-label="Part 2: Media Upload & Display Settings"
       className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border-2 border-blue-900/20 dark:border-amber-500/30 shadow-xs space-y-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3.5">
         <div>
           <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800 dark:text-amber-400">
-            Part 2 · Smart Image Pipeline (WebP + Supabase Storage)
+            Part 2 · Website Media Pipeline (WebP + school_config)
           </div>
           <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white">
             Image Upload, WebP Optimization, Display Mode &amp; Live Publish

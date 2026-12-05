@@ -158,6 +158,10 @@ function mergeSchoolConfig(parsed: Partial<SchoolConfigType> | null | undefined)
       ...SCHOOL_CONFIG.permissions,
       ...(parsed.permissions || {})
     },
+    buttonLabels: {
+      ...SCHOOL_CONFIG.buttonLabels,
+      ...(parsed.buttonLabels || {})
+    },
     correspondent: mergedCorrespondent,
     contact: mergedContact,
     socials: {

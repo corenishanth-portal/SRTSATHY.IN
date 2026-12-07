@@ -105,6 +105,31 @@ const MainAppContent: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewMode]);
 
+  // Update document title and robots directive per view (admin stays noindex, public stays index, follow)
+  useEffect(() => {
+    const robotsMeta = document.querySelector('meta[name="robots"]');
+    if (viewMode === 'admin') {
+      document.title = 'Admin Control Center | SRT Universal School';
+      if (robotsMeta) {
+        robotsMeta.setAttribute('content', 'noindex, nofollow');
+      }
+    } else if (viewMode === 'apply-admission') {
+      document.title = 'Online Admission Application | SRT Universal School, Sathyamangalam';
+      if (robotsMeta) {
+        robotsMeta.setAttribute('content', 'index, follow');
+      }
+    } else {
+      document.title =
+        'SRT Universal School, Sathyamangalam | Best School in Sathyamangalam · Admissions Open';
+      if (robotsMeta) {
+        robotsMeta.setAttribute(
+          'content',
+          'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+        );
+      }
+    }
+  }, [viewMode]);
+
   useEffect(() => {
     const onHashChange = () => {
       if (window.location.hash === '#admin') {

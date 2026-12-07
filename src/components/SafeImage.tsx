@@ -10,6 +10,8 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   alt,
   className = '',
   fallbackTitle,
+  loading = 'lazy',
+  decoding = 'async',
   ...rest
 }) => {
   const [hasError, setHasError] = useState(false);
@@ -37,7 +39,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   return (
     <img
       src={src}
-      alt={alt || 'SRT School'}
+      alt={alt || 'SRT Universal School, Sathyamangalam'}
+      loading={loading}
+      decoding={decoding}
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
       className={className}

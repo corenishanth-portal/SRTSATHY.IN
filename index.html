@@ -57,7 +57,13 @@
     <link rel="shortcut icon" type="image/png" href="/favicon-circle.png?v=3" />
     <link rel="apple-touch-icon" href="/favicon-circle.png?v=3" />
 
-    <!-- Google Fonts: Plus Jakarta Sans & Poppins -->
+    <!-- Preload primary Hero LCP image & Google Fonts -->
+    <link
+      rel="preload"
+      as="image"
+      href="/assets/images/hero_campus_main_1794568487684.jpg"
+      fetchpriority="high"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -118,6 +124,24 @@
   </head>
   <body class="w-full max-w-[100vw] overflow-x-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-amber-500 selection:text-slate-950">
     <div id="root" class="w-full max-w-[100vw] overflow-x-hidden"></div>
+    <noscript>
+      <main>
+        <h1>SRT Universal School – Sathyamangalam, Erode, Tamil Nadu</h1>
+        <p>
+          SRT Universal Matriculation Higher Secondary School (Est. 1999, UDISE: 33101601003)
+          offers English-medium Day and Residential education from Nursery / Pre-KG to Class 12 at
+          SRT Gardens, SH-15, Mettupalayam Road, Sathyamangalam, Erode District, Tamil Nadu 638402.
+          Call +91 94433 23000 for admissions.
+        </p>
+        <nav>
+          <a href="#about">About SRT Universal School</a> |
+          <a href="#admissions">Admissions</a> |
+          <a href="#academics">Academics &amp; Facilities</a> |
+          <a href="#gallery">Campus Gallery</a> |
+          <a href="#contact">Contact &amp; Location</a>
+        </nav>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -93,6 +93,23 @@ async function startServer() {
     }
   });
 
+  const publicDir = path.join(__dirname, 'public');
+  const distDir = path.join(__dirname, 'dist');
+
+  app.get('/sitemap.xml', (_req, res) => {
+    const prodFile = path.join(distDir, 'sitemap.xml');
+    const devFile = path.join(publicDir, 'sitemap.xml');
+    const targetFile = process.env.NODE_ENV === 'production' ? prodFile : devFile;
+    res.status(200).type('application/xml; charset=utf-8').sendFile(targetFile);
+  });
+
+  app.get('/robots.txt', (_req, res) => {
+    const prodFile = path.join(distDir, 'robots.txt');
+    const devFile = path.join(publicDir, 'robots.txt');
+    const targetFile = process.env.NODE_ENV === 'production' ? prodFile : devFile;
+    res.status(200).type('text/plain; charset=utf-8').sendFile(targetFile);
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },

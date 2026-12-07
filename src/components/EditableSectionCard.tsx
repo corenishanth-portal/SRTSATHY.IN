@@ -61,15 +61,15 @@ export const EditableSectionCard: React.FC<EditableSectionCardProps> = ({
 
   return (
     <div
-      className={`rounded-2xl border bg-slate-50/70 dark:bg-slate-950/60 p-4 sm:p-5 space-y-4 transition-colors ${
+      className={`rounded-2xl border bg-slate-50/70 dark:bg-slate-950/60 p-3 sm:p-5 space-y-4 transition-colors min-w-0 max-w-full ${
         isEditing
           ? 'border-amber-500 ring-2 ring-amber-500/20'
           : 'border-slate-200 dark:border-slate-800'
       } ${className}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
-        <div className="min-w-0">
-          <h3 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <h3 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
             <span>{title}</span>
             <span
               className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
@@ -133,7 +133,7 @@ export const EditableSectionCard: React.FC<EditableSectionCardProps> = ({
 
       <fieldset
         disabled={!isEditing}
-        className={`space-y-4 min-w-0 ${
+        className={`space-y-4 w-full min-w-0 max-w-full ${
           !isEditing
             ? 'opacity-80 [&_input]:cursor-not-allowed [&_textarea]:cursor-not-allowed [&_select]:cursor-not-allowed'
             : ''

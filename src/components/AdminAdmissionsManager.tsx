@@ -227,7 +227,7 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({
   };
 
   return (
-    <div className="space-y-8 min-w-0 max-w-full overflow-x-hidden">
+    <div className="space-y-6 sm:space-y-8 min-w-0 w-full max-w-full">
       {/* Status Banner for Export / Action Feedback */}
       {exportMessage && (
         <div
@@ -255,7 +255,7 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({
       <>
       <div
         aria-label="Pending Admission Applications"
-        className="p-4 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border-2 border-amber-500/40 dark:border-amber-500/40 space-y-5 shadow-xs min-w-0 max-w-full overflow-x-hidden"
+        className="p-3.5 sm:p-6 lg:p-8 rounded-2xl bg-white dark:bg-slate-900 border-2 border-amber-500/40 dark:border-amber-500/40 space-y-5 shadow-xs min-w-0 w-full max-w-full"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
@@ -590,14 +590,14 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({
       ==================================================================== */}
       <div
         aria-label="Approval History Section"
-        className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-500/30 dark:border-emerald-500/30 space-y-5 shadow-xs"
+        className="p-3.5 sm:p-6 lg:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-500/30 dark:border-emerald-500/30 space-y-5 shadow-xs min-w-0 w-full max-w-full"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <UserCheck className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                 Approval History ({approvalHistory.length})
               </h2>
@@ -752,14 +752,14 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({
       ==================================================================== */}
       <div
         aria-label="Rejection History Section"
-        className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-red-500/30 dark:border-red-500/30 space-y-5 shadow-xs"
+        className="p-3.5 sm:p-6 lg:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-red-500/30 dark:border-red-500/30 space-y-5 shadow-xs min-w-0 w-full max-w-full"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-red-500/15 text-red-600 dark:text-red-400 flex items-center justify-center">
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-red-500/15 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
               <UserX className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                 Rejection History ({rejectionHistory.length})
               </h2>
@@ -917,14 +917,14 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({
       {mode !== 'applications' && (
       <div
         aria-label="Received Messages and Enquiries Section"
-        className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-blue-500/30 dark:border-blue-500/30 space-y-5 shadow-xs"
+        className="p-3.5 sm:p-6 lg:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-blue-500/30 dark:border-blue-500/30 space-y-5 shadow-xs min-w-0 w-full max-w-full"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-700 dark:text-amber-400 flex items-center justify-center shrink-0">
               <MessageSquare className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                 Received Website Messages &amp; Enquiries ({enquiries.length})
               </h2>

@@ -270,7 +270,7 @@ export const AdminUpgradesAndPdfManager: React.FC<AdminUpgradesAndPdfManagerProp
   return (
     <section
       aria-label="Advertisements, PDF Form Template & School Full Details Manager"
-      className="p-4 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border-2 border-amber-500/35 shadow-xs space-y-6 min-w-0 max-w-full overflow-x-hidden"
+      className="p-3 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border-2 border-amber-500/35 shadow-xs space-y-6 min-w-0 w-full max-w-full"
     >
       {/* Top Header & Sub-Tab Switcher */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">

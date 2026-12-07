@@ -813,7 +813,7 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
   // 2. UNLOCKED ADMIN & SETTINGS DASHBOARD
   // ============================================================================
   return (
-    <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="min-h-screen w-full max-w-[100vw] overflow-x-clip bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
       {/* Top Admin Header Bar */}
       <header className="sticky top-0 z-40 w-full max-w-[100vw] bg-slate-900 text-white border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-0 sm:h-16 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
@@ -838,7 +838,7 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5 shrink-0">
             {!confirmReset ? (
               <button
                 type="button"
@@ -846,7 +846,7 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                 className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden sm:inline">Reset Defaults</span>
+                <span>Reset</span>
               </button>
             ) : (
               <div className="flex items-center gap-1.5 bg-red-950/90 border border-red-700 px-2.5 py-1 rounded-lg text-xs">
@@ -880,17 +880,16 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
               className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
             >
               <Lock className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden xs:inline sm:inline">Sign Out</span>
+              <span>Sign Out</span>
             </button>
 
             <button
               type="button"
               onClick={onBackToSite}
-              className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              className="px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">View Live Website</span>
-              <span className="sm:hidden">Live Site</span>
+              <span>Live Site</span>
             </button>
           </div>
         </div>
@@ -900,18 +899,20 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
           aria-label="Admin Pages Navigation"
           className="border-t border-slate-800/90 bg-slate-950/70"
         >
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center gap-2">
+          <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-2 grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setAdminPage('applications')}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center justify-between sm:justify-start gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                 adminPage === 'applications'
                   ? 'bg-amber-500 text-slate-950 shadow-xs'
                   : 'bg-slate-800/80 text-slate-200 hover:bg-slate-800'
               }`}
             >
-              <ClipboardList className="w-4 h-4 shrink-0" />
-              <span>Applications</span>
+              <span className="inline-flex items-center gap-2">
+                <ClipboardList className="w-4 h-4 shrink-0" />
+                <span>Applications</span>
+              </span>
               <span
                 className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold ${
                   adminPage === 'applications'
@@ -926,14 +927,16 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
             <button
               type="button"
               onClick={() => setAdminPage('messages')}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center justify-between sm:justify-start gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                 adminPage === 'messages'
                   ? 'bg-amber-500 text-slate-950 shadow-xs'
                   : 'bg-slate-800/80 text-slate-200 hover:bg-slate-800'
               }`}
             >
-              <MessageSquare className="w-4 h-4 shrink-0" />
-              <span>Messages &amp; Enquiries</span>
+              <span className="inline-flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 shrink-0" />
+                <span>Messages &amp; Enquiries</span>
+              </span>
               <span
                 className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold ${
                   adminPage === 'messages'
@@ -948,7 +951,7 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
             <button
               type="button"
               onClick={() => setAdminPage('editor')}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                 adminPage === 'editor'
                   ? 'bg-amber-500 text-slate-950 shadow-xs'
                   : 'bg-slate-800/80 text-slate-200 hover:bg-slate-800'
@@ -973,7 +976,7 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
       )}
 
       {/* Main Settings Layout */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 min-w-0">
         {/* PAGE 1: APPLICATIONS (PENDING REVIEW + APPROVAL & REJECTION HISTORY) */}
         {adminPage === 'applications' && (
           <div id="admin-page-applications">
@@ -3618,9 +3621,9 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                     placeholder="Duration (e.g. 04:15, optional)"
                     value={newSocialDuration}
                     onChange={(e) => setNewSocialDuration(e.target.value)}
-                    className="w-48 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+                    className="w-full sm:w-48 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
                   />
-                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-950 dark:bg-slate-800 text-white text-xs font-semibold cursor-pointer whitespace-nowrap">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-950 dark:bg-slate-800 text-white text-xs font-semibold cursor-pointer">
                     <Upload className="w-3.5 h-3.5" />
                     <span>{newSocialImage ? 'Cover Ready ✓' : 'Upload Cover Photo'}</span>
                     <input
@@ -3640,7 +3643,7 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                   </label>
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer whitespace-nowrap ml-auto"
+                    className="w-full sm:w-auto sm:ml-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Highlight</span>

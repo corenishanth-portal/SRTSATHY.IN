@@ -272,7 +272,7 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={async () => {
@@ -291,14 +291,6 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               <span>All Data (Excel)</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleExportFullDatabase}
-              className="px-3 py-1.5 rounded-lg bg-blue-950 dark:bg-amber-500 hover:bg-blue-900 dark:hover:bg-amber-400 text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Database (.json)</span>
             </button>
             <span className="px-3 py-1.5 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 font-mono text-xs font-bold shrink-0">
               Pending: {pendingAdmissions.length}
@@ -353,7 +345,7 @@ export const AdminAdmissionsManager: React.FC<AdminAdmissionsManagerProps> = ({
                   </div>
 
                   {/* Edit / Approve / Reject / Delete Action Buttons */}
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     {editingAdmId === app.id ? (
                       <>
                         <button

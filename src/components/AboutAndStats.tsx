@@ -165,7 +165,7 @@ export const AboutAndStats: React.FC = () => {
                 <div className="relative w-full aspect-[4/5] bg-slate-900 overflow-hidden shrink-0">
                   <SafeImage
                     src={correspondent.photo}
-                    alt={`Correspondent ${correspondent.name}`}
+                    alt={`Correspondent ${correspondent.name} – SRT Universal School, Sathyamangalam`}
                     className="w-full h-full object-contain object-center bg-slate-900"
                   />
                 </div>

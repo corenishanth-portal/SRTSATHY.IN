@@ -521,7 +521,7 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
                     >
                       <SafeImage
                         src={post.image || parsed.thumbnailUrl || ''}
-                        alt={post.title}
+                        alt={`${post.title} – SRT Universal School, Sathyamangalam`}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />

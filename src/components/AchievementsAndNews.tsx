@@ -66,7 +66,7 @@ export const AchievementsAndNews: React.FC = () => {
                         {topper.photo ? (
                           <img
                             src={topper.photo}
-                            alt={topper.name}
+                            alt={`${topper.name} – ${topper.grade} Topper at SRT Universal School, Sathyamangalam`}
                             className="w-14 h-14 rounded-full object-cover border-2 border-amber-400 shadow-xs shrink-0 bg-slate-100 dark:bg-slate-800"
                           />
                         ) : (

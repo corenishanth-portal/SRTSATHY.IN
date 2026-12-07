@@ -133,7 +133,7 @@ export const AcademicsAndGallery: React.FC = () => {
                   <div className="relative w-full aspect-[3/2] bg-slate-900 overflow-hidden shrink-0">
                     <SafeImage
                       src={activeFacility.image}
-                      alt={activeFacility.title}
+                      alt={`${activeFacility.title} – SRT Universal School, Sathyamangalam`}
                       className="w-full h-full object-contain object-center bg-slate-900"
                     />
                   </div>
@@ -252,7 +252,7 @@ export const AcademicsAndGallery: React.FC = () => {
                   <div className="relative w-full aspect-[4/3] overflow-hidden bg-slate-900 shrink-0">
                     <SafeImage
                       src={item.image}
-                      alt={item.title}
+                      alt={`${item.title} – SRT Universal School Campus, Sathyamangalam`}
                       className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
                     />
                     <div className="absolute bottom-3 right-3 w-9 h-9 rounded-lg bg-slate-950/75 text-white flex items-center justify-center">

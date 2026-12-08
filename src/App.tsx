@@ -15,6 +15,7 @@ import { AchievementsAndNews } from './components/AchievementsAndNews';
 import { ContactAndFooter } from './components/ContactAndFooter';
 import { AdminSettingsPage } from './components/AdminSettingsPage';
 import { AdmissionQuestionForm } from './components/AdmissionQuestionForm';
+import { AlumniAndToppersPage } from './components/AlumniAndToppersPage';
 import { AdvertisementPopupModal } from './components/AdvertisementPopupModal';
 import {
   getActiveAdvertisements,
@@ -26,9 +27,10 @@ const STORAGE_KEY_LAST_AD_INDEX = 'srt_school_last_ad_index_v1';
 const MainAppContent: React.FC = () => {
   const { config, isAdminUnlocked } = useSchoolConfig();
 
-  const [viewMode, setViewMode] = useState<'public' | 'apply-admission' | 'admin'>(() => {
+  const [viewMode, setViewMode] = useState<'public' | 'apply-admission' | 'alumni' | 'admin'>(() => {
     if (window.location.hash === '#admin') return 'admin';
     if (window.location.hash === '#apply-admission') return 'apply-admission';
+    if (window.location.hash === '#alumni-toppers') return 'alumni';
     try {
       if (
         window.sessionStorage.getItem('srt_admin_oauth_pending') === '1' ||
@@ -118,6 +120,11 @@ const MainAppContent: React.FC = () => {
       if (robotsMeta) {
         robotsMeta.setAttribute('content', 'index, follow');
       }
+    } else if (viewMode === 'alumni') {
+      document.title = 'Alumni of SRTians & Recent 5 Years Toppers | SRT Universal School';
+      if (robotsMeta) {
+        robotsMeta.setAttribute('content', 'index, follow');
+      }
     } else {
       document.title =
         'SRT Universal School, Sathyamangalam | Best School in Sathyamangalam · Admissions Open';
@@ -144,6 +151,8 @@ const MainAppContent: React.FC = () => {
             document.getElementById('admissions')?.scrollIntoView({ behavior: 'smooth' });
           }, 60);
         }
+      } else if (window.location.hash === '#alumni-toppers') {
+        setViewMode('alumni');
       } else {
         setViewMode('public');
       }
@@ -177,17 +186,39 @@ const MainAppContent: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenAlumniPage = () => {
+    setViewMode('alumni');
+    window.history.replaceState(null, document.title, `${window.location.pathname}#alumni-toppers`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleOpenAdminPage = () => {
     setViewMode('admin');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleBackToPublicSite = () => {
-    if (window.location.hash === '#admin' || window.location.hash === '#apply-admission') {
+    if (
+      window.location.hash === '#admin' ||
+      window.location.hash === '#apply-admission' ||
+      window.location.hash === '#alumni-toppers'
+    ) {
       window.history.pushState('', document.title, window.location.pathname);
     }
     setViewMode('public');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleNavbarNavigate = (sectionId: string) => {
+    if (sectionId === 'alumni-toppers') {
+      handleOpenAlumniPage();
+      return;
+    }
+    setViewMode('public');
+    window.history.replaceState(null, document.title, `${window.location.pathname}#${sectionId}`);
+    setTimeout(() => {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    }, 60);
   };
 
   const handleManualOpenAdPopup = () => {
@@ -206,48 +237,55 @@ const MainAppContent: React.FC = () => {
     <>
       {viewMode === 'admin' ? (
         <AdminSettingsPage onBackToSite={handleBackToPublicSite} />
-      ) : viewMode === 'apply-admission' ? (
-        <AdmissionQuestionForm
-          isStandalonePage
-          idPrefix="page-adm"
-          onBackToHome={handleBackToPublicSite}
-          onOpenAdmin={handleOpenAdminPage}
-        />
       ) : (
-        <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
-          {/* Sticky Navigation Bar */}
+        <div className="min-h-screen w-full max-w-[100vw] overflow-x-clip flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
+          {/* Persistent Sticky Navigation Header on Every Page */}
           <Navbar
+            onNavigate={handleNavbarNavigate}
             onApplyForAdmission={handleOpenAdmissionQuestionPage}
             onOpenAdPopup={handleManualOpenAdPopup}
             onOpenAdmin={handleOpenAdminPage}
           />
 
-          {/* Main Content Flow */}
-          <main className="flex-1 w-full max-w-[100vw] overflow-x-hidden">
-            {/* 1. Hero Section + Announcement Ticker + Animated Logo Crest Card */}
-            <HeroSection
-              onApplyForAdmission={handleOpenAdmissionQuestionPage}
-              onOpenAdPopup={handleManualOpenAdPopup}
-            />
-
-            {/* 2. About Us (Correspondent PRANAV.J), 3. Why Choose SRT, 4. Animated Statistics */}
-            <AboutAndStats />
-
-            {/* 5. Admissions (Timeline, Eligibility, Documents, PDF Prospectus & PDF Application Form) */}
-            <AdmissionsSection
-              onApplyForAdmission={handleOpenAdmissionQuestionPage}
+          {viewMode === 'apply-admission' ? (
+            <AdmissionQuestionForm
+              isStandalonePage
+              idPrefix="page-adm"
+              onBackToHome={handleBackToPublicSite}
               onOpenAdmin={handleOpenAdminPage}
             />
+          ) : viewMode === 'alumni' ? (
+            <AlumniAndToppersPage
+              onBackToHome={handleBackToPublicSite}
+              onApplyForAdmission={handleOpenAdmissionQuestionPage}
+            />
+          ) : (
+            <main className="flex-1 w-full max-w-[100vw] overflow-x-hidden">
+              {/* 1. Hero Section + Announcement Ticker + Doctors & Engineers Showcase */}
+              <HeroSection
+                onApplyForAdmission={handleOpenAdmissionQuestionPage}
+                onOpenAlumniPage={handleOpenAlumniPage}
+              />
 
-            {/* 6. Academics & Facilities Tabs, 7. Events & Gallery + Lightbox + Calendar */}
-            <AcademicsAndGallery />
+              {/* 2. About Us (Correspondent PRANAV.J), 3. Why Choose SRT, 4. Animated Statistics */}
+              <AboutAndStats />
 
-            {/* 8. Achievements & Testimonials Carousel, 9. News & Announcements */}
-            <AchievementsAndNews />
+              {/* 5. Admissions (Timeline, Eligibility, Documents, PDF Prospectus & PDF Application Form) */}
+              <AdmissionsSection
+                onApplyForAdmission={handleOpenAdmissionQuestionPage}
+                onOpenAdmin={handleOpenAdminPage}
+              />
 
-            {/* 10. Contact Us & Map, 11. Social Media Hub, 12. Footer */}
-            <ContactAndFooter onOpenAdmin={handleOpenAdminPage} />
-          </main>
+              {/* 6. Academics & Facilities Tabs, 7. Events & Gallery + Lightbox + Calendar */}
+              <AcademicsAndGallery />
+
+              {/* 8. Achievements & Testimonials Carousel, 9. News & Announcements */}
+              <AchievementsAndNews />
+
+              {/* 10. Contact Us & Map, 11. Social Media Hub, 12. Footer */}
+              <ContactAndFooter onOpenAdmin={handleOpenAdminPage} />
+            </main>
+          )}
 
           {/* Rotating Advertisement Pop-Up Modal (Shows a Different Ad Each Time Opened) */}
           <AdvertisementPopupModal

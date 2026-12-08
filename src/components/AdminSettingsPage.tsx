@@ -29,7 +29,8 @@ import {
   Video,
   ClipboardList,
   MessageSquare,
-  LayoutTemplate
+  LayoutTemplate,
+  Award
 } from 'lucide-react';
 import {
   parseSocialLink,
@@ -53,6 +54,7 @@ import { AdminAdmissionsManager } from './AdminAdmissionsManager';
 import { AdminUpgradesAndPdfManager } from './AdminUpgradesAndPdfManager';
 import { AdminImageManager } from './AdminImageManager';
 import { AdminHeroSlideControls } from './AdminHeroSlideControls';
+import { AdminAlumniManager } from './AdminAlumniManager';
 import { HeroSlideBackground } from './HeroSlideBackground';
 import { resolveHeroVisualSettings } from '../utils/heroSettings';
 import { EditableSectionCard } from './EditableSectionCard';
@@ -70,7 +72,7 @@ interface AdminSettingsPageProps {
   onBackToSite: () => void;
 }
 
-type AdminPage = 'applications' | 'messages' | 'editor';
+type AdminPage = 'applications' | 'messages' | 'alumni' | 'editor';
 
 type AdminTab =
   | 'general'
@@ -950,6 +952,32 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
 
             <button
               type="button"
+              onClick={() => setAdminPage('alumni')}
+              className={`inline-flex items-center justify-between sm:justify-start gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                adminPage === 'alumni'
+                  ? 'bg-amber-500 text-slate-950 shadow-xs'
+                  : 'bg-slate-800/80 text-slate-200 hover:bg-slate-800'
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <Award className="w-4 h-4 shrink-0" />
+                <span>Alumni &amp; Toppers</span>
+              </span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold ${
+                  adminPage === 'alumni'
+                    ? 'bg-slate-950 text-amber-400'
+                    : 'bg-slate-700 text-slate-200'
+                }`}
+              >
+                {(config.alumniDoctors?.length || 0) +
+                  (config.alumniEngineers?.length || 0) +
+                  (config.recentToppers?.length || 0)}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setAdminPage('editor')}
               className={`inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                 adminPage === 'editor'
@@ -991,7 +1019,14 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
           </div>
         )}
 
-        {/* PAGE 3: WEBSITE EDITOR (ALL WEBSITE UI & CONTENT EDITING OPTIONS) */}
+        {/* PAGE 3: ALUMNI OF SRTIANS (DOCTORS, ENGINEERS) & RECENT 5 YEARS TOPPERS */}
+        {adminPage === 'alumni' && (
+          <div id="admin-page-alumni">
+            <AdminAlumniManager onToast={triggerToast} />
+          </div>
+        )}
+
+        {/* PAGE 4: WEBSITE EDITOR (ALL WEBSITE UI & CONTENT EDITING OPTIONS) */}
         {adminPage === 'editor' && (
         <>
         {/* Part-by-Part Quick Jump Bar */}

@@ -160,6 +160,28 @@ export interface SocialPost {
   pastedAt?: string;
 }
 
+export interface AlumniProfile {
+  id: string;
+  name: string;
+  photo: string;
+  marks: string;
+  degreeAndCollege: string;
+  description: string;
+  passingYear: string;
+  topPriority: boolean;
+}
+
+export interface RecentYearTopper {
+  id: string;
+  academicYear: string;
+  grade: string;
+  name: string;
+  photo: string;
+  marks: string;
+  degreeAndCollege: string;
+  description: string;
+}
+
 export interface AdditionalDetailItem {
   id: string;
   label: string;
@@ -209,6 +231,7 @@ export interface SchoolPermissions {
   showSocialFeed: boolean;
   showFloatingWhatsApp: boolean;
   showAdPopup: boolean;
+  useDedicatedAlumniTables?: boolean;
 }
 
 // Public static default assets (bundled into dist/assets/images for production & local dev)
@@ -248,7 +271,8 @@ export const SCHOOL_CONFIG = {
     showNews: true,
     showSocialFeed: true,
     showFloatingWhatsApp: true,
-    showAdPopup: true
+    showAdPopup: true,
+    useDedicatedAlumniTables: false
   } as SchoolPermissions,
   buttonLabels: {
     navApply: 'Apply for Admission',
@@ -1072,5 +1096,112 @@ export const SCHOOL_CONFIG = {
       duration: '11:15',
       link: 'https://youtube.com/@srtuniversalschool'
     }
-  ] as SocialPost[]
+  ] as SocialPost[],
+  alumniDoctors: [
+    {
+      id: 'doc-1',
+      name: 'Dr. Kavin Rajasekaran',
+      photo: '',
+      marks: '596 / 600 · NEET 672',
+      degreeAndCollege: 'MBBS · Madras Medical College (MMC), Chennai',
+      description:
+        'Erode District Bio-Math merit scholar from SRT Gardens pursuing MBBS with clinical excellence and rural healthcare service.',
+      passingYear: '2022–2023',
+      topPriority: true
+    },
+    {
+      id: 'doc-2',
+      name: 'Dr. Dharshini Murugesan',
+      photo: '',
+      marks: '590 / 600 · NEET 658',
+      degreeAndCollege: 'MBBS · Coimbatore Medical College & Hospital',
+      description:
+        'Alumna of SRT Universal School mentored through foundational Biology & Chemistry practical labs.',
+      passingYear: '2021–2022',
+      topPriority: true
+    }
+  ] as AlumniProfile[],
+  alumniEngineers: [
+    {
+      id: 'eng-1',
+      name: 'Harini Sundaram',
+      photo: '',
+      marks: '594 / 600 · 99.0%',
+      degreeAndCollege: 'B.E. Computer Science · Anna University (CEG), Chennai',
+      description:
+        'Higher Secondary School 1st Rank holder with centums in Mathematics, Physics & Chemistry.',
+      passingYear: '2024–2025',
+      topPriority: true
+    },
+    {
+      id: 'eng-2',
+      name: 'Praveen Kumar S',
+      photo: '',
+      marks: '589 / 600 · JEE 98.4%ile',
+      degreeAndCollege: 'B.Tech Electronics & Robotics · NIT Tiruchirappalli',
+      description:
+        'Atal Tinkering Lab robotics innovator representing SRT Universal School in national STEM competitions.',
+      passingYear: '2023–2024',
+      topPriority: true
+    }
+  ] as AlumniProfile[],
+  recentTopperYears: [
+    '2025–2026',
+    '2024–2025',
+    '2023–2024',
+    '2022–2023',
+    '2021–2022'
+  ] as string[],
+  recentToppers: [
+    {
+      id: 'rtop-1',
+      academicYear: '2025–2026',
+      grade: 'Class XII (Bio-Math)',
+      name: 'Kavin Rajasekaran',
+      photo: '',
+      marks: '596 / 600 (99.3%)',
+      degreeAndCollege: 'MBBS · Madras Medical College, Chennai',
+      description: 'Erode District Topper with centum in Biology, Chemistry & Mathematics.'
+    },
+    {
+      id: 'rtop-2',
+      academicYear: '2024–2025',
+      grade: 'Class XII (CS-Math)',
+      name: 'Harini Sundaram',
+      photo: '',
+      marks: '594 / 600 (99.0%)',
+      degreeAndCollege: 'B.E. Computer Science · Anna University (CEG), Chennai',
+      description: 'School 1st Rank with centum in Mathematics, Physics & Chemistry.'
+    },
+    {
+      id: 'rtop-3',
+      academicYear: '2023–2024',
+      grade: 'Class XII (Science)',
+      name: 'Aadhya Narayanan',
+      photo: '',
+      marks: '591 / 600 (98.5%)',
+      degreeAndCollege: 'B.Tech Artificial Intelligence · PSG College of Technology, Coimbatore',
+      description: '100% distinction merit scholar in Science and Computer Science.'
+    },
+    {
+      id: 'rtop-4',
+      academicYear: '2022–2023',
+      grade: 'Class XII (Commerce)',
+      name: 'Mohammed Farhan',
+      photo: '',
+      marks: '591 / 600 (98.5%)',
+      degreeAndCollege: 'B.Com (Hons) · Loyola College, Chennai',
+      description: 'Commerce Stream Topper with centums in Accountancy & Commerce.'
+    },
+    {
+      id: 'rtop-5',
+      academicYear: '2021–2022',
+      grade: 'Class XII (Bio-Math)',
+      name: 'Dharshini Murugesan',
+      photo: '',
+      marks: '590 / 600 (98.3%)',
+      degreeAndCollege: 'MBBS · Coimbatore Medical College & Hospital',
+      description: 'Residential merit scholar securing government medical seat in first attempt.'
+    }
+  ] as RecentYearTopper[]
 };

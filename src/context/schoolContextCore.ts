@@ -18,6 +18,9 @@ export interface SchoolContextValue {
   config: SchoolConfigType;
   updateConfig: (updater: (prev: SchoolConfigType) => SchoolConfigType) => void;
   saveConfig: (nextConfig?: SchoolConfigType) => Promise<{ error: string | null }>;
+  syncAlumniToDedicatedTables: (
+    nextConfig?: SchoolConfigType
+  ) => Promise<{ error: string | null; tablesReady: boolean }>;
   seedDefaultsToSupabase: (preserveCurrent?: boolean) => Promise<{ error: string | null }>;
   resetConfigToDefaults: () => Promise<void>;
   adminPassword: string;

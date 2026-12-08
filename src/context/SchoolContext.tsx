@@ -152,7 +152,19 @@ function mergeSchoolConfig(parsed: Partial<SchoolConfigType> | null | undefined)
       : SCHOOL_CONFIG.advertisements,
     additionalDetails: Array.isArray(parsed.additionalDetails)
       ? parsed.additionalDetails
-      : SCHOOL_CONFIG.additionalDetails
+      : SCHOOL_CONFIG.additionalDetails,
+    alumniDoctors: Array.isArray(parsed.alumniDoctors)
+      ? parsed.alumniDoctors.map((d) => ({ ...d, photo: normalizeAssetPath(d.photo) }))
+      : SCHOOL_CONFIG.alumniDoctors,
+    alumniEngineers: Array.isArray(parsed.alumniEngineers)
+      ? parsed.alumniEngineers.map((e) => ({ ...e, photo: normalizeAssetPath(e.photo) }))
+      : SCHOOL_CONFIG.alumniEngineers,
+    recentTopperYears: Array.isArray(parsed.recentTopperYears) && parsed.recentTopperYears.length > 0
+      ? parsed.recentTopperYears
+      : SCHOOL_CONFIG.recentTopperYears,
+    recentToppers: Array.isArray(parsed.recentToppers)
+      ? parsed.recentToppers.map((t) => ({ ...t, photo: normalizeAssetPath(t.photo) }))
+      : SCHOOL_CONFIG.recentToppers
   };
 }
 
@@ -285,7 +297,55 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setSyncError(error.message);
       } else if (data?.data) {
         if (force || lastLocalMutationAtRef.current < requestStartedAt) {
-          const merged = mergeSchoolConfig(data.data as Partial<SchoolConfigType>);
+          let merged = mergeSchoolConfig(data.data as Partial<SchoolConfigType>);
+          if (merged.permissions?.useDedicatedAlumniTables) {
+            const [docRes, engRes, topRes] = await Promise.all([
+              supabase.from('alumni_doctors').select('*').order('display_order', { ascending: true }),
+              supabase.from('alumni_engineers').select('*').order('display_order', { ascending: true }),
+              supabase.from('recent_toppers').select('*').order('display_order', { ascending: true })
+            ]);
+            if (!docRes.error && !engRes.error && !topRes.error) {
+              merged = {
+                ...merged,
+                alumniDoctors: Array.isArray(docRes.data)
+                  ? docRes.data.map((r: Record<string, unknown>) => ({
+                      id: String(r.id),
+                      name: String(r.name || ''),
+                      photo: normalizeAssetPath(String(r.photo || '')),
+                      marks: String(r.marks || ''),
+                      degreeAndCollege: String(r.degree_and_college || ''),
+                      description: String(r.description || ''),
+                      passingYear: String(r.passing_year || ''),
+                      topPriority: Boolean(r.top_priority)
+                    }))
+                  : merged.alumniDoctors,
+                alumniEngineers: Array.isArray(engRes.data)
+                  ? engRes.data.map((r: Record<string, unknown>) => ({
+                      id: String(r.id),
+                      name: String(r.name || ''),
+                      photo: normalizeAssetPath(String(r.photo || '')),
+                      marks: String(r.marks || ''),
+                      degreeAndCollege: String(r.degree_and_college || ''),
+                      description: String(r.description || ''),
+                      passingYear: String(r.passing_year || ''),
+                      topPriority: Boolean(r.top_priority)
+                    }))
+                  : merged.alumniEngineers,
+                recentToppers: Array.isArray(topRes.data)
+                  ? topRes.data.map((r: Record<string, unknown>) => ({
+                      id: String(r.id),
+                      academicYear: String(r.academic_year || ''),
+                      grade: String(r.grade || 'Class XII'),
+                      name: String(r.name || ''),
+                      photo: normalizeAssetPath(String(r.photo || '')),
+                      marks: String(r.marks || ''),
+                      degreeAndCollege: String(r.degree_and_college || ''),
+                      description: String(r.description || '')
+                    }))
+                  : merged.recentToppers
+              };
+            }
+          }
           configRef.current = merged;
           setConfig(merged);
         }
@@ -458,6 +518,95 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, [fetchSchoolConfig, fetchAdmissions, fetchEnquiries]);
 
+  const syncRowsToSqlTables = useCallback(
+    async (
+      targetConfig: SchoolConfigType
+    ): Promise<{ error: string | null; tablesReady: boolean }> => {
+      if (!supabase) {
+        return { error: 'Supabase is not configured.', tablesReady: false };
+      }
+
+      const nowIso = new Date().toISOString();
+      const doctorsRows = (targetConfig.alumniDoctors || []).map((doc, idx) => ({
+        id: doc.id,
+        name: doc.name,
+        photo: doc.photo || '',
+        marks: doc.marks || '',
+        degree_and_college: doc.degreeAndCollege || '',
+        description: doc.description || '',
+        passing_year: doc.passingYear || '',
+        top_priority: Boolean(doc.topPriority),
+        display_order: idx,
+        updated_at: nowIso
+      }));
+
+      const engineersRows = (targetConfig.alumniEngineers || []).map((eng, idx) => ({
+        id: eng.id,
+        name: eng.name,
+        photo: eng.photo || '',
+        marks: eng.marks || '',
+        degree_and_college: eng.degreeAndCollege || '',
+        description: eng.description || '',
+        passing_year: eng.passingYear || '',
+        top_priority: Boolean(eng.topPriority),
+        display_order: idx,
+        updated_at: nowIso
+      }));
+
+      const topperRows = (targetConfig.recentToppers || []).map((top, idx) => ({
+        id: top.id,
+        academic_year: top.academicYear || '',
+        grade: top.grade || 'Class XII (Higher Secondary)',
+        name: top.name,
+        photo: top.photo || '',
+        marks: top.marks || '',
+        degree_and_college: top.degreeAndCollege || '',
+        description: top.description || '',
+        display_order: idx,
+        updated_at: nowIso
+      }));
+
+      const [docRes, engRes, topRes] = await Promise.all([
+        doctorsRows.length > 0
+          ? supabase.from('alumni_doctors').upsert(doctorsRows, { onConflict: 'id' })
+          : supabase.from('alumni_doctors').select('id').limit(1),
+        engineersRows.length > 0
+          ? supabase.from('alumni_engineers').upsert(engineersRows, { onConflict: 'id' })
+          : supabase.from('alumni_engineers').select('id').limit(1),
+        topperRows.length > 0
+          ? supabase.from('recent_toppers').upsert(topperRows, { onConflict: 'id' })
+          : supabase.from('recent_toppers').select('id').limit(1)
+      ]);
+
+      const firstErr = docRes.error || engRes.error || topRes.error;
+      if (firstErr) {
+        return { error: firstErr.message, tablesReady: false };
+      }
+
+      // Remove stale rows that were deleted in Admin so the SQL tables stay 1:1 with UI state
+      const cleanRemovedRows = async (tableName: string, keepIds: string[]) => {
+        const { data: existing } = await supabase!.from(tableName).select('id');
+        if (!Array.isArray(existing)) return;
+        const keepSet = new Set(keepIds);
+        const staleIds = existing
+          .map((r) => String((r as { id: string }).id))
+          .filter((id) => !keepSet.has(id));
+        if (staleIds.length > 0) {
+          await supabase!.from(tableName).delete().in('id', staleIds);
+        }
+      };
+
+      await Promise.all([
+        cleanRemovedRows('alumni_doctors', doctorsRows.map((d) => d.id)),
+        cleanRemovedRows('alumni_engineers', engineersRows.map((e) => e.id)),
+        cleanRemovedRows('recent_toppers', topperRows.map((t) => t.id))
+      ]);
+
+      return { error: null, tablesReady: true };
+    },
+    []
+  );
+
   const persistConfigToSupabase = useCallback(
     async (nextConfig: SchoolConfigType): Promise<{ error: string | null }> => {
       if (!supabase) {
@@ -472,12 +621,34 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         heroSlides: normalizedHeroSlides
       };
 
+      const nowIso = new Date().toISOString();
       const { error } = await supabase.from('school_config').upsert(
-        {
-          id: 'main',
-          data: payloadConfig,
-          updated_at: new Date().toISOString()
-        },
+        [
+          {
+            id: 'main',
+            data: payloadConfig,
+            updated_at: nowIso
+          },
+          {
+            id: 'alumni_doctors',
+            data: { items: payloadConfig.alumniDoctors || [], updatedAt: nowIso },
+            updated_at: nowIso
+          },
+          {
+            id: 'alumni_engineers',
+            data: { items: payloadConfig.alumniEngineers || [], updatedAt: nowIso },
+            updated_at: nowIso
+          },
+          {
+            id: 'recent_five_years_toppers',
+            data: {
+              years: payloadConfig.recentTopperYears || [],
+              items: payloadConfig.recentToppers || [],
+              updatedAt: nowIso
+            },
+            updated_at: nowIso
+          }
+        ],
         { onConflict: 'id' }
       );
       if (error) {
@@ -485,10 +656,38 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return { error: error.message };
       }
 
+      if (payloadConfig.permissions?.useDedicatedAlumniTables) {
+        const sqlSync = await syncRowsToSqlTables(payloadConfig);
+        if (!sqlSync.tablesReady && sqlSync.error) {
+          setSyncError(sqlSync.error);
+        }
+      }
+
       setSyncError(null);
       return { error: null };
     },
-    []
+    [syncRowsToSqlTables]
+  );
+
+  const syncAlumniToDedicatedTables = useCallback(
+    async (nextConfig?: SchoolConfigType): Promise<{ error: string | null; tablesReady: boolean }> => {
+      const target = nextConfig || configRef.current;
+      const result = await syncRowsToSqlTables(target);
+      if (result.tablesReady && !target.permissions?.useDedicatedAlumniTables) {
+        const enabledConfig: SchoolConfigType = {
+          ...target,
+          permissions: {
+            ...target.permissions,
+            useDedicatedAlumniTables: true
+          }
+        };
+        configRef.current = enabledConfig;
+        setConfig(enabledConfig);
+        await persistConfigToSupabase(enabledConfig);
+      }
+      return result;
+    },
+    [persistConfigToSupabase, syncRowsToSqlTables]
   );
 
   const saveConfig = async (nextConfig?: SchoolConfigType): Promise<{ error: string | null }> => {
@@ -952,6 +1151,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         config,
         updateConfig,
         saveConfig,
+        syncAlumniToDedicatedTables,
         seedDefaultsToSupabase,
         resetConfigToDefaults,
         adminPassword,

@@ -14,6 +14,7 @@ const NAV_LINKS = [
   { label: 'About', href: '#about' },
   { label: 'Admissions', href: '#admissions' },
   { label: 'Academics', href: '#academics' },
+  { label: 'Alumni', href: '#alumni-toppers' },
   { label: 'Gallery', href: '#gallery' },
   { label: 'Contact', href: '#contact' }
 ];
@@ -78,7 +79,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Zone 2: 5 concise single-line navigation links */}
         <nav
           aria-label="Primary Navigation"
-          className="hidden md:flex items-center gap-5 lg:gap-7 text-sm font-medium text-slate-700 dark:text-slate-300 shrink-0"
+          className="hidden md:flex items-center gap-4 lg:gap-6 text-sm font-medium text-slate-700 dark:text-slate-300 shrink-0"
         >
           {NAV_LINKS.map((link) => (
             <a

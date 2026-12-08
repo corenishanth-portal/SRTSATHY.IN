@@ -1102,10 +1102,10 @@ export const SCHOOL_CONFIG = {
       id: 'doc-1',
       name: 'Dr. Kavin Rajasekaran',
       photo: '',
-      marks: '596 / 600 · NEET 672',
+      marks: '596 / 600 (99.3%)',
       degreeAndCollege: 'MBBS · Madras Medical College (MMC), Chennai',
       description:
-        'Erode District Bio-Math merit scholar from SRT Gardens pursuing MBBS with clinical excellence and rural healthcare service.',
+        'Erode District Bio-Math merit scholar from SRT Gardens pursuing MBBS with clinical excellence.',
       passingYear: '2022–2023',
       topPriority: true
     },
@@ -1113,11 +1113,44 @@ export const SCHOOL_CONFIG = {
       id: 'doc-2',
       name: 'Dr. Dharshini Murugesan',
       photo: '',
-      marks: '590 / 600 · NEET 658',
+      marks: '590 / 600 (98.3%)',
       degreeAndCollege: 'MBBS · Coimbatore Medical College & Hospital',
       description:
         'Alumna of SRT Universal School mentored through foundational Biology & Chemistry practical labs.',
       passingYear: '2021–2022',
+      topPriority: true
+    },
+    {
+      id: 'doc-3',
+      name: 'Dr. Sanjay Krishnan V',
+      photo: '',
+      marks: '588 / 600 (98.0%)',
+      degreeAndCollege: 'MBBS · Stanley Medical College, Chennai',
+      description:
+        'Residential campus scholar achieving top medical entrance ranking in first attempt.',
+      passingYear: '2021–2022',
+      topPriority: true
+    },
+    {
+      id: 'doc-4',
+      name: 'Dr. Keerthana Selvam',
+      photo: '',
+      marks: '585 / 600 (97.5%)',
+      degreeAndCollege: 'MBBS · Government Erode Medical College, Perundurai',
+      description:
+        'Centum holder in Biology & Chemistry serving the Erode medical community.',
+      passingYear: '2020–2021',
+      topPriority: true
+    },
+    {
+      id: 'doc-5',
+      name: 'Dr. Vigneshwaran M',
+      photo: '',
+      marks: '582 / 600 (97.0%)',
+      degreeAndCollege: 'MBBS · Madurai Medical College',
+      description:
+        'Dedicated Bio-Math alumnus recognized for academic discipline and merit scholarship.',
+      passingYear: '2020–2021',
       topPriority: true
     }
   ] as AlumniProfile[],
@@ -1126,7 +1159,7 @@ export const SCHOOL_CONFIG = {
       id: 'eng-1',
       name: 'Harini Sundaram',
       photo: '',
-      marks: '594 / 600 · 99.0%',
+      marks: '594 / 600 (99.0%)',
       degreeAndCollege: 'B.E. Computer Science · Anna University (CEG), Chennai',
       description:
         'Higher Secondary School 1st Rank holder with centums in Mathematics, Physics & Chemistry.',
@@ -1137,11 +1170,44 @@ export const SCHOOL_CONFIG = {
       id: 'eng-2',
       name: 'Praveen Kumar S',
       photo: '',
-      marks: '589 / 600 · JEE 98.4%ile',
+      marks: '589 / 600 (98.2%)',
       degreeAndCollege: 'B.Tech Electronics & Robotics · NIT Tiruchirappalli',
       description:
         'Atal Tinkering Lab robotics innovator representing SRT Universal School in national STEM competitions.',
       passingYear: '2023–2024',
+      topPriority: true
+    },
+    {
+      id: 'eng-3',
+      name: 'Aadhya Narayanan',
+      photo: '',
+      marks: '591 / 600 (98.5%)',
+      degreeAndCollege: 'B.Tech Artificial Intelligence · PSG College of Technology, Coimbatore',
+      description:
+        '100% distinction merit scholar in Science, Mathematics & Computer Science.',
+      passingYear: '2023–2024',
+      topPriority: true
+    },
+    {
+      id: 'eng-4',
+      name: 'Aravindh Subramanian',
+      photo: '',
+      marks: '586 / 600 (97.7%)',
+      degreeAndCollege: 'B.E. Mechanical Engineering · CIT Coimbatore',
+      description:
+        'Smart Classroom & STEM design awardee specializing in industrial automation.',
+      passingYear: '2022–2023',
+      topPriority: true
+    },
+    {
+      id: 'eng-5',
+      name: 'Nivetha Balasubramaniam',
+      photo: '',
+      marks: '584 / 600 (97.3%)',
+      degreeAndCollege: 'B.Tech Information Technology · SSN College of Engineering, Chennai',
+      description:
+        'Higher Secondary Mathematics & Computer Science centum achiever.',
+      passingYear: '2022–2023',
       topPriority: true
     }
   ] as AlumniProfile[],
@@ -1156,7 +1222,7 @@ export const SCHOOL_CONFIG = {
     {
       id: 'rtop-1',
       academicYear: '2025–2026',
-      grade: 'Class XII (Bio-Math)',
+      grade: 'Class XII (12th)',
       name: 'Kavin Rajasekaran',
       photo: '',
       marks: '596 / 600 (99.3%)',
@@ -1166,7 +1232,7 @@ export const SCHOOL_CONFIG = {
     {
       id: 'rtop-2',
       academicYear: '2024–2025',
-      grade: 'Class XII (CS-Math)',
+      grade: 'Class XII (12th)',
       name: 'Harini Sundaram',
       photo: '',
       marks: '594 / 600 (99.0%)',
@@ -1176,7 +1242,7 @@ export const SCHOOL_CONFIG = {
     {
       id: 'rtop-3',
       academicYear: '2023–2024',
-      grade: 'Class XII (Science)',
+      grade: 'Class XII (12th)',
       name: 'Aadhya Narayanan',
       photo: '',
       marks: '591 / 600 (98.5%)',
@@ -1185,23 +1251,33 @@ export const SCHOOL_CONFIG = {
     },
     {
       id: 'rtop-4',
-      academicYear: '2022–2023',
-      grade: 'Class XII (Commerce)',
-      name: 'Mohammed Farhan',
+      academicYear: '2025–2026',
+      grade: 'Class X (10th)',
+      name: 'Rakshana Devi P',
       photo: '',
-      marks: '591 / 600 (98.5%)',
-      degreeAndCollege: 'B.Com (Hons) · Loyola College, Chennai',
-      description: 'Commerce Stream Topper with centums in Accountancy & Commerce.'
+      marks: '496 / 500 (99.2%)',
+      degreeAndCollege: 'Higher Secondary Bio-Math · SRT Universal School',
+      description: 'Class 10th State Board School First with centums in Maths & Science.'
     },
     {
       id: 'rtop-5',
-      academicYear: '2021–2022',
-      grade: 'Class XII (Bio-Math)',
-      name: 'Dharshini Murugesan',
+      academicYear: '2024–2025',
+      grade: 'Class X (10th)',
+      name: 'Siddharth Karthik R',
       photo: '',
-      marks: '590 / 600 (98.3%)',
-      degreeAndCollege: 'MBBS · Coimbatore Medical College & Hospital',
-      description: 'Residential merit scholar securing government medical seat in first attempt.'
+      marks: '493 / 500 (98.6%)',
+      degreeAndCollege: 'Higher Secondary CS-Math · SRT Universal School',
+      description: 'Class 10th Distinction achiever with centum in Mathematics & Social Science.'
+    },
+    {
+      id: 'rtop-6',
+      academicYear: '2023–2024',
+      grade: 'Class X (10th)',
+      name: 'Varshini M',
+      photo: '',
+      marks: '491 / 500 (98.2%)',
+      degreeAndCollege: 'Higher Secondary Science · SRT Universal School',
+      description: 'Class 10th State Board distinction topper in Science & English.'
     }
   ] as RecentYearTopper[]
 };

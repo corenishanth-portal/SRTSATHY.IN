@@ -727,13 +727,17 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
                 onChange={(e) => setTopperMarks(e.target.value)}
                 className="w-full min-w-0 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
               />
-              <input
-                type="text"
-                placeholder="Grade (e.g. Class XII Bio-Math)"
+              <select
                 value={topperGrade}
                 onChange={(e) => setTopperGrade(e.target.value)}
-                className="w-full min-w-0 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
-              />
+                className="w-full min-w-0 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
+              >
+                <option value="Class XII (12th)">Class XII (12th)</option>
+                <option value="Class X (10th)">Class X (10th)</option>
+                <option value="Class XII (Bio-Math)">Class XII (Bio-Math)</option>
+                <option value="Class XII (CS-Math)">Class XII (CS-Math)</option>
+                <option value="Class XII (Commerce)">Class XII (Commerce)</option>
+              </select>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

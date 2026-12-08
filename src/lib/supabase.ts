@@ -162,11 +162,19 @@ export async function deleteImageFromSupabase(publicUrl: string | undefined | nu
   if (!supabase || !publicUrl) return;
   try {
     if (publicUrl.startsWith('data:')) {
-      await supabase
+      // Never put a multi-KB data URL in the REST query string (prevents 414 URI Too Long / CORS block)
+      const { data: assetRows } = await supabase
         .from('school_config')
-        .delete()
-        .like('id', 'asset:%')
-        .eq('data->>dataUrl', publicUrl);
+        .select('id, data')
+        .like('id', 'asset:%');
+      if (Array.isArray(assetRows)) {
+        const matchingIds = assetRows
+          .filter((row) => (row as { data?: { dataUrl?: string } }).data?.dataUrl === publicUrl)
+          .map((row) => String((row as { id: string }).id));
+        if (matchingIds.length > 0) {
+          await supabase.from('school_config').delete().in('id', matchingIds);
+        }
+      }
       return;
     }
 

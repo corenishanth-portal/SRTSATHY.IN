@@ -100,6 +100,7 @@ function applyRouteHead(templateHtml, { route, title, description, noindex = fal
       /<meta\s+name="googlebot"\s+content="[^"]*"\s*\/>/i,
       `<meta name="googlebot" content="noindex, nofollow" />`
     );
+    html = html.replace(/<link\s+rel="preload"[^>]*as="image"[^>]*>\s*/gi, '');
   }
 
   return html;

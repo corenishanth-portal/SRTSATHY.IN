@@ -38,7 +38,12 @@ export const AboutAndStats: React.FC = () => {
   const [campusVideoIndex, setCampusVideoIndex] = useState(0);
   const [likedVideos, setLikedVideos] = useState<Record<string, boolean>>({});
   const [eventVideoIndex, setEventVideoIndex] = useState(0);
+  const [isMounted, setIsMounted] = useState(false);
   const campusIframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const safeCampusIdx = campusVideos.length > 0 ? campusVideoIndex % campusVideos.length : 0;
   const activeCampusVideo = campusVideos[safeCampusIdx];
@@ -287,7 +292,9 @@ export const AboutAndStats: React.FC = () => {
                   key={activeCampusVideo.id}
                   className="w-full h-full animate-fadeIn pointer-events-none select-none"
                 >
-                  {campusYouTubeId ? (
+                  {!isMounted ? (
+                    <div className="w-full h-full bg-slate-950" aria-hidden="true" />
+                  ) : campusYouTubeId ? (
                     <iframe
                       ref={campusIframeRef}
                       src={`https://www.youtube.com/embed/${campusYouTubeId}?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1${
@@ -416,7 +423,9 @@ export const AboutAndStats: React.FC = () => {
               </div>
 
               <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800 shadow-lg aspect-video w-full">
-                {eventYouTubeId ? (
+                {!isMounted ? (
+                  <div className="w-full h-full bg-slate-950" aria-hidden="true" />
+                ) : eventYouTubeId ? (
                   <iframe
                     key={activeEventVideo.id}
                     src={`https://www.youtube.com/embed/${eventYouTubeId}?rel=0&modestbranding=1`}

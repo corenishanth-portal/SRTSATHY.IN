@@ -140,7 +140,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   idx === safeSlideIndex ? 'opacity-100' : 'opacity-0'
                 }`}
               >
-                <HeroSlideBackground slide={slide} priority={idx === safeSlideIndex} />
+                <HeroSlideBackground slide={slide} />
               </div>
             ))}
           </div>

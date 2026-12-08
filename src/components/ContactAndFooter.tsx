@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   MapPin,
   Phone,
@@ -52,6 +52,11 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
   const [copiedMapLink, setCopiedMapLink] = useState(false);
   const [likedPosts, setLikedPosts] = useState<Record<string, boolean>>({});
   const [activeVideoPost, setActiveVideoPost] = useState<SocialPost | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const handleContactChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -263,14 +268,16 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
                   </div>
                 </div>
                 <div className="h-64 sm:h-72 relative bg-slate-200 dark:bg-slate-950">
-                  <iframe
-                    key={contact.googleMapsEmbedUrl}
-                    title="SRT School Campus Location Map"
-                    src={contact.googleMapsEmbedUrl}
-                    className="w-full h-full border-0"
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                  />
+                  {isMounted && (
+                    <iframe
+                      key={contact.googleMapsEmbedUrl}
+                      title="SRT School Campus Location Map"
+                      src={contact.googleMapsEmbedUrl}
+                      className="w-full h-full border-0"
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                    />
+                  )}
                 </div>
               </div>
             </div>

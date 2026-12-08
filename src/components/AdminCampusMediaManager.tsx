@@ -1,13 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Check,
+  CheckCircle2,
   Copy,
   Database,
   Film,
   Heart,
   Images,
+  Loader2,
   Play,
   Plus,
+  RefreshCw,
+  Save,
   Trash2,
   Upload,
   Video
@@ -20,10 +24,14 @@ import type {
   GalleryCategory,
   LatestEventVideo
 } from '../data/schoolData';
-import { deleteImageFromSupabase, uploadMediaFileToSupabase } from '../lib/supabase';
+import {
+  deleteImageFromSupabase,
+  isSupabaseConfigured,
+  supabase,
+  uploadMediaFileToSupabase
+} from '../lib/supabase';
 import { processAndUploadImageToSupabase } from '../utils/imagePipeline';
 import { extractYouTubeVideoId } from '../utils/socialHighlights';
-import { EditableSectionCard } from './EditableSectionCard';
 import { SafeImage } from './SafeImage';
 
 interface AdminCampusMediaManagerProps {
@@ -31,6 +39,14 @@ interface AdminCampusMediaManagerProps {
 }
 
 type MediaTab = 'campus-videos' | 'event-videos' | 'event-galleries';
+
+interface MediaTableStatus {
+  campus_videos: number | null;
+  latest_event_videos: number | null;
+  event_galleries: number | null;
+  error: string | null;
+  checking: boolean;
+}
 
 const CATEGORIES_LIST: Exclude<GalleryCategory, 'All'>[] = [
   'Annual Day',
@@ -90,8 +106,16 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
   const [activeTab, setActiveTab] = useState<MediaTab>('campus-videos');
   const [copiedSql, setCopiedSql] = useState(false);
   const [syncingTables, setSyncingTables] = useState(false);
+  const [savingEdits, setSavingEdits] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [uploadingPhotosForAlbum, setUploadingPhotosForAlbum] = useState<string | null>(null);
+  const [tableStatus, setTableStatus] = useState<MediaTableStatus>({
+    campus_videos: null,
+    latest_event_videos: null,
+    event_galleries: null,
+    error: null,
+    checking: isSupabaseConfigured
+  });
 
   // Add Campus Video state
   const [newCampusVidTitle, setNewCampusVidTitle] = useState('');
@@ -99,7 +123,7 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
   const [newCampusVidUrl, setNewCampusVidUrl] = useState('');
   const [newCampusVidLikes, setNewCampusVidLikes] = useState('0');
 
-  // Add Latest Event Video state
+  // Add Latest Celebration / Event Video state
   const [newEventVidBadge, setNewEventVidBadge] = useState('LATEST CELEBRATION');
   const [newEventVidTitle, setNewEventVidTitle] = useState('');
   const [newEventVidUrl, setNewEventVidUrl] = useState('');
@@ -112,7 +136,65 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
   const [newAlbumDate, setNewAlbumDate] = useState('March 2026');
   const [newAlbumDesc, setNewAlbumDesc] = useState('');
 
-  const notify = (msg: string) => onToast?.(msg);
+  const notify = useCallback((msg: string) => onToast?.(msg), [onToast]);
+
+  const checkLiveMediaTables = useCallback(async () => {
+    if (!supabase) {
+      setTableStatus({
+        campus_videos: null,
+        latest_event_videos: null,
+        event_galleries: null,
+        error: 'Supabase is not configured.',
+        checking: false
+      });
+      return null;
+    }
+
+    setTableStatus((prev) => ({ ...prev, checking: true, error: null }));
+    const [cvRes, evRes, galRes] = await Promise.all([
+      supabase.from('campus_videos').select('id', { count: 'exact', head: true }),
+      supabase.from('latest_event_videos').select('id', { count: 'exact', head: true }),
+      supabase.from('event_galleries').select('id', { count: 'exact', head: true })
+    ]);
+
+    const firstErr = cvRes.error || evRes.error || galRes.error;
+    const status: MediaTableStatus = {
+      campus_videos: cvRes.error ? null : (cvRes.count ?? 0),
+      latest_event_videos: evRes.error ? null : (evRes.count ?? 0),
+      event_galleries: galRes.error ? null : (galRes.count ?? 0),
+      error: firstErr ? firstErr.message : null,
+      checking: false
+    };
+    setTableStatus(status);
+    return status;
+  }, []);
+
+  // Verify DB table connectivity on mount & auto-sync once if any table exists with 0 rows while config has items
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const counts = await checkLiveMediaTables();
+      if (!active || !counts || counts.error) return;
+
+      const hasUnpopulatedTable =
+        (counts.campus_videos === 0 && (config.campusOverviewVideos?.length || 0) > 0) ||
+        (counts.latest_event_videos === 0 && (config.latestEventVideos?.length || 0) > 0) ||
+        (counts.event_galleries === 0 && (config.eventGalleries?.length || 0) > 0) ||
+        !config.permissions?.useDedicatedMediaTables;
+
+      if (hasUnpopulatedTable) {
+        await syncMediaToDedicatedTables();
+        if (active) {
+          await checkLiveMediaTables();
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+    // Run once on mount; config counts are saved automatically on mutations
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleCopySql = async () => {
     try {
@@ -128,12 +210,26 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
   const handleSyncTables = async () => {
     setSyncingTables(true);
     const { error, tablesReady } = await syncMediaToDedicatedTables();
+    await checkLiveMediaTables();
     setSyncingTables(false);
     if (tablesReady) {
-      notify('All 3 tables (campus_videos, latest_event_videos, event_galleries) synced!');
+      notify('All 3 tables (campus_videos, latest_event_videos, event_galleries) verified & synced!');
     } else {
       notify(`Run "Copy 3-Media SQL" once in Supabase SQL Editor first (${error || 'missing table'}).`);
     }
+  };
+
+  const persistAndRefresh = async (nextConfig: typeof config, successMsg: string) => {
+    setSavingEdits(true);
+    const { error } = await saveConfig(nextConfig);
+    await checkLiveMediaTables();
+    setSavingEdits(false);
+    if (error) {
+      notify(`Save failed: ${error}`);
+      return false;
+    }
+    notify(successMsg);
+    return true;
   };
 
   // --- Campus Video Actions ---
@@ -172,12 +268,16 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
       campusOverviewVideos: [...(config.campusOverviewVideos || []), item]
     };
     updateConfig(() => nextConfig);
-    await saveConfig(nextConfig);
-    setNewCampusVidTitle('');
-    setNewCampusVidSub('');
-    setNewCampusVidUrl('');
-    setNewCampusVidLikes('0');
-    notify('Campus video added and saved.');
+    const ok = await persistAndRefresh(
+      nextConfig,
+      'Overall Campus Showcase Tour video added & stored in Supabase.'
+    );
+    if (ok) {
+      setNewCampusVidTitle('');
+      setNewCampusVidSub('');
+      setNewCampusVidUrl('');
+      setNewCampusVidLikes('0');
+    }
   };
 
   const handleDeleteCampusVideo = async (vid: CampusOverviewVideo) => {
@@ -187,15 +287,14 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
       campusOverviewVideos: (config.campusOverviewVideos || []).filter((v) => v.id !== vid.id)
     };
     updateConfig(() => nextConfig);
-    await saveConfig(nextConfig);
-    notify(`Deleted campus video "${vid.title}" from website & database.`);
+    await persistAndRefresh(nextConfig, `Deleted campus video "${vid.title}" from website & database.`);
   };
 
-  // --- Latest Event Video Actions ---
+  // --- Latest Celebration / Event Video Actions ---
   const handleAddEventVideo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEventVidTitle.trim() || !newEventVidUrl.trim()) {
-      notify('Enter an event title and paste a YouTube video link.');
+      notify('Enter a title and paste a YouTube video link.');
       return;
     }
     const item: LatestEventVideo = {
@@ -211,11 +310,15 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
       latestEventVideos: [item, ...(config.latestEventVideos || [])]
     };
     updateConfig(() => nextConfig);
-    await saveConfig(nextConfig);
-    setNewEventVidTitle('');
-    setNewEventVidUrl('');
-    setNewEventVidDesc('');
-    notify('Latest event YouTube video added & saved.');
+    const ok = await persistAndRefresh(
+      nextConfig,
+      'LATEST CELEBRATION video added & stored in Supabase.'
+    );
+    if (ok) {
+      setNewEventVidTitle('');
+      setNewEventVidUrl('');
+      setNewEventVidDesc('');
+    }
   };
 
   const handleDeleteEventVideo = async (evId: string) => {
@@ -224,8 +327,7 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
       latestEventVideos: (config.latestEventVideos || []).filter((v) => v.id !== evId)
     };
     updateConfig(() => nextConfig);
-    await saveConfig(nextConfig);
-    notify('Deleted event video from website & database.');
+    await persistAndRefresh(nextConfig, 'Deleted celebration video from website & database.');
   };
 
   // --- Event Photo Gallery Actions ---
@@ -248,10 +350,14 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
       eventGalleries: [album, ...(config.eventGalleries || [])]
     };
     updateConfig(() => nextConfig);
-    await saveConfig(nextConfig);
-    setNewAlbumTitle('');
-    setNewAlbumDesc('');
-    notify(`Created event gallery "${album.title}". Now upload photos into it.`);
+    const ok = await persistAndRefresh(
+      nextConfig,
+      `Created event gallery "${album.title}" in Supabase. Upload photos below.`
+    );
+    if (ok) {
+      setNewAlbumTitle('');
+      setNewAlbumDesc('');
+    }
   };
 
   const handleUploadPhotosToAlbum = async (
@@ -283,8 +389,10 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
         )
       };
       updateConfig(() => nextConfig);
-      await saveConfig(nextConfig);
-      notify(`Uploaded ${uploadedPhotos.length} photo(s) and updated Event Gallery & database!`);
+      await persistAndRefresh(
+        nextConfig,
+        `Uploaded ${uploadedPhotos.length} photo(s) and updated Event Gallery & database!`
+      );
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Photo upload failed.');
     } finally {
@@ -304,8 +412,7 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
       )
     };
     updateConfig(() => nextConfig);
-    await saveConfig(nextConfig);
-    notify('Photo deleted from Event Gallery & Supabase database.');
+    await persistAndRefresh(nextConfig, 'Photo deleted from Event Gallery & Supabase database.');
   };
 
   const handleDeleteEntireAlbum = async (album: EventGalleryAlbum) => {
@@ -315,13 +422,32 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
       eventGalleries: (config.eventGalleries || []).filter((a) => a.id !== album.id)
     };
     updateConfig(() => nextConfig);
-    await saveConfig(nextConfig);
-    notify(`Deleted event "${album.title}" and all its photos from Supabase.`);
+    await persistAndRefresh(
+      nextConfig,
+      `Deleted event "${album.title}" and all its photos from Supabase.`
+    );
   };
+
+  const renderSaveEditsBar = (sectionLabel: string) => (
+    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+      <span className="text-xs text-slate-500 dark:text-slate-400">
+        All fields above can be edited right away. Click Save after modifying existing titles, links, or descriptions.
+      </span>
+      <button
+        type="button"
+        disabled={savingEdits}
+        onClick={() => persistAndRefresh(config, `${sectionLabel} edits saved to Supabase tables.`)}
+        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+      >
+        {savingEdits ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+        <span>{savingEdits ? 'Saving...' : `Save ${sectionLabel} Changes`}</span>
+      </button>
+    </div>
+  );
 
   return (
     <div id="admin-campus-media" className="scroll-mt-20 space-y-5 min-w-0 w-full max-w-full">
-      {/* Header + 3-Table Database Sync Bar */}
+      {/* Header + 3-Table Live Database Status & Tabs */}
       <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border-2 border-blue-900/20 dark:border-amber-500/35 shadow-xs space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div className="flex items-start gap-3 min-w-0">
@@ -330,10 +456,10 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
             </div>
             <div className="min-w-0">
               <h2 className="font-display text-base sm:text-xl font-bold text-slate-900 dark:text-white break-words">
-                Overall Campus Videos, Latest Event Videos &amp; Event Photo Galleries
+                Overall Campus Showcase Tour · LATEST CELEBRATION · Event Photo Galleries
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 break-words">
-                Replaces Correspondent section with Autoplay Campus Videos, Inline YouTube Event Player, and Event-based Photo Albums. Deleting any photo removes it from database too.
+                Add or edit immediately right here at the top of Settings. Changes save directly to Supabase tables and delete photos from database cleanly.
               </p>
             </div>
           </div>
@@ -353,22 +479,59 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
               disabled={syncingTables}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-950 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-60"
             >
-              <Database className="w-3.5 h-3.5" />
-              <span>{syncingTables ? 'Syncing...' : 'Sync 3 Media Tables'}</span>
+              {syncingTables ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Database className="w-3.5 h-3.5" />
+              )}
+              <span>{syncingTables ? 'Syncing...' : 'Verify & Sync 3 Tables'}</span>
             </button>
           </div>
+        </div>
+
+        {/* Live 3-Table Connectivity & Stored Row Counts */}
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <span className="font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">
+            Live DB Tables:
+          </span>
+          {(
+            [
+              { name: 'campus_videos', count: tableStatus.campus_videos },
+              { name: 'latest_event_videos', count: tableStatus.latest_event_videos },
+              { name: 'event_galleries', count: tableStatus.event_galleries }
+            ] as const
+          ).map((tbl) => (
+            <span
+              key={tbl.name}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold border ${
+                tbl.count !== null
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
+              }`}
+            >
+              <CheckCircle2 className="w-3 h-3" />
+              <span>
+                {tbl.name}: {tbl.count !== null ? `${tbl.count} stored` : tableStatus.checking ? 'Checking...' : 'Not Connected'}
+              </span>
+            </span>
+          ))}
+          {tableStatus.error && (
+            <span className="text-red-600 dark:text-red-400 font-medium">
+              ({tableStatus.error})
+            </span>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2">
           {[
             {
               id: 'campus-videos',
-              label: `1. Overall Campus Videos (${(config.campusOverviewVideos || []).length})`,
+              label: `1. Overall Campus Showcase Tour (${(config.campusOverviewVideos || []).length})`,
               icon: Film
             },
             {
               id: 'event-videos',
-              label: `2. Latest Event Videos (${(config.latestEventVideos || []).length})`,
+              label: `2. LATEST CELEBRATION · Event Videos (${(config.latestEventVideos || []).length})`,
               icon: Video
             },
             {
@@ -398,18 +561,27 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
         </div>
       </div>
 
-      {/* TAB 1: OVERALL CAMPUS VIDEOS */}
+      {/* TAB 1: OVERALL CAMPUS SHOWCASE TOUR */}
       {activeTab === 'campus-videos' && (
-        <EditableSectionCard
-          title="Overall Campus Showcase Videos (Autoplay · No Pause · Likes)"
-          subtitle="Upload an MP4/WebM campus tour video or paste a YouTube video link. Videos auto-advance cleanly when finished."
-          onSaved={onToast}
-        >
+        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <h3 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                Overall Campus Showcase Tour (Autoplay · No Pause · Likes)
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Upload an MP4/WebM campus tour video or paste a YouTube video link. Saved in `campus_videos`.
+              </p>
+            </div>
+          </div>
+
           <form
             onSubmit={handleAddCampusVideo}
             className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3"
           >
-            <div className="text-xs font-bold">+ Add Campus Showcase Video</div>
+            <div className="text-xs font-bold text-blue-950 dark:text-amber-400">
+              + Add Overall Campus Showcase Tour Video
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 type="text"
@@ -454,7 +626,8 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
               </label>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer"
+                disabled={savingEdits}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-60"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add Campus Video</span>
@@ -470,7 +643,7 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-blue-900 dark:text-amber-400">
-                    Campus Video #{idx + 1}
+                    Campus Tour Video #{idx + 1} · ID: {vid.id}
                   </span>
                   <button
                     type="button"
@@ -544,21 +717,32 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
               </div>
             ))}
           </div>
-        </EditableSectionCard>
+
+          {renderSaveEditsBar('Campus Tour Videos')}
+        </section>
       )}
 
-      {/* TAB 2: LATEST EVENT VIDEOS (INLINE YOUTUBE PLAYER CAROUSEL) */}
+      {/* TAB 2: LATEST CELEBRATION (INLINE YOUTUBE PLAYER CAROUSEL) */}
       {activeTab === 'event-videos' && (
-        <EditableSectionCard
-          title="Latest Events Video Slider (YouTube Embed Player)"
-          subtitle="Paste any YouTube event video link to embed & slide directly on the website without leaving the site."
-          onSaved={onToast}
-        >
+        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <h3 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                LATEST CELEBRATION · Event Videos Slider (YouTube Embed Player)
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Paste any YouTube event video link to embed &amp; slide directly on the website. Stored in `latest_event_videos`.
+              </p>
+            </div>
+          </div>
+
           <form
             onSubmit={handleAddEventVideo}
             className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3"
           >
-            <div className="text-xs font-bold">+ Add Latest Event YouTube Video</div>
+            <div className="text-xs font-bold text-blue-950 dark:text-amber-400">
+              + Add LATEST CELEBRATION YouTube Video
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input
                 type="text"
@@ -569,7 +753,7 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
               />
               <input
                 type="text"
-                placeholder="Event Video Title *"
+                placeholder="Celebration / Event Video Title *"
                 value={newEventVidTitle}
                 onChange={(e) => setNewEventVidTitle(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
@@ -600,10 +784,11 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
             </div>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer"
+              disabled={savingEdits}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-60"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>Add Event Video</span>
+              <span>Add Celebration Video</span>
             </button>
           </form>
 
@@ -677,21 +862,32 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
               );
             })}
           </div>
-        </EditableSectionCard>
+
+          {renderSaveEditsBar('Latest Celebration Videos')}
+        </section>
       )}
 
-      {/* TAB 3: EVENT PHOTO GALLERIES (ONE DESCRIPTION + MULTI-PHOTO PER EVENT) */}
+      {/* TAB 3: EVENT PHOTO GALLERIES */}
       {activeTab === 'event-galleries' && (
-        <EditableSectionCard
-          title="Event Photo Galleries (Recent Cover + All Event Photos)"
-          subtitle="Create an event with one description and upload multiple photos into it. Deleting any photo removes it from Supabase too."
-          onSaved={onToast}
-        >
+        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <h3 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                Event Photo Galleries (Recent Cover + Full Event Page)
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Create an event with one description and upload multiple photos. Clicking View Photos on the website opens all photos on a dedicated Event Gallery page. Stored in `event_galleries`.
+              </p>
+            </div>
+          </div>
+
           <form
             onSubmit={handleAddEventAlbum}
             className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3"
           >
-            <div className="text-xs font-bold">+ Create New Event Gallery Album</div>
+            <div className="text-xs font-bold text-blue-950 dark:text-amber-400">
+              + Create New Event Gallery Album
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input
                 type="text"
@@ -731,7 +927,8 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
               />
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer shrink-0"
+                disabled={savingEdits}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer shrink-0 disabled:opacity-60"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create Event Album</span>
@@ -864,7 +1061,9 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
               </div>
             ))}
           </div>
-        </EditableSectionCard>
+
+          {renderSaveEditsBar('Event Galleries')}
+        </section>
       )}
     </div>
   );

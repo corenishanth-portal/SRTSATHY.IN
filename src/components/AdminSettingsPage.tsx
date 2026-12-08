@@ -30,7 +30,8 @@ import {
   ClipboardList,
   MessageSquare,
   LayoutTemplate,
-  Award
+  Award,
+  Film
 } from 'lucide-react';
 import {
   parseSocialLink,
@@ -73,7 +74,7 @@ interface AdminSettingsPageProps {
   onBackToSite: () => void;
 }
 
-type AdminPage = 'applications' | 'messages' | 'alumni' | 'editor';
+type AdminPage = 'applications' | 'messages' | 'alumni' | 'media' | 'editor';
 
 type AdminTab =
   | 'general'
@@ -979,15 +980,43 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
 
             <button
               type="button"
+              onClick={() => setAdminPage('media')}
+              className={`inline-flex items-center justify-between sm:justify-start gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                adminPage === 'media'
+                  ? 'bg-amber-500 text-slate-950 shadow-xs'
+                  : 'bg-slate-800/80 text-slate-200 hover:bg-slate-800'
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <Film className="w-4 h-4 shrink-0" />
+                <span>Campus Tour &amp; Celebration</span>
+              </span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold ${
+                  adminPage === 'media'
+                    ? 'bg-slate-950 text-amber-400'
+                    : 'bg-slate-700 text-slate-200'
+                }`}
+              >
+                {(config.campusOverviewVideos?.length || 0) +
+                  (config.latestEventVideos?.length || 0) +
+                  (config.eventGalleries?.length || 0)}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setAdminPage('editor')}
-              className={`inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center justify-between sm:justify-start gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                 adminPage === 'editor'
                   ? 'bg-amber-500 text-slate-950 shadow-xs'
                   : 'bg-slate-800/80 text-slate-200 hover:bg-slate-800'
               }`}
             >
-              <LayoutTemplate className="w-4 h-4 shrink-0" />
-              <span>Website Editor</span>
+              <span className="inline-flex items-center gap-2">
+                <LayoutTemplate className="w-4 h-4 shrink-0" />
+                <span>Website Editor</span>
+              </span>
             </button>
           </div>
         </nav>
@@ -1027,7 +1056,14 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
           </div>
         )}
 
-        {/* PAGE 4: WEBSITE EDITOR (ALL WEBSITE UI & CONTENT EDITING OPTIONS) */}
+        {/* PAGE 4: OVERALL CAMPUS SHOWCASE TOUR, LATEST CELEBRATION & EVENT GALLERY (TOP SETTINGS TAB) */}
+        {adminPage === 'media' && (
+          <div id="admin-page-media">
+            <AdminCampusMediaManager onToast={triggerToast} />
+          </div>
+        )}
+
+        {/* PAGE 5: WEBSITE EDITOR (ALL WEBSITE UI & CONTENT EDITING OPTIONS) */}
         {adminPage === 'editor' && (
         <>
         {/* Part-by-Part Quick Jump Bar */}
@@ -1039,8 +1075,8 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
             Editor Sections:
           </span>
           {[
+            { id: 'admin-campus-media', label: 'Campus Showcase Tour & Latest Celebration' },
             { id: 'admin-part-1', label: 'Quick Controls' },
-            { id: 'admin-campus-media', label: 'Campus Videos & Event Gallery' },
             { id: 'admin-part-2', label: 'Image Pipeline (WebP)' },
             { id: 'admin-part-4', label: 'Ads, PDF & Profile' },
             { id: 'admin-part-5', label: 'Content Sections (5A–5F)' }
@@ -1057,6 +1093,9 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
             </button>
           ))}
         </nav>
+
+        {/* TOP OF EDITOR: OVERALL CAMPUS SHOWCASE TOUR, LATEST CELEBRATION & EVENT PHOTO GALLERIES */}
+        <AdminCampusMediaManager onToast={triggerToast} />
 
         {/* ====================================================================
             PART 1: MASTER QUICK SETTINGS BAR (ADMISSIONS OPEN/CLOSE, THEME,
@@ -1372,9 +1411,6 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
           </div>
           </EditableSectionCard>
         </section>
-
-        {/* PART 2: CAMPUS VIDEOS, LATEST EVENT VIDEOS & EVENT PHOTO GALLERIES */}
-        <AdminCampusMediaManager onToast={triggerToast} />
 
         {/* PART 2: SMART IMAGE UPLOAD, WEBP OPTIMIZATION & DISPLAY STUDIO */}
         <div id="admin-part-2" className="scroll-mt-20">

@@ -306,7 +306,7 @@ export const SCHOOL_CONFIG = {
     showFloatingWhatsApp: true,
     showAdPopup: true,
     useDedicatedAlumniTables: false,
-    useDedicatedMediaTables: false
+    useDedicatedMediaTables: true
   } as SchoolPermissions,
   buttonLabels: {
     navApply: 'Apply for Admission',

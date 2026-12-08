@@ -360,13 +360,19 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               };
             }
           }
-          if (merged.permissions?.useDedicatedMediaTables) {
-            const [cVidRes, eVidRes, galRes] = await Promise.all([
-              supabase.from('campus_videos').select('*').order('display_order', { ascending: true }),
-              supabase.from('latest_event_videos').select('*').order('display_order', { ascending: true }),
-              supabase.from('event_galleries').select('*').order('display_order', { ascending: true })
-            ]);
-            if (!cVidRes.error && !eVidRes.error && !galRes.error) {
+          const [cVidRes, eVidRes, galRes] = await Promise.all([
+            supabase.from('campus_videos').select('*').order('display_order', { ascending: true }),
+            supabase.from('latest_event_videos').select('*').order('display_order', { ascending: true }),
+            supabase.from('event_galleries').select('*').order('display_order', { ascending: true })
+          ]);
+          if (!cVidRes.error && !eVidRes.error && !galRes.error) {
+            const mediaSyncEnabled = Boolean(merged.permissions?.useDedicatedMediaTables);
+            const hasDedicatedMediaRows =
+              (cVidRes.data?.length || 0) > 0 ||
+              (eVidRes.data?.length || 0) > 0 ||
+              (galRes.data?.length || 0) > 0;
+
+            if (mediaSyncEnabled || hasDedicatedMediaRows) {
               merged = {
                 ...merged,
                 campusOverviewVideos: Array.isArray(cVidRes.data)
@@ -552,6 +558,27 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         { event: '*', schema: 'public', table: 'enquiries' },
         () => {
           fetchEnquiries();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'campus_videos' },
+        () => {
+          void fetchSchoolConfig();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'latest_event_videos' },
+        () => {
+          void fetchSchoolConfig();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'event_galleries' },
+        () => {
+          void fetchSchoolConfig();
         }
       )
       .subscribe();
@@ -820,11 +847,28 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       }
 
-      if (payloadConfig.permissions?.useDedicatedMediaTables) {
-        const mediaSync = await syncMediaRowsToSqlTables(payloadConfig);
-        if (!mediaSync.tablesReady && mediaSync.error) {
-          setSyncError(mediaSync.error);
-        }
+      // Always keep the 3 dedicated media tables (campus_videos, latest_event_videos, event_galleries) synced
+      const mediaSync = await syncMediaRowsToSqlTables(payloadConfig);
+      if (mediaSync.tablesReady && !payloadConfig.permissions?.useDedicatedMediaTables) {
+        const enabledConfig: SchoolConfigType = {
+          ...payloadConfig,
+          permissions: {
+            ...payloadConfig.permissions,
+            useDedicatedMediaTables: true
+          }
+        };
+        configRef.current = enabledConfig;
+        setConfig(enabledConfig);
+        await supabase.from('school_config').upsert(
+          {
+            id: 'main',
+            data: enabledConfig,
+            updated_at: new Date().toISOString()
+          },
+          { onConflict: 'id' }
+        );
+      } else if (!mediaSync.tablesReady && mediaSync.error && payloadConfig.permissions?.useDedicatedMediaTables) {
+        setSyncError(mediaSync.error);
       }
 
       setSyncError(null);

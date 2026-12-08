@@ -16,6 +16,7 @@ import { ContactAndFooter } from './components/ContactAndFooter';
 import { AdminSettingsPage } from './components/AdminSettingsPage';
 import { AdmissionQuestionForm } from './components/AdmissionQuestionForm';
 import { AlumniAndToppersPage } from './components/AlumniAndToppersPage';
+import { EventGalleryPage } from './components/EventGalleryPage';
 import { AdvertisementPopupModal } from './components/AdvertisementPopupModal';
 import {
   getActiveAdvertisements,
@@ -24,15 +25,34 @@ import {
 
 const STORAGE_KEY_LAST_AD_INDEX = 'srt_school_last_ad_index_v1';
 
+function parseEventGalleryHash(hash: string): string | null {
+  if (!hash.startsWith('#event-gallery')) return null;
+  const parts = hash.split('/');
+  if (parts.length < 2 || !parts[1]) return null;
+  try {
+    return decodeURIComponent(parts.slice(1).join('/'));
+  } catch {
+    return parts[1];
+  }
+}
+
 const MainAppContent: React.FC = () => {
   const { config, isAdminUnlocked } = useSchoolConfig();
 
-  const [viewMode, setViewMode] = useState<'public' | 'apply-admission' | 'alumni' | 'admin'>(() => {
+  const [selectedEventAlbumId, setSelectedEventAlbumId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return parseEventGalleryHash(window.location.hash);
+  });
+
+  const [viewMode, setViewMode] = useState<
+    'public' | 'apply-admission' | 'alumni' | 'event-gallery' | 'admin'
+  >(() => {
     if (typeof window === 'undefined') return 'public';
     const path = window.location.pathname.replace(/\/+$/, '') || '/';
     if (path === '/admin' || window.location.hash === '#admin') return 'admin';
     if (window.location.hash === '#apply-admission') return 'apply-admission';
     if (window.location.hash === '#alumni-toppers') return 'alumni';
+    if (window.location.hash.startsWith('#event-gallery')) return 'event-gallery';
     try {
       if (
         window.sessionStorage.getItem('srt_admin_oauth_pending') === '1' ||
@@ -146,6 +166,11 @@ const MainAppContent: React.FC = () => {
       if (robotsMeta) {
         robotsMeta.setAttribute('content', 'index, follow');
       }
+    } else if (viewMode === 'event-gallery') {
+      document.title = 'Event Photo Gallery | SRT Universal School, Sathyamangalam';
+      if (robotsMeta) {
+        robotsMeta.setAttribute('content', 'index, follow');
+      }
     } else {
       document.title =
         'SRT Universal School, Sathyamangalam | Best School in Sathyamangalam · Admissions Open';
@@ -174,6 +199,9 @@ const MainAppContent: React.FC = () => {
         }
       } else if (window.location.hash === '#alumni-toppers') {
         setViewMode('alumni');
+      } else if (window.location.hash.startsWith('#event-gallery')) {
+        setSelectedEventAlbumId(parseEventGalleryHash(window.location.hash));
+        setViewMode('event-gallery');
       } else {
         setViewMode('public');
       }
@@ -213,6 +241,25 @@ const MainAppContent: React.FC = () => {
     window.scrollTo(0, 0);
   };
 
+  const handleOpenEventGalleryPage = (albumId: string) => {
+    setSelectedEventAlbumId(albumId);
+    setViewMode('event-gallery');
+    window.history.pushState(
+      null,
+      document.title,
+      `${window.location.pathname}#event-gallery/${encodeURIComponent(albumId)}`
+    );
+    window.scrollTo(0, 0);
+  };
+
+  const handleBackToGallerySection = () => {
+    setViewMode('public');
+    window.history.pushState(null, document.title, `${window.location.pathname}#gallery`);
+    setTimeout(() => {
+      document.getElementById('gallery')?.scrollIntoView({ behavior: 'smooth' });
+    }, 60);
+  };
+
   const handleOpenAdminPage = () => {
     setViewMode('admin');
     window.scrollTo(0, 0);
@@ -222,7 +269,8 @@ const MainAppContent: React.FC = () => {
     if (
       window.location.hash === '#admin' ||
       window.location.hash === '#apply-admission' ||
-      window.location.hash === '#alumni-toppers'
+      window.location.hash === '#alumni-toppers' ||
+      window.location.hash.startsWith('#event-gallery')
     ) {
       window.history.pushState('', document.title, window.location.pathname);
     }
@@ -280,6 +328,12 @@ const MainAppContent: React.FC = () => {
               onBackToHome={handleBackToPublicSite}
               onApplyForAdmission={handleOpenAdmissionQuestionPage}
             />
+          ) : viewMode === 'event-gallery' ? (
+            <EventGalleryPage
+              albumId={selectedEventAlbumId}
+              onSelectAlbum={handleOpenEventGalleryPage}
+              onBackToGallery={handleBackToGallerySection}
+            />
           ) : (
             <main className="flex-1 w-full max-w-[100vw] overflow-x-clip">
               {/* 1. Hero Section + Announcement Ticker + Doctors & Engineers Showcase */}
@@ -297,8 +351,8 @@ const MainAppContent: React.FC = () => {
                 onOpenAdmin={handleOpenAdminPage}
               />
 
-              {/* 6. Academics & Facilities Tabs, 7. Events & Gallery + Lightbox + Calendar */}
-              <AcademicsAndGallery />
+              {/* 6. Academics & Facilities Tabs, 7. Events & Gallery + Dedicated Event Gallery Page + Calendar */}
+              <AcademicsAndGallery onOpenEventGallery={handleOpenEventGalleryPage} />
 
               {/* 8. Achievements & Testimonials Carousel, 9. News & Announcements */}
               <AchievementsAndNews />

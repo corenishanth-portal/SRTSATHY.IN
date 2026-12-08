@@ -11,6 +11,7 @@ const isClientOnlyRoute =
   hash === '#admin' ||
   hash === '#apply-admission' ||
   hash === '#alumni-toppers' ||
+  hash.startsWith('#event-gallery') ||
   new URLSearchParams(window.location.search).has('code') ||
   (() => {
     try {

@@ -338,7 +338,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                         return (
                           <div
                             key={slideGroup.key}
-                            className="w-full shrink-0 p-4 sm:p-5 space-y-3"
+                            className="w-full min-w-full shrink-0 overflow-hidden p-4 sm:p-5 space-y-3"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2.5 min-w-0">
@@ -412,7 +412,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       })}
 
                       {/* SLIDE 3: RECENT 5 YEARS TOPPERS (CLASS 12th & CLASS 10th · Min 3 Each · Photo + Name + Marks%) */}
-                      <div className="w-full shrink-0 p-4 sm:p-5 space-y-3">
+                      <div className="w-full min-w-full shrink-0 overflow-hidden p-4 sm:p-5 space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">

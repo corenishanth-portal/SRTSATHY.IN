@@ -44,7 +44,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   const logoSrc = config.logo || DEFAULT_SCHOOL_LOGO;
 
   return (
-    <header className="sticky top-0 z-40 w-full max-w-[100vw] bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
+    <>
+    <header className="fixed top-0 left-0 right-0 z-50 w-full bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
       <div className="w-full flex items-center justify-between gap-2 sm:gap-4 px-4 sm:px-6 lg:px-10 h-16">
         {/* Zone 1: Animated School Logo Emblem + Brand Name (auto-shrinking on narrow phones) */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 md:flex-initial">
@@ -212,5 +213,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
       )}
     </header>
+    <div className="h-16 shrink-0" aria-hidden="true" />
+    </>
   );
 };

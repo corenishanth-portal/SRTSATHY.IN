@@ -260,7 +260,7 @@ const MainAppContent: React.FC = () => {
               onApplyForAdmission={handleOpenAdmissionQuestionPage}
             />
           ) : (
-            <main className="flex-1 w-full max-w-[100vw] overflow-x-hidden">
+            <main className="flex-1 w-full max-w-[100vw] overflow-x-clip">
               {/* 1. Hero Section + Announcement Ticker + Doctors & Engineers Showcase */}
               <HeroSection
                 onApplyForAdmission={handleOpenAdmissionQuestionPage}

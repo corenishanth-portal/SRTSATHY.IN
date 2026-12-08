@@ -340,23 +340,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                             key={slideGroup.key}
                             className="w-full min-w-full shrink-0 overflow-hidden p-4 sm:p-5 space-y-3"
                           >
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
-                                  <GroupIcon className="w-4 h-4" />
-                                </div>
-                                <div className="min-w-0">
-                                  <div className="text-sm sm:text-base font-bold text-white leading-tight truncate">
-                                    {slideGroup.heading}
-                                  </div>
-                                  <div className="text-[11px] text-slate-400 truncate">
-                                    {slideGroup.badgeText}
-                                  </div>
-                                </div>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
+                                <GroupIcon className="w-4 h-4" />
                               </div>
-                              <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-[10px] font-bold text-amber-300 shrink-0">
-                                Top {slideGroup.items.length}
-                              </span>
+                              <div className="text-sm sm:text-base font-bold text-white leading-tight truncate">
+                                {slideGroup.heading}
+                              </div>
                             </div>
 
                             {slideGroup.items.length === 0 ? (
@@ -413,23 +403,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
                       {/* SLIDE 3: RECENT 5 YEARS TOPPERS (CLASS 12th & CLASS 10th · Min 3 Each · Photo + Name + Marks%) */}
                       <div className="w-full min-w-full shrink-0 overflow-hidden p-4 sm:p-5 space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
-                              <Trophy className="w-4 h-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-sm sm:text-base font-bold text-white leading-tight truncate">
-                                Recent Toppers (Last 5 Years)
-                              </div>
-                              <div className="text-[11px] text-slate-400 truncate">
-                                Class 12th &amp; Class 10th Board Merit Holders
-                              </div>
-                            </div>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
+                            <Trophy className="w-4 h-4" />
                           </div>
-                          <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-[10px] font-bold text-amber-300 shrink-0">
-                            10th &amp; 12th
-                          </span>
+                          <div className="text-sm sm:text-base font-bold text-white leading-tight truncate">
+                            Recent Toppers
+                          </div>
                         </div>
 
                         <div className="space-y-3">
@@ -532,7 +512,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       onClick={onOpenAlumniPage}
                       className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-400 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(245,158,11,0.4)] transition-all cursor-pointer"
                     >
-                      <span>View More · Alumni of SRTians &amp; Toppers</span>
+                      <span>View More</span>
                       <ArrowRight className="w-4 h-4 shrink-0" />
                     </button>
                   </div>

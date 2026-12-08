@@ -183,18 +183,18 @@ const MainAppContent: React.FC = () => {
     }
     setViewMode('apply-admission');
     window.history.replaceState(null, document.title, `${window.location.pathname}#apply-admission`);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   const handleOpenAlumniPage = () => {
     setViewMode('alumni');
     window.history.replaceState(null, document.title, `${window.location.pathname}#alumni-toppers`);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   const handleOpenAdminPage = () => {
     setViewMode('admin');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   const handleBackToPublicSite = () => {

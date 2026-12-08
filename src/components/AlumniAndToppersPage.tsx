@@ -114,9 +114,9 @@ export const AlumniAndToppersPage: React.FC<AlumniAndToppersPageProps> = ({
 
   return (
     <div className="min-h-[calc(100vh-4rem)] w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      {/* Top Hero Banner Strip */}
+      {/* Top Banner Strip */}
       <section className="bg-slate-950 text-white border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-9 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
@@ -124,34 +124,13 @@ export const AlumniAndToppersPage: React.FC<AlumniAndToppersPageProps> = ({
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4 text-amber-400" />
-              <span>Back to School Website</span>
+              <span>Back to Home</span>
             </button>
-
-            {onApplyForAdmission && config.permissions.admissionsOpen && (
-              <button
-                type="button"
-                onClick={onApplyForAdmission}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold shadow-sm transition-colors cursor-pointer"
-              >
-                <span>{config.buttonLabels?.heroApply || 'Apply for Admission'}</span>
-              </button>
-            )}
           </div>
 
-          <div className="max-w-3xl space-y-2.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold uppercase tracking-wider">
-              <Trophy className="w-3.5 h-3.5" />
-              <span>Alumni of SRTians &amp; Academic Toppers Showcase</span>
-            </div>
-            <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight">
-              Doctors, Engineers &amp; Recent 5 Years Board Toppers of SRT
-            </h1>
-            <p className="text-xs sm:text-base text-slate-300 leading-relaxed">
-              Celebrating the accomplished alumni of {config.officialRegisteredName || config.name}{' '}
-              in Medicine &amp; Engineering alongside our Top Academic Achievers from recent board
-              examinations.
-            </p>
-          </div>
+          <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight">
+            Alumni of SRTians &amp; Recent 5 Years Toppers
+          </h1>
 
           {/* Interactive Filter Tabs */}
           <div className="flex flex-wrap items-center gap-2 pt-2">

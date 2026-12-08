@@ -28,7 +28,9 @@ const MainAppContent: React.FC = () => {
   const { config, isAdminUnlocked } = useSchoolConfig();
 
   const [viewMode, setViewMode] = useState<'public' | 'apply-admission' | 'alumni' | 'admin'>(() => {
-    if (window.location.hash === '#admin') return 'admin';
+    if (typeof window === 'undefined') return 'public';
+    const path = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (path === '/admin' || window.location.hash === '#admin') return 'admin';
     if (window.location.hash === '#apply-admission') return 'apply-admission';
     if (window.location.hash === '#alumni-toppers') return 'alumni';
     try {
@@ -43,6 +45,25 @@ const MainAppContent: React.FC = () => {
     }
     return 'public';
   });
+
+  // Scroll to matching section when landing directly on /about, /admissions, /facilities, /gallery, /contact
+  useEffect(() => {
+    if (viewMode !== 'public') return;
+    const path = window.location.pathname.replace(/\/+$/, '') || '/';
+    const pathSectionMap: Record<string, string> = {
+      '/about': 'about',
+      '/admissions': 'admissions',
+      '/facilities': 'academics',
+      '/gallery': 'gallery',
+      '/contact': 'contact'
+    };
+    const targetId = pathSectionMap[path];
+    if (targetId) {
+      setTimeout(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
+      }, 80);
+    }
+  }, [viewMode]);
 
   // Restore #admin hash cleanly after Google OAuth PKCE callback finishes
   useEffect(() => {

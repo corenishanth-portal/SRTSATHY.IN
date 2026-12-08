@@ -2,6 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "cleanUrls": true,
+  "trailingSlash": false,
   "headers": [
     {
       "source": "/sitemap.xml",
@@ -28,7 +30,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|sitemap\\.xml$|robots\\.txt$|favicon).*)",
+      "source": "/((?!api/|assets/|sitemap\\.xml$|robots\\.txt$|favicon|about/?$|admissions/?$|facilities/?$|gallery/?$|contact/?$|admin/?$).*)",
       "destination": "/index.html"
     }
   ]

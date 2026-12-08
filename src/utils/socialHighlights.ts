@@ -5,6 +5,13 @@ export interface ParsedSocialLink {
   thumbnailUrl: string | null;
 }
 
+export function extractYouTubeVideoId(rawUrl: string): string {
+  const url = (rawUrl || '').trim();
+  const watchMatch = url.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
+  const shortMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:shorts|embed)\/)([a-zA-Z0-9_-]{11})/);
+  return watchMatch?.[1] || shortMatch?.[1] || '';
+}
+
 /**
  * Extracts platform, media type, and thumbnail from any pasted YouTube or Instagram link.
  */
@@ -22,16 +29,7 @@ export function parseSocialLink(rawUrl: string): ParsedSocialLink {
     };
   }
 
-  // Match youtube.com/watch?v=ID, youtu.be/ID, youtube.com/shorts/ID, youtube.com/embed/ID
-  let videoId = '';
-  const watchMatch = url.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
-  const shortMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:shorts|embed)\/)([a-zA-Z0-9_-]{11})/);
-  if (watchMatch?.[1]) {
-    videoId = watchMatch[1];
-  } else if (shortMatch?.[1]) {
-    videoId = shortMatch[1];
-  }
-
+  const videoId = extractYouTubeVideoId(url);
   const isShort = /youtube\.com\/shorts\//i.test(url);
   return {
     platform: 'YouTube',

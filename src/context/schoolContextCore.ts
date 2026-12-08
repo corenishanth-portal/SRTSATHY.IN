@@ -21,6 +21,9 @@ export interface SchoolContextValue {
   syncAlumniToDedicatedTables: (
     nextConfig?: SchoolConfigType
   ) => Promise<{ error: string | null; tablesReady: boolean }>;
+  syncMediaToDedicatedTables: (
+    nextConfig?: SchoolConfigType
+  ) => Promise<{ error: string | null; tablesReady: boolean }>;
   seedDefaultsToSupabase: (preserveCurrent?: boolean) => Promise<{ error: string | null }>;
   resetConfigToDefaults: () => Promise<void>;
   adminPassword: string;

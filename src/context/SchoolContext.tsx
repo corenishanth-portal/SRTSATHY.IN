@@ -164,7 +164,21 @@ function mergeSchoolConfig(parsed: Partial<SchoolConfigType> | null | undefined)
       : SCHOOL_CONFIG.recentTopperYears,
     recentToppers: Array.isArray(parsed.recentToppers)
       ? parsed.recentToppers.map((t) => ({ ...t, photo: normalizeAssetPath(t.photo) }))
-      : SCHOOL_CONFIG.recentToppers
+      : SCHOOL_CONFIG.recentToppers,
+    campusOverviewVideos: Array.isArray(parsed.campusOverviewVideos)
+      ? parsed.campusOverviewVideos.map((v) => ({ ...v, videoUrl: normalizeAssetPath(v.videoUrl) }))
+      : SCHOOL_CONFIG.campusOverviewVideos,
+    latestEventVideos: Array.isArray(parsed.latestEventVideos)
+      ? parsed.latestEventVideos
+      : SCHOOL_CONFIG.latestEventVideos,
+    eventGalleries: Array.isArray(parsed.eventGalleries)
+      ? parsed.eventGalleries.map((album) => ({
+          ...album,
+          photos: Array.isArray(album.photos)
+            ? album.photos.map((p) => ({ ...p, url: normalizeAssetPath(p.url) }))
+            : []
+        }))
+      : SCHOOL_CONFIG.eventGalleries
   };
 }
 
@@ -343,6 +357,53 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                       description: String(r.description || '')
                     }))
                   : merged.recentToppers
+              };
+            }
+          }
+          if (merged.permissions?.useDedicatedMediaTables) {
+            const [cVidRes, eVidRes, galRes] = await Promise.all([
+              supabase.from('campus_videos').select('*').order('display_order', { ascending: true }),
+              supabase.from('latest_event_videos').select('*').order('display_order', { ascending: true }),
+              supabase.from('event_galleries').select('*').order('display_order', { ascending: true })
+            ]);
+            if (!cVidRes.error && !eVidRes.error && !galRes.error) {
+              merged = {
+                ...merged,
+                campusOverviewVideos: Array.isArray(cVidRes.data)
+                  ? cVidRes.data.map((r: Record<string, unknown>) => ({
+                      id: String(r.id),
+                      title: String(r.title || ''),
+                      subtitle: String(r.subtitle || ''),
+                      videoUrl: normalizeAssetPath(String(r.video_url || '')),
+                      likesCount: Number(r.likes_count || 0)
+                    }))
+                  : merged.campusOverviewVideos,
+                latestEventVideos: Array.isArray(eVidRes.data)
+                  ? eVidRes.data.map((r: Record<string, unknown>) => ({
+                      id: String(r.id),
+                      badgeLabel: String(r.badge_label || 'LATEST CELEBRATION'),
+                      title: String(r.title || ''),
+                      youtubeUrl: String(r.youtube_url || ''),
+                      description: String(r.description || ''),
+                      eventDate: String(r.event_date || '')
+                    }))
+                  : merged.latestEventVideos,
+                eventGalleries: Array.isArray(galRes.data)
+                  ? galRes.data.map((r: Record<string, unknown>) => ({
+                      id: String(r.id),
+                      title: String(r.title || ''),
+                      category: (String(r.category || 'Annual Day') as SchoolConfigType['eventGalleries'][number]['category']),
+                      eventDate: String(r.event_date || ''),
+                      description: String(r.description || ''),
+                      photos: Array.isArray(r.photos)
+                        ? (r.photos as { id: string; url: string; caption?: string }[]).map((p) => ({
+                            id: String(p.id || `egp-${Date.now()}`),
+                            url: normalizeAssetPath(p.url),
+                            caption: p.caption || ''
+                          }))
+                        : []
+                    }))
+                  : merged.eventGalleries
               };
             }
           }
@@ -607,6 +668,87 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     []
   );
 
+  const syncMediaRowsToSqlTables = useCallback(
+    async (
+      targetConfig: SchoolConfigType
+    ): Promise<{ error: string | null; tablesReady: boolean }> => {
+      if (!supabase) {
+        return { error: 'Supabase is not configured.', tablesReady: false };
+      }
+
+      const nowIso = new Date().toISOString();
+      const campusVideoRows = (targetConfig.campusOverviewVideos || []).map((vid, idx) => ({
+        id: vid.id,
+        title: vid.title || '',
+        subtitle: vid.subtitle || '',
+        video_url: vid.videoUrl || '',
+        likes_count: Number(vid.likesCount || 0),
+        display_order: idx,
+        updated_at: nowIso
+      }));
+
+      const eventVideoRows = (targetConfig.latestEventVideos || []).map((ev, idx) => ({
+        id: ev.id,
+        badge_label: ev.badgeLabel || 'LATEST CELEBRATION',
+        title: ev.title || '',
+        youtube_url: ev.youtubeUrl || '',
+        description: ev.description || '',
+        event_date: ev.eventDate || '',
+        display_order: idx,
+        updated_at: nowIso
+      }));
+
+      const galleryRows = (targetConfig.eventGalleries || []).map((album, idx) => ({
+        id: album.id,
+        title: album.title || '',
+        category: album.category || 'Annual Day',
+        event_date: album.eventDate || '',
+        description: album.description || '',
+        photos: album.photos || [],
+        display_order: idx,
+        updated_at: nowIso
+      }));
+
+      const [cvRes, evRes, galRes] = await Promise.all([
+        campusVideoRows.length > 0
+          ? supabase.from('campus_videos').upsert(campusVideoRows, { onConflict: 'id' })
+          : supabase.from('campus_videos').select('id').limit(1),
+        eventVideoRows.length > 0
+          ? supabase.from('latest_event_videos').upsert(eventVideoRows, { onConflict: 'id' })
+          : supabase.from('latest_event_videos').select('id').limit(1),
+        galleryRows.length > 0
+          ? supabase.from('event_galleries').upsert(galleryRows, { onConflict: 'id' })
+          : supabase.from('event_galleries').select('id').limit(1)
+      ]);
+
+      const firstErr = cvRes.error || evRes.error || galRes.error;
+      if (firstErr) {
+        return { error: firstErr.message, tablesReady: false };
+      }
+
+      const cleanRemoved = async (tableName: string, keepIds: string[]) => {
+        const { data: existing } = await supabase!.from(tableName).select('id');
+        if (!Array.isArray(existing)) return;
+        const keepSet = new Set(keepIds);
+        const staleIds = existing
+          .map((r) => String((r as { id: string }).id))
+          .filter((id) => !keepSet.has(id));
+        if (staleIds.length > 0) {
+          await supabase!.from(tableName).delete().in('id', staleIds);
+        }
+      };
+
+      await Promise.all([
+        cleanRemoved('campus_videos', campusVideoRows.map((x) => x.id)),
+        cleanRemoved('latest_event_videos', eventVideoRows.map((x) => x.id)),
+        cleanRemoved('event_galleries', galleryRows.map((x) => x.id))
+      ]);
+
+      return { error: null, tablesReady: true };
+    },
+    []
+  );
+
   const persistConfigToSupabase = useCallback(
     async (nextConfig: SchoolConfigType): Promise<{ error: string | null }> => {
       if (!supabase) {
@@ -647,6 +789,21 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               updatedAt: nowIso
             },
             updated_at: nowIso
+          },
+          {
+            id: 'campus_videos',
+            data: { items: payloadConfig.campusOverviewVideos || [], updatedAt: nowIso },
+            updated_at: nowIso
+          },
+          {
+            id: 'latest_event_videos',
+            data: { items: payloadConfig.latestEventVideos || [], updatedAt: nowIso },
+            updated_at: nowIso
+          },
+          {
+            id: 'event_galleries',
+            data: { items: payloadConfig.eventGalleries || [], updatedAt: nowIso },
+            updated_at: nowIso
           }
         ],
         { onConflict: 'id' }
@@ -663,10 +820,38 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       }
 
+      if (payloadConfig.permissions?.useDedicatedMediaTables) {
+        const mediaSync = await syncMediaRowsToSqlTables(payloadConfig);
+        if (!mediaSync.tablesReady && mediaSync.error) {
+          setSyncError(mediaSync.error);
+        }
+      }
+
       setSyncError(null);
       return { error: null };
     },
-    [syncRowsToSqlTables]
+    [syncMediaRowsToSqlTables, syncRowsToSqlTables]
+  );
+
+  const syncMediaToDedicatedTables = useCallback(
+    async (nextConfig?: SchoolConfigType): Promise<{ error: string | null; tablesReady: boolean }> => {
+      const target = nextConfig || configRef.current;
+      const result = await syncMediaRowsToSqlTables(target);
+      if (result.tablesReady && !target.permissions?.useDedicatedMediaTables) {
+        const enabledConfig: SchoolConfigType = {
+          ...target,
+          permissions: {
+            ...target.permissions,
+            useDedicatedMediaTables: true
+          }
+        };
+        configRef.current = enabledConfig;
+        setConfig(enabledConfig);
+        await persistConfigToSupabase(enabledConfig);
+      }
+      return result;
+    },
+    [persistConfigToSupabase, syncMediaRowsToSqlTables]
   );
 
   const syncAlumniToDedicatedTables = useCallback(
@@ -843,10 +1028,16 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     } catch {
       // ignore
     }
+    const isLocalDev =
+      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const oauthRedirectUrl = isLocalDev
+      ? `${window.location.origin}/#admin`
+      : 'https://www.srtsathy.in/#admin';
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/`
+        redirectTo: oauthRedirectUrl
       }
     });
     if (error) {
@@ -1152,6 +1343,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         updateConfig,
         saveConfig,
         syncAlumniToDedicatedTables,
+        syncMediaToDedicatedTables,
         seedDefaultsToSupabase,
         resetConfigToDefaults,
         adminPassword,

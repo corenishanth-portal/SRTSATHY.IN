@@ -71,7 +71,7 @@ const MainAppContent: React.FC = () => {
       const pending = window.sessionStorage.getItem('srt_admin_oauth_pending') === '1';
       if ((pending && isAdminUnlocked) || (isAdminUnlocked && new URLSearchParams(window.location.search).has('code'))) {
         window.sessionStorage.removeItem('srt_admin_oauth_pending');
-        window.history.replaceState(null, document.title, `${window.location.pathname}#admin`);
+        window.history.replaceState(null, document.title, '/#admin');
         setViewMode('admin');
       }
     } catch {

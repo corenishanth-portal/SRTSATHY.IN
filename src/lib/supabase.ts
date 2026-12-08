@@ -110,12 +110,66 @@ export async function uploadImageToSupabase(
 }
 
 /**
- * Deletes an uploaded image from the `school-assets` Supabase Storage bucket
- * when its item/photo is deleted in Admin. Preserves shared `defaults/` assets.
+ * Uploads an image or video File to Supabase Storage (`school-assets`) or `school_config`
+ * so large campus videos (.mp4/.webm) get a streamable public CDN URL.
+ */
+export async function uploadMediaFileToSupabase(
+  file: File,
+  folder: 'campus-videos' | 'gallery' | 'general' = 'campus-videos'
+): Promise<string> {
+  if (!supabase) {
+    throw new Error(
+      'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your environment variables.'
+    );
+  }
+
+  const ext = (file.name.split('.').pop() || 'mp4').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+  const safeBase = file.name
+    .replace(/\.[^/.]+$/, '')
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 40);
+  const storagePath = `${folder}/${Date.now()}-${safeBase || 'media'}.${ext || 'mp4'}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from(SCHOOL_ASSETS_BUCKET)
+    .upload(storagePath, file, {
+      cacheControl: '3600',
+      upsert: true,
+      contentType: file.type || undefined
+    });
+
+  if (!uploadError) {
+    const { data: urlData } = supabase.storage.from(SCHOOL_ASSETS_BUCKET).getPublicUrl(storagePath);
+    if (urlData?.publicUrl) {
+      return urlData.publicUrl;
+    }
+  }
+
+  if (file.size <= 3.5 * 1024 * 1024) {
+    return uploadImageToSupabase(file, 'general');
+  }
+
+  throw new Error(
+    `Video upload failed (${uploadError?.message || 'Storage policy required'}). Paste a YouTube link or upload via Storage bucket.`
+  );
+}
+
+/**
+ * Deletes an uploaded image/video from the `school-assets` Supabase Storage bucket
+ * AND clears any matching `asset:...` record in `public.school_config`.
  */
 export async function deleteImageFromSupabase(publicUrl: string | undefined | null): Promise<void> {
   if (!supabase || !publicUrl) return;
   try {
+    if (publicUrl.startsWith('data:')) {
+      await supabase
+        .from('school_config')
+        .delete()
+        .like('id', 'asset:%')
+        .eq('data->>dataUrl', publicUrl);
+      return;
+    }
+
     const cleanUrl = publicUrl.split('?')[0];
     const marker = `/storage/v1/object/public/${SCHOOL_ASSETS_BUCKET}/`;
     const idx = cleanUrl.indexOf(marker);
@@ -124,7 +178,10 @@ export async function deleteImageFromSupabase(publicUrl: string | undefined | nu
     const storagePath = decodeURIComponent(cleanUrl.slice(idx + marker.length));
     if (!storagePath || storagePath.startsWith('defaults/')) return;
 
-    await supabase.storage.from(SCHOOL_ASSETS_BUCKET).remove([storagePath]);
+    await Promise.all([
+      supabase.storage.from(SCHOOL_ASSETS_BUCKET).remove([storagePath]),
+      supabase.from('school_config').delete().eq('id', `asset:${storagePath}`)
+    ]);
   } catch {
     // Ignore storage cleanup errors so database deletion still succeeds
   }

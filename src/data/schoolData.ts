@@ -182,6 +182,38 @@ export interface RecentYearTopper {
   description: string;
 }
 
+export interface CampusOverviewVideo {
+  id: string;
+  title: string;
+  subtitle: string;
+  videoUrl: string;
+  likesCount: number;
+}
+
+export interface LatestEventVideo {
+  id: string;
+  badgeLabel: string;
+  title: string;
+  youtubeUrl: string;
+  description: string;
+  eventDate: string;
+}
+
+export interface EventGalleryPhoto {
+  id: string;
+  url: string;
+  caption?: string;
+}
+
+export interface EventGalleryAlbum {
+  id: string;
+  title: string;
+  category: Exclude<GalleryCategory, 'All'>;
+  eventDate: string;
+  description: string;
+  photos: EventGalleryPhoto[];
+}
+
 export interface AdditionalDetailItem {
   id: string;
   label: string;
@@ -232,6 +264,7 @@ export interface SchoolPermissions {
   showFloatingWhatsApp: boolean;
   showAdPopup: boolean;
   useDedicatedAlumniTables?: boolean;
+  useDedicatedMediaTables?: boolean;
 }
 
 // Public static default assets (bundled into dist/assets/images for production & local dev)
@@ -272,7 +305,8 @@ export const SCHOOL_CONFIG = {
     showSocialFeed: true,
     showFloatingWhatsApp: true,
     showAdPopup: true,
-    useDedicatedAlumniTables: false
+    useDedicatedAlumniTables: false,
+    useDedicatedMediaTables: false
   } as SchoolPermissions,
   buttonLabels: {
     navApply: 'Apply for Admission',
@@ -1279,5 +1313,62 @@ export const SCHOOL_CONFIG = {
       degreeAndCollege: 'Higher Secondary Science · SRT Universal School',
       description: 'Class 10th State Board distinction topper in Science & English.'
     }
-  ] as RecentYearTopper[]
+  ] as RecentYearTopper[],
+  campusOverviewVideos: [
+    {
+      id: 'cvid-1',
+      title: 'SRT Universal School – Life Inside SRT Gardens Campus',
+      subtitle: 'Smart Classrooms, Atal Tinkering Lab, Reading Library & 27+ Years of Excellence',
+      videoUrl: 'https://www.youtube.com/watch?v=M7lc1UVf-VE',
+      likesCount: 142
+    }
+  ] as CampusOverviewVideo[],
+  latestEventVideos: [
+    {
+      id: 'evid-1',
+      badgeLabel: 'LATEST CELEBRATION',
+      title: 'Annual Day & Cultural Grand Showcase · SRT Gardens',
+      youtubeUrl: 'https://www.youtube.com/watch?v=M7lc1UVf-VE',
+      description:
+        'Highlights from our Annual Day stage performances, Academic Merit Honours, and student showcase.',
+      eventDate: '2026'
+    }
+  ] as LatestEventVideo[],
+  eventGalleries: [
+    {
+      id: 'egal-annual-2026',
+      title: 'Annual Day Grand Symphony & Prize Distribution',
+      category: 'Annual Day',
+      eventDate: 'February 2026',
+      description:
+        'Celebration of academic excellence, classical arts, and student leadership at the SRT Gardens campus.',
+      photos: [
+        { id: 'egp-1', url: IMG_CAMPUS, caption: 'Main campus illuminated for Annual Day celebrations' },
+        { id: 'egp-2', url: IMG_CLASSROOM, caption: 'Students showcasing digital learning innovations' }
+      ]
+    },
+    {
+      id: 'egal-sports-2026',
+      title: 'Inter-House Track & Field Athletics Meet',
+      category: 'Sports Day',
+      eventDate: 'January 2026',
+      description:
+        'Students competing across track races, relay heats, and team athletics on the SRT outdoor sports ground.',
+      photos: [
+        { id: 'egp-3', url: IMG_SPORTS, caption: 'Annual Sports Meet track & athletics arena' },
+        { id: 'egp-4', url: IMG_CAMPUS, caption: 'Victory march-past across the green SRT campus' }
+      ]
+    },
+    {
+      id: 'egal-atl-2025',
+      title: 'Atal Tinkering Lab STEM & Robotics Showcase',
+      category: 'Achievements',
+      eventDate: 'December 2025',
+      description:
+        'Hands-on student prototypes, electronics circuits, and robotics projects designed in our Atal Tinkering Lab.',
+      photos: [
+        { id: 'egp-5', url: IMG_ROBOTICS, caption: 'Students building smart robotics prototypes in the lab' }
+      ]
+    }
+  ] as EventGalleryAlbum[]
 };

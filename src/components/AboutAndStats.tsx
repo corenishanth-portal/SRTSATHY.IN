@@ -8,11 +8,17 @@ import {
   Palette,
   Compass,
   Target,
-  CheckCircle2
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  Play,
+  Film,
+  ArrowRight
 } from 'lucide-react';
 import { WhyChooseItem } from '../data/schoolData';
 import { useSchoolConfig } from '../context/schoolContextCore';
-import { SafeImage } from './SafeImage';
+import { extractYouTubeVideoId, formatSocialLikes } from '../utils/socialHighlights';
 
 const ICON_MAP: Record<WhyChooseItem['iconName'], React.FC<{ className?: string }>> = {
   GraduationCap,
@@ -25,7 +31,54 @@ const ICON_MAP: Record<WhyChooseItem['iconName'], React.FC<{ className?: string 
 
 export const AboutAndStats: React.FC = () => {
   const { config } = useSchoolConfig();
-  const { correspondent, about, whyChooseUs, statistics, permissions } = config;
+  const { about, whyChooseUs, statistics, permissions } = config;
+  const campusVideos = config.campusOverviewVideos || [];
+  const eventVideos = config.latestEventVideos || [];
+
+  const [campusVideoIndex, setCampusVideoIndex] = useState(0);
+  const [likedVideos, setLikedVideos] = useState<Record<string, boolean>>({});
+  const [eventVideoIndex, setEventVideoIndex] = useState(0);
+  const campusIframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  const safeCampusIdx = campusVideos.length > 0 ? campusVideoIndex % campusVideos.length : 0;
+  const activeCampusVideo = campusVideos[safeCampusIdx];
+  const campusYouTubeId = activeCampusVideo ? extractYouTubeVideoId(activeCampusVideo.videoUrl) : '';
+
+  const safeEventIdx = eventVideos.length > 0 ? eventVideoIndex % eventVideos.length : 0;
+  const activeEventVideo = eventVideos[safeEventIdx];
+  const eventYouTubeId = activeEventVideo ? extractYouTubeVideoId(activeEventVideo.youtubeUrl) : '';
+
+  const handlePrevCampusVideo = () => {
+    if (campusVideos.length <= 1) return;
+    setCampusVideoIndex((prev) => (prev - 1 + campusVideos.length) % campusVideos.length);
+  };
+
+  const handleNextCampusVideo = () => {
+    if (campusVideos.length <= 1) return;
+    setCampusVideoIndex((prev) => (prev + 1) % campusVideos.length);
+  };
+
+  // Auto-advance Overall Campus Video when YouTube video finishes (playerState === 0)
+  useEffect(() => {
+    if (!campusYouTubeId || campusVideos.length <= 1) return;
+    const onMessage = (event: MessageEvent) => {
+      if (typeof event.data !== 'string') return;
+      try {
+        const parsed = JSON.parse(event.data) as {
+          event?: string;
+          info?: { playerState?: number };
+        };
+        if (parsed.event === 'infoDelivery' && parsed.info?.playerState === 0) {
+          setCampusVideoIndex((prev) => (prev + 1) % campusVideos.length);
+        }
+      } catch {
+        // ignore unrelated postMessages
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [campusYouTubeId, campusVideos.length]);
+
   const statsRef = useRef<HTMLDivElement | null>(null);
   const [hasAnimated, setHasAnimated] = useState(false);
   const [counts, setCounts] = useState<number[]>(statistics.map((s) => s.value));
@@ -157,66 +210,239 @@ export const AboutAndStats: React.FC = () => {
             </div>
           </div>
 
-          {/* Correspondent Welcome Message Feature Box */}
-          <div className="rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-              {/* Portrait Column (matches 4:5 cropped ratio cleanly with zero gaps or overlap) */}
-              <div className="lg:col-span-4 flex flex-col bg-slate-950">
-                <div className="relative w-full aspect-[4/5] bg-slate-900 overflow-hidden shrink-0">
-                  <SafeImage
-                    src={correspondent.photo}
-                    alt={`Correspondent ${correspondent.name} – SRT Universal School, Sathyamangalam`}
-                    className="w-full h-full object-contain object-center bg-slate-900"
-                  />
+          {/* 1. OVERALL CAMPUS VIDEO THEATER (Autoplay · No Pause Button · Arrows · Likes · Auto-Advance on End) */}
+          {activeCampusVideo && (
+            <div className="rounded-3xl bg-slate-950 text-white border border-amber-400/35 shadow-2xl overflow-hidden">
+              <div className="px-5 sm:px-8 py-4 sm:py-5 border-b border-white/10 bg-gradient-to-r from-blue-950 via-slate-950 to-slate-900 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/45 text-amber-300 flex items-center justify-center shrink-0">
+                    <Film className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
+                      Overall Campus Showcase Tour
+                    </div>
+                    <h3 className="font-display text-base sm:text-xl font-bold text-white truncate">
+                      {activeCampusVideo.title}
+                    </h3>
+                  </div>
                 </div>
-                <div className="flex-1 bg-slate-950 border-t border-slate-800 px-5 py-5 text-white flex flex-col justify-center">
-                  <div className="font-display text-lg sm:text-xl font-bold tracking-tight">
-                    {correspondent.name}
-                  </div>
-                  <div className="text-xs text-amber-400 font-medium mt-0.5">
-                    {correspondent.designation}
-                  </div>
-                  <div className="text-xs text-slate-300 mt-0.5">
-                    {correspondent.qualifications}
-                  </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLikedVideos((prev) => ({
+                        ...prev,
+                        [activeCampusVideo.id]: !prev[activeCampusVideo.id]
+                      }))
+                    }
+                    aria-label="Like campus video"
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                      likedVideos[activeCampusVideo.id]
+                        ? 'bg-rose-500 border-rose-400 text-white shadow-md'
+                        : 'bg-white/10 border-white/15 text-slate-100 hover:bg-white/20'
+                    }`}
+                  >
+                    <Heart
+                      className={`w-4 h-4 ${
+                        likedVideos[activeCampusVideo.id] ? 'fill-current' : ''
+                      }`}
+                    />
+                    <span>
+                      {formatSocialLikes(
+                        (activeCampusVideo.likesCount || 0) +
+                          (likedVideos[activeCampusVideo.id] ? 1 : 0)
+                      )}{' '}
+                      Likes
+                    </span>
+                  </button>
+
+                  {campusVideos.length > 1 && (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handlePrevCampusVideo}
+                        aria-label="Previous campus video"
+                        className="w-9 h-9 rounded-xl bg-white/10 hover:bg-amber-500 hover:text-slate-950 border border-white/15 flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleNextCampusVideo}
+                        aria-label="Next campus video"
+                        className="w-9 h-9 rounded-xl bg-white/10 hover:bg-amber-500 hover:text-slate-950 border border-white/15 flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Welcome Letter Column */}
-              <div className="lg:col-span-8 p-6 sm:p-10 lg:p-12 flex flex-col justify-between space-y-6">
-                <div className="space-y-4">
-                  <div className="text-xs font-semibold text-blue-900 dark:text-amber-400 tracking-wide">
-                    From the Correspondent’s Desk · {correspondent.name}
-                  </div>
-                  <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
-                    {correspondent.welcomeHeadline}
-                  </h3>
-                  {correspondent.welcomeMessage.map((paragraph, index) => (
-                    <p
-                      key={index}
-                      className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed"
-                    >
-                      {paragraph}
-                    </p>
-                  ))}
+              {/* Continuous Non-Pausable Autoplay Viewport */}
+              <div className="relative aspect-video w-full bg-black overflow-hidden">
+                <div
+                  key={activeCampusVideo.id}
+                  className="w-full h-full animate-fadeIn pointer-events-none select-none"
+                >
+                  {campusYouTubeId ? (
+                    <iframe
+                      ref={campusIframeRef}
+                      src={`https://www.youtube.com/embed/${campusYouTubeId}?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1${
+                        campusVideos.length <= 1 ? `&loop=1&playlist=${campusYouTubeId}` : ''
+                      }`}
+                      onLoad={() => {
+                        campusIframeRef.current?.contentWindow?.postMessage(
+                          JSON.stringify({ event: 'listening' }),
+                          '*'
+                        );
+                      }}
+                      title={activeCampusVideo.title}
+                      tabIndex={-1}
+                      className="w-full h-full border-0 pointer-events-none"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    />
+                  ) : (
+                    <video
+                      key={activeCampusVideo.videoUrl}
+                      src={activeCampusVideo.videoUrl}
+                      autoPlay
+                      muted
+                      playsInline
+                      controls={false}
+                      disablePictureInPicture
+                      loop={campusVideos.length <= 1}
+                      onEnded={handleNextCampusVideo}
+                      className="w-full h-full object-cover pointer-events-none select-none"
+                    />
+                  )}
                 </div>
 
-                <div className="pt-5 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <blockquote className="text-sm italic text-slate-700 dark:text-slate-300 max-w-xl">
-                    “{correspondent.quote}”
-                  </blockquote>
-                  <div className="shrink-0 text-right">
-                    <div className="font-display font-bold text-slate-900 dark:text-white text-base">
-                      {correspondent.name}
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
-                      Correspondent, {config.name}
-                    </div>
-                  </div>
+                {/* Arrow overlays on left/right */}
+                {campusVideos.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handlePrevCampusVideo}
+                      aria-label="Previous campus video"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-slate-950/75 hover:bg-amber-500 text-white hover:text-slate-950 border border-white/20 flex items-center justify-center transition-all cursor-pointer shadow-lg"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNextCampusVideo}
+                      aria-label="Next campus video"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-slate-950/75 hover:bg-amber-500 text-white hover:text-slate-950 border border-white/20 flex items-center justify-center transition-all cursor-pointer shadow-lg"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                  </>
+                )}
+
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-transparent p-4 sm:p-6 flex flex-wrap items-end justify-between gap-3">
+                  <p className="text-xs sm:text-sm text-slate-200 max-w-2xl">
+                    {activeCampusVideo.subtitle}
+                  </p>
+                  {campusVideos.length > 1 && (
+                    <span className="px-2.5 py-1 rounded-full bg-slate-950/80 border border-white/15 text-[11px] font-bold text-amber-300">
+                      Video {safeCampusIdx + 1} / {campusVideos.length} · Auto-Advancing
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
-          </div>
+          )}
+
+          {/* 2. LATEST EVENTS VIDEO PLAYER CAROUSEL (Inline YouTube Video Embed Player · Slide With Arrows) */}
+          {activeEventVideo && (
+            <div className="rounded-3xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-5 sm:p-8 space-y-5 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-blue-900 dark:text-amber-400">
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span>{activeEventVideo.badgeLabel || 'LATEST CELEBRATION'}</span>
+                    {activeEventVideo.eventDate && (
+                      <span className="text-slate-500 dark:text-slate-400 font-semibold normal-case tracking-normal">
+                        · {activeEventVideo.eventDate}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white break-words">
+                    {activeEventVideo.title}
+                  </h3>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {eventVideos.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEventVideoIndex(
+                            (prev) => (prev - 1 + eventVideos.length) % eventVideos.length
+                          )
+                        }
+                        aria-label="Previous event video"
+                        className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 hover:bg-amber-500 hover:text-slate-950 border border-slate-300 dark:border-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <span className="text-xs font-mono font-semibold text-slate-600 dark:text-slate-300 px-1">
+                        {safeEventIdx + 1} / {eventVideos.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEventVideoIndex((prev) => (prev + 1) % eventVideos.length)
+                        }
+                        aria-label="Next event video"
+                        className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 hover:bg-amber-500 hover:text-slate-950 border border-slate-300 dark:border-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </>
+                  )}
+                  <a
+                    href="#gallery"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-950 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-bold hover:opacity-95 transition-opacity"
+                  >
+                    <span>Event Photo Gallery</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </div>
+
+              <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800 shadow-lg aspect-video w-full">
+                {eventYouTubeId ? (
+                  <iframe
+                    key={activeEventVideo.id}
+                    src={`https://www.youtube.com/embed/${eventYouTubeId}?rel=0&modestbranding=1`}
+                    title={activeEventVideo.title}
+                    className="w-full h-full border-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : (
+                  <video
+                    key={activeEventVideo.id}
+                    src={activeEventVideo.youtubeUrl}
+                    controls
+                    playsInline
+                    className="w-full h-full object-cover"
+                  />
+                )}
+              </div>
+
+              {activeEventVideo.description && (
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {activeEventVideo.description}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </section>
 

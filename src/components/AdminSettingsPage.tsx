@@ -55,6 +55,7 @@ import { AdminUpgradesAndPdfManager } from './AdminUpgradesAndPdfManager';
 import { AdminImageManager } from './AdminImageManager';
 import { AdminHeroSlideControls } from './AdminHeroSlideControls';
 import { AdminAlumniManager } from './AdminAlumniManager';
+import { AdminCampusMediaManager } from './AdminCampusMediaManager';
 import { HeroSlideBackground } from './HeroSlideBackground';
 import { resolveHeroVisualSettings } from '../utils/heroSettings';
 import { EditableSectionCard } from './EditableSectionCard';
@@ -1039,6 +1040,7 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
           </span>
           {[
             { id: 'admin-part-1', label: 'Quick Controls' },
+            { id: 'admin-campus-media', label: 'Campus Videos & Event Gallery' },
             { id: 'admin-part-2', label: 'Image Pipeline (WebP)' },
             { id: 'admin-part-4', label: 'Ads, PDF & Profile' },
             { id: 'admin-part-5', label: 'Content Sections (5A–5F)' }
@@ -1370,6 +1372,9 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
           </div>
           </EditableSectionCard>
         </section>
+
+        {/* PART 2: CAMPUS VIDEOS, LATEST EVENT VIDEOS & EVENT PHOTO GALLERIES */}
+        <AdminCampusMediaManager onToast={triggerToast} />
 
         {/* PART 2: SMART IMAGE UPLOAD, WEBP OPTIMIZATION & DISPLAY STUDIO */}
         <div id="admin-part-2" className="scroll-mt-20">

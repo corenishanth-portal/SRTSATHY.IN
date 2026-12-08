@@ -9,11 +9,14 @@ import {
   X,
   ZoomIn,
   BellPlus,
-  Check
+  Check,
+  Images,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { GalleryCategory } from '../data/schoolData';
 import { useSchoolConfig } from '../context/schoolContextCore';
-import { filterGalleryItems, getLightboxIndex } from '../utils/schoolUtils';
+import { getLightboxIndex } from '../utils/schoolUtils';
 import { SafeImage } from './SafeImage';
 
 const GALLERY_CATEGORIES: GalleryCategory[] = [
@@ -27,30 +30,55 @@ const GALLERY_CATEGORIES: GalleryCategory[] = [
 
 export const AcademicsAndGallery: React.FC = () => {
   const { config } = useSchoolConfig();
-  const { facilitiesTabs, gallery, upcomingEvents, permissions } = config;
+  const { facilitiesTabs, upcomingEvents, permissions } = config;
+  const eventAlbums = config.eventGalleries || [];
 
   // Academics & Facilities Tab State
   const [activeTabId, setActiveTabId] = useState<string>(facilitiesTabs[0]?.id || 'classes');
   const activeFacility =
     facilitiesTabs.find((tab) => tab.id === activeTabId) || facilitiesTabs[0];
 
-  // Gallery Filter & Lightbox State
+  // Event-Based Gallery & Lightbox State
   const [selectedCategory, setSelectedCategory] = useState<GalleryCategory>('All');
+  const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   // Upcoming Events RSVP / Reminder State
   const [rsvpEvents, setRsvpEvents] = useState<Record<string, boolean>>({});
 
-  const filteredGallery = filterGalleryItems(gallery, selectedCategory);
+  const filteredAlbums =
+    selectedCategory === 'All'
+      ? eventAlbums
+      : eventAlbums.filter((a) => a.category === selectedCategory);
+
+  const selectedAlbum =
+    filteredAlbums.find((a) => a.id === selectedAlbumId) ||
+    (selectedAlbumId ? eventAlbums.find((a) => a.id === selectedAlbumId) : null) ||
+    filteredAlbums[0] ||
+    null;
+
+  const selectedAlbumPhotos = selectedAlbum?.photos || [];
 
   const handleCategoryChange = (category: GalleryCategory) => {
     setSelectedCategory(category);
+    setSelectedAlbumId(null);
     setLightboxIndex(null);
   };
 
+  const handleSelectAlbum = (albumId: string) => {
+    setSelectedAlbumId((prev) => (prev === albumId ? null : albumId));
+    setLightboxIndex(null);
+    setTimeout(() => {
+      document.getElementById('selected-event-gallery')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest'
+      });
+    }, 60);
+  };
+
   const handleLightboxNav = (direction: 'next' | 'prev') => {
-    if (lightboxIndex === null || filteredGallery.length === 0) return;
-    setLightboxIndex(getLightboxIndex(lightboxIndex, filteredGallery.length, direction));
+    if (lightboxIndex === null || selectedAlbumPhotos.length === 0) return;
+    setLightboxIndex(getLightboxIndex(lightboxIndex, selectedAlbumPhotos.length, direction));
   };
 
   useEffect(() => {
@@ -68,8 +96,8 @@ export const AcademicsAndGallery: React.FC = () => {
     setRsvpEvents((prev) => ({ ...prev, [eventId]: !prev[eventId] }));
   };
 
-  const currentLightboxItem =
-    lightboxIndex !== null ? filteredGallery[lightboxIndex] : null;
+  const currentLightboxPhoto =
+    lightboxIndex !== null ? selectedAlbumPhotos[lightboxIndex] : null;
 
   return (
     <>
@@ -239,45 +267,134 @@ export const AcademicsAndGallery: React.FC = () => {
               </div>
             </div>
 
-            {/* Photo Gallery Grid (uniform 4:3 edge-to-edge full-filled structured cards) */}
+            {/* Event Albums Grid (Each Event Card Displays Most Recent Photo, Description & View Photos Button) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
-              {filteredGallery.map((item, idx) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setLightboxIndex(idx)}
-                  aria-label={`View photo: ${item.title}`}
-                  className="group h-full text-left rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 hover:border-blue-800/50 dark:hover:border-amber-500/50 transition-all flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500"
-                >
-                  <div className="relative w-full aspect-[4/3] overflow-hidden bg-slate-900 shrink-0">
-                    <SafeImage
-                      src={item.image}
-                      alt={`${item.title} – SRT Universal School Campus, Sathyamangalam`}
-                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <div className="absolute bottom-3 right-3 w-9 h-9 rounded-lg bg-slate-950/75 text-white flex items-center justify-center">
-                      <ZoomIn className="w-4 h-4 text-amber-400" />
+              {filteredAlbums.map((album) => {
+                const recentPhoto =
+                  album.photos[album.photos.length - 1]?.url ||
+                  album.photos[0]?.url ||
+                  '/assets/images/hero_campus_main_1794568487684.jpg';
+                const isSelected = selectedAlbum?.id === album.id && selectedAlbumId !== null;
+
+                return (
+                  <div
+                    key={album.id}
+                    className={`group h-full rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-800/60 border transition-all flex flex-col ${
+                      isSelected
+                        ? 'border-amber-500 ring-2 ring-amber-500/30 shadow-lg'
+                        : 'border-slate-200 dark:border-slate-800 hover:border-blue-800/50 dark:hover:border-amber-500/50'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSelectAlbum(album.id)}
+                      className="relative w-full aspect-[4/3] overflow-hidden bg-slate-900 shrink-0 text-left cursor-pointer"
+                    >
+                      <SafeImage
+                        src={recentPhoto}
+                        alt={`${album.title} – SRT Universal School Campus, Sathyamangalam`}
+                        className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-950/80 border border-white/15 text-[11px] font-bold text-amber-300 inline-flex items-center gap-1.5 backdrop-blur-xs">
+                        <Images className="w-3.5 h-3.5" />
+                        <span>{album.photos.length} Photos</span>
+                      </div>
+                    </button>
+
+                    <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-2 text-xs text-blue-900 dark:text-amber-400 font-medium">
+                          <span>{album.category}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-slate-500 dark:text-slate-400">
+                            {album.eventDate}
+                          </span>
+                        </div>
+                        <h3 className="font-display text-base font-bold text-slate-900 dark:text-white group-hover:text-blue-900 dark:group-hover:text-amber-400 transition-colors">
+                          {album.title}
+                        </h3>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
+                          {album.description}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSelectAlbum(album.id)}
+                        className={`w-full py-2.5 px-3.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-amber-500 text-slate-950 shadow-sm'
+                            : 'bg-blue-950 dark:bg-slate-900 hover:bg-blue-900 dark:hover:bg-amber-500 dark:hover:text-slate-950 text-white border border-blue-900 dark:border-slate-700'
+                        }`}
+                      >
+                        <Images className="w-3.5 h-3.5" />
+                        <span>{isSelected ? 'Hide Photos' : 'View Photos'}</span>
+                        {isSelected ? (
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        )}
+                      </button>
                     </div>
                   </div>
+                );
+              })}
+            </div>
 
-                  <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2 text-xs text-blue-900 dark:text-amber-400 font-medium">
-                        <span>{item.category}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="text-slate-500 dark:text-slate-400">{item.date}</span>
-                      </div>
-                      <h3 className="font-display text-base font-bold text-slate-900 dark:text-white group-hover:text-blue-900 dark:group-hover:text-amber-400 transition-colors">
-                        {item.title}
-                      </h3>
+            {/* Expanded Event Photos Grid Directly Below Event Cards */}
+            {selectedAlbum && (
+              <div
+                id="selected-event-gallery"
+                className="scroll-mt-24 p-5 sm:p-8 rounded-3xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-6"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+                  <div className="space-y-1.5 max-w-2xl">
+                    <div className="text-xs font-bold uppercase tracking-wider text-blue-900 dark:text-amber-400">
+                      {selectedAlbum.category} · {selectedAlbum.eventDate} ·{' '}
+                      {selectedAlbumPhotos.length} Photos
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
-                      {item.caption}
+                    <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+                      {selectedAlbum.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {selectedAlbum.description}
                     </p>
                   </div>
-                </button>
-              ))}
-            </div>
+                </div>
+
+                {selectedAlbumPhotos.length === 0 ? (
+                  <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-sm text-slate-500">
+                    No photos uploaded to this event yet. Add photos in Admin &rarr; Website Editor.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {selectedAlbumPhotos.map((photo, pIdx) => (
+                      <button
+                        key={photo.id}
+                        type="button"
+                        onClick={() => setLightboxIndex(pIdx)}
+                        className="group relative aspect-[4/3] rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500/60 transition-all cursor-pointer"
+                      >
+                        <SafeImage
+                          src={photo.url}
+                          alt={
+                            photo.caption ||
+                            `${selectedAlbum.title} Photo ${pIdx + 1} – SRT Universal School`
+                          }
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-3">
+                          <span className="text-[11px] font-medium text-white truncate pr-2">
+                            {photo.caption || selectedAlbum.title}
+                          </span>
+                          <ZoomIn className="w-4 h-4 text-amber-400 shrink-0" />
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Upcoming Events Calendar Strip */}
             <div className="pt-6 space-y-6">
@@ -363,21 +480,19 @@ export const AcademicsAndGallery: React.FC = () => {
           </div>
 
           {/* Lightbox Modal Dialog */}
-          {currentLightboxItem && (
+          {currentLightboxPhoto && selectedAlbum && (
             <div
               role="dialog"
               aria-modal="true"
-              aria-label={`Photo Lightbox: ${currentLightboxItem.title}`}
+              aria-label={`Photo Lightbox: ${selectedAlbum.title}`}
               className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6"
             >
               <div className="relative max-w-4xl w-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
                 <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 text-white">
                   <div className="text-xs sm:text-sm font-medium text-slate-300">
-                    <span className="text-amber-400 font-semibold">
-                      {currentLightboxItem.category}
-                    </span>{' '}
-                    · {currentLightboxItem.date} · Photo {(lightboxIndex ?? 0) + 1} of{' '}
-                    {filteredGallery.length}
+                    <span className="text-amber-400 font-semibold">{selectedAlbum.category}</span> ·{' '}
+                    {selectedAlbum.eventDate} · Photo {(lightboxIndex ?? 0) + 1} of{' '}
+                    {selectedAlbumPhotos.length}
                   </div>
                   <button
                     type="button"
@@ -391,8 +506,8 @@ export const AcademicsAndGallery: React.FC = () => {
 
                 <div className="relative h-[320px] sm:h-[460px] bg-slate-950 flex items-center justify-center">
                   <SafeImage
-                    src={currentLightboxItem.image}
-                    alt={currentLightboxItem.title}
+                    src={currentLightboxPhoto.url}
+                    alt={currentLightboxPhoto.caption || selectedAlbum.title}
                     className="w-full h-full object-contain"
                   />
 
@@ -416,9 +531,9 @@ export const AcademicsAndGallery: React.FC = () => {
                 </div>
 
                 <div className="p-6 bg-slate-900 text-white space-y-1.5">
-                  <h3 className="font-display text-lg font-bold">{currentLightboxItem.title}</h3>
+                  <h3 className="font-display text-lg font-bold">{selectedAlbum.title}</h3>
                   <p className="text-sm text-slate-300 leading-relaxed">
-                    {currentLightboxItem.caption}
+                    {currentLightboxPhoto.caption || selectedAlbum.description}
                   </p>
                 </div>
               </div>

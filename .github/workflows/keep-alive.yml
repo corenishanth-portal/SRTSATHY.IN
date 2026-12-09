@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       app_url:
-        description: 'Deployed Vercel base URL (e.g. https://srtsathy.vercel.app)'
+        description: 'Deployed base URL (defaults to https://www.srtsathy.in)'
         required: false
 
 jobs:
@@ -17,16 +17,15 @@ jobs:
     steps:
       - name: Ping health endpoint
         env:
-          TARGET_URL: ${{ github.event.inputs.app_url || vars.VERCEL_APP_URL }}
+          TARGET_URL: ${{ github.event.inputs.app_url || vars.VERCEL_APP_URL || 'https://www.srtsathy.in' }}
         run: |
-          if [ -z "$TARGET_URL" ]; then
-            echo "VERCEL_APP_URL is not set yet. Add it in GitHub Repo Settings -> Secrets and variables -> Actions -> Variables."
-            exit 0
+          if [ -z "$TARGET_URL" ] || echo "$TARGET_URL" | grep -q "srtsathy-in\.vercel\.app"; then
+            TARGET_URL="https://www.srtsathy.in"
           fi
 
           CLEAN_URL="${TARGET_URL%/}"
           echo "Pinging ${CLEAN_URL}/api/health ..."
-          STATUS=$(curl -sS -o /tmp/health.json -w "%{http_code}" "${CLEAN_URL}/api/health")
+          STATUS=$(curl -sSL -o /tmp/health.json -w "%{http_code}" "${CLEAN_URL}/api/health")
           echo "HTTP $STATUS"
           cat /tmp/health.json || true
 

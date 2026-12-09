@@ -309,6 +309,29 @@ export const AD_DESTINATION_OPTIONS: { value: AdvertisementDestination; label: s
   { value: 'social-media', label: 'Social Media Hub Section' }
 ];
 
+export type AnnouncementBannerDestination = 'none' | AdvertisementDestination;
+export type AnnouncementBannerStyle =
+  | 'amber-text'
+  | 'amber-pill'
+  | 'emerald-pill'
+  | 'white-pill'
+  | 'red-pill';
+
+export interface AnnouncementBannerConfig {
+  openLabel: string;
+  closedLabel: string;
+  target: AnnouncementBannerDestination;
+  style: AnnouncementBannerStyle;
+}
+
+export const BANNER_STYLE_OPTIONS: { value: AnnouncementBannerStyle; label: string }[] = [
+  { value: 'amber-text', label: 'Amber Highlight Text' },
+  { value: 'amber-pill', label: 'Amber Pill Button' },
+  { value: 'emerald-pill', label: 'Emerald Pill Button' },
+  { value: 'white-pill', label: 'White Pill Button' },
+  { value: 'red-pill', label: 'Red Alert Pill Button' }
+];
+
 export interface AdvertisementItem {
   id: string;
   badgeText: string;
@@ -410,6 +433,12 @@ export const SCHOOL_CONFIG = {
     admissionsDownloadForm: 'Application Form (PDF)',
     admissionsPreviewTemplate: 'View PDF Template'
   } as SiteButtonLabels,
+  announcementBanner: {
+    openLabel: 'Admissions Open {{year}}:',
+    closedLabel: 'Admissions Closed ({{year}}):',
+    target: 'apply-admission',
+    style: 'amber-text'
+  } as AnnouncementBannerConfig,
   globalCms: {
     navLabels: {
       about: 'About',

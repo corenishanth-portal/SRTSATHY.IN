@@ -47,6 +47,11 @@ import {
 } from '../utils/schoolUtils';
 import {
   DEFAULT_SCHOOL_LOGO,
+  SCHOOL_CONFIG,
+  AD_DESTINATION_OPTIONS,
+  BANNER_STYLE_OPTIONS,
+  type AnnouncementBannerDestination,
+  type AnnouncementBannerStyle,
   type GalleryCategory,
   type SchoolPermissions,
   type SiteButtonLabels
@@ -1327,6 +1332,105 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Line</span>
                 </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                  Top Banner Button Label (When Open)
+                </label>
+                <input
+                  type="text"
+                  value={config.announcementBanner?.openLabel ?? SCHOOL_CONFIG.announcementBanner.openLabel}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    updateConfig((prev) => ({
+                      ...prev,
+                      announcementBanner: {
+                        ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
+                        openLabel: val
+                      }
+                    }));
+                  }}
+                  placeholder="Admissions Open {{year}}:"
+                  className="w-full min-w-0 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                  Top Banner Button Label (When Closed)
+                </label>
+                <input
+                  type="text"
+                  value={config.announcementBanner?.closedLabel ?? SCHOOL_CONFIG.announcementBanner.closedLabel}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    updateConfig((prev) => ({
+                      ...prev,
+                      announcementBanner: {
+                        ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
+                        closedLabel: val
+                      }
+                    }));
+                  }}
+                  placeholder="Admissions Closed ({{year}}):"
+                  className="w-full min-w-0 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                  Button Click Destination
+                </label>
+                <select
+                  value={config.announcementBanner?.target ?? SCHOOL_CONFIG.announcementBanner.target}
+                  onChange={(e) => {
+                    const val = e.target.value as AnnouncementBannerDestination;
+                    updateConfig((prev) => ({
+                      ...prev,
+                      announcementBanner: {
+                        ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
+                        target: val
+                      }
+                    }));
+                  }}
+                  className="w-full min-w-0 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
+                >
+                  <option value="none">Not Clickable (Label Only)</option>
+                  {AD_DESTINATION_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                  Button Appearance / Style
+                </label>
+                <select
+                  value={config.announcementBanner?.style ?? SCHOOL_CONFIG.announcementBanner.style}
+                  onChange={(e) => {
+                    const val = e.target.value as AnnouncementBannerStyle;
+                    updateConfig((prev) => ({
+                      ...prev,
+                      announcementBanner: {
+                        ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
+                        style: val
+                      }
+                    }));
+                  }}
+                  className="w-full min-w-0 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
+                >
+                  {BANNER_STYLE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 

@@ -110,6 +110,10 @@ function mergeSchoolConfig(parsed: Partial<SchoolConfigType> | null | undefined)
       ...SCHOOL_CONFIG.buttonLabels,
       ...(parsed.buttonLabels || {})
     },
+    announcementBanner: {
+      ...SCHOOL_CONFIG.announcementBanner,
+      ...(parsed.announcementBanner || {})
+    },
     globalCms: {
       navLabels: {
         ...SCHOOL_CONFIG.globalCms.navLabels,

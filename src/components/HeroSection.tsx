@@ -17,6 +17,8 @@ import { resolveHeroVisualSettings } from '../utils/heroSettings';
 interface HeroSectionProps {
   onApplyForAdmission?: () => void;
   onOpenAlumniPage?: () => void;
+  onOpenEventGalleryPage?: (albumId: string) => void;
+  onNavigateSection?: (sectionId: string) => void;
 }
 
 function getHeroShowcaseItems(items: AlumniProfile[] | undefined): AlumniProfile[] {
@@ -40,7 +42,9 @@ function getRecentToppersByClass(items: RecentYearTopper[] | undefined): {
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
   onApplyForAdmission,
-  onOpenAlumniPage
+  onOpenAlumniPage,
+  onOpenEventGalleryPage,
+  onNavigateSection
 }) => {
   const { config } = useSchoolConfig();
   const slides = config.heroSlides;
@@ -90,21 +94,84 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           .replace(/\bAdmissions Open\b/gi, 'Admissions Closed')
       );
 
+  const bannerCfg = config.announcementBanner;
+  const rawBannerText = config.permissions.admissionsOpen
+    ? bannerCfg?.openLabel || `Admissions Open ${config.academicYear}:`
+    : bannerCfg?.closedLabel || `Admissions Closed (${config.academicYear}):`;
+  const bannerLabelText = rawBannerText.replace(/\{\{\s*year\s*\}\}/gi, config.academicYear);
+  const bannerTarget = bannerCfg?.target || 'apply-admission';
+  const bannerStyle = bannerCfg?.style || 'amber-text';
+
+  const getBannerButtonClass = () => {
+    switch (bannerStyle) {
+      case 'amber-pill':
+        return 'px-2.5 py-0.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold shadow-xs';
+      case 'emerald-pill':
+        return 'px-2.5 py-0.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold shadow-xs';
+      case 'white-pill':
+        return 'px-2.5 py-0.5 rounded-full bg-white hover:bg-slate-100 text-blue-950 font-bold shadow-xs';
+      case 'red-pill':
+        return 'px-2.5 py-0.5 rounded-full bg-red-500 hover:bg-red-400 text-white font-bold shadow-xs';
+      case 'amber-text':
+      default:
+        return config.permissions.admissionsOpen
+          ? 'text-amber-400 hover:text-amber-300 font-semibold'
+          : 'text-red-300 hover:text-red-200 font-semibold';
+    }
+  };
+
+  const handleBannerAction = () => {
+    if (bannerTarget === 'none') return;
+    if (bannerTarget === 'apply-admission') {
+      if (onApplyForAdmission && config.permissions.admissionsOpen) {
+        onApplyForAdmission();
+        return;
+      }
+      if (onNavigateSection) {
+        onNavigateSection('admissions');
+        return;
+      }
+    }
+    if (bannerTarget === 'alumni-toppers' && onOpenAlumniPage) {
+      onOpenAlumniPage();
+      return;
+    }
+    if (bannerTarget === 'event-gallery') {
+      const firstAlbumId = config.eventGalleries?.[0]?.id;
+      if (onOpenEventGalleryPage && firstAlbumId) {
+        onOpenEventGalleryPage(firstAlbumId);
+        return;
+      }
+    }
+    const targetId = bannerTarget === 'apply-admission' ? 'admissions' : bannerTarget;
+    if (onNavigateSection) {
+      onNavigateSection(targetId);
+      return;
+    }
+    document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   return (
     <section id="hero" className="relative w-full max-w-[100vw] bg-slate-950 text-white overflow-hidden">
       {/* Scrolling Announcements Bar */}
       {config.permissions.showAnnouncementBanner && (
         <div className="bg-blue-950 text-slate-100 border-b border-blue-900/70">
           <div className="w-full px-4 sm:px-6 lg:px-10 py-2 flex items-center gap-2.5 sm:gap-3 overflow-hidden">
-            <span
-              className={`text-[11px] sm:text-xs font-semibold tracking-wide whitespace-nowrap shrink-0 ${
-                config.permissions.admissionsOpen ? 'text-amber-400' : 'text-red-300'
-              }`}
-            >
-              {config.permissions.admissionsOpen
-                ? `Admissions Open ${config.academicYear}:`
-                : `Admissions Closed (${config.academicYear}):`}
-            </span>
+            {bannerTarget === 'none' ? (
+              <span
+                className={`text-[11px] sm:text-xs tracking-wide whitespace-nowrap shrink-0 transition-colors ${getBannerButtonClass()}`}
+              >
+                {bannerLabelText}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={handleBannerAction}
+                className={`text-[11px] sm:text-xs tracking-wide whitespace-nowrap shrink-0 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400 ${getBannerButtonClass()}`}
+              >
+                {bannerLabelText}
+              </button>
+            )}
             <div className="overflow-hidden relative flex-1 min-w-0">
               <div className="animate-marquee flex items-center gap-8 text-xs text-slate-200 whitespace-nowrap">
                 {[...displayAnnouncements, ...displayAnnouncements].map((item, idx) => (

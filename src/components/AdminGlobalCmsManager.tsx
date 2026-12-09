@@ -15,6 +15,10 @@ import {
 import { useSchoolConfig } from '../context/schoolContextCore';
 import {
   SCHOOL_CONFIG,
+  AD_DESTINATION_OPTIONS,
+  BANNER_STYLE_OPTIONS,
+  type AnnouncementBannerDestination,
+  type AnnouncementBannerStyle,
   type GlobalCmsNavLabels,
   type GlobalCmsSectionCopy,
   type GlobalCmsSeoConfig,
@@ -424,6 +428,112 @@ export const AdminGlobalCmsManager: React.FC<AdminGlobalCmsManagerProps> = ({ on
                   />
                 </div>
               ))}
+
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Top Banner Open Button Text
+                </label>
+                <span className="text-[10px] text-blue-800 dark:text-amber-400 font-medium">
+                  Top Announcement Bar
+                </span>
+              </div>
+              <input
+                type="text"
+                value={config.announcementBanner?.openLabel ?? SCHOOL_CONFIG.announcementBanner.openLabel}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  updateConfig((prev) => ({
+                    ...prev,
+                    announcementBanner: {
+                      ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
+                      openLabel: val
+                    }
+                  }));
+                }}
+                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Top Banner Closed Button Text
+                </label>
+                <span className="text-[10px] text-blue-800 dark:text-amber-400 font-medium">
+                  Top Announcement Bar
+                </span>
+              </div>
+              <input
+                type="text"
+                value={config.announcementBanner?.closedLabel ?? SCHOOL_CONFIG.announcementBanner.closedLabel}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  updateConfig((prev) => ({
+                    ...prev,
+                    announcementBanner: {
+                      ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
+                      closedLabel: val
+                    }
+                  }));
+                }}
+                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Top Banner Destination &amp; Style
+                </label>
+                <span className="text-[10px] text-blue-800 dark:text-amber-400 font-medium">
+                  Top Announcement Bar
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={config.announcementBanner?.target ?? SCHOOL_CONFIG.announcementBanner.target}
+                  onChange={(e) => {
+                    const val = e.target.value as AnnouncementBannerDestination;
+                    updateConfig((prev) => ({
+                      ...prev,
+                      announcementBanner: {
+                        ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
+                        target: val
+                      }
+                    }));
+                  }}
+                  className="w-full px-2 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+                >
+                  <option value="none">Label Only</option>
+                  {AD_DESTINATION_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={config.announcementBanner?.style ?? SCHOOL_CONFIG.announcementBanner.style}
+                  onChange={(e) => {
+                    const val = e.target.value as AnnouncementBannerStyle;
+                    updateConfig((prev) => ({
+                      ...prev,
+                      announcementBanner: {
+                        ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
+                        style: val
+                      }
+                    }));
+                  }}
+                  className="w-full px-2 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+                >
+                  {BANNER_STYLE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
           </div>
         </section>
       )}

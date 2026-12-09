@@ -437,6 +437,8 @@ const MainAppContent: React.FC<MainAppContentProps> = ({ initialRoute }) => {
               <HeroSection
                 onApplyForAdmission={handleOpenAdmissionQuestionPage}
                 onOpenAlumniPage={handleOpenAlumniPage}
+                onOpenEventGalleryPage={handleOpenEventGalleryPage}
+                onNavigateSection={handleNavbarNavigate}
               />
 
               {/* 2. About Us (Correspondent PRANAV.J), 3. Why Choose SRT, 4. Animated Statistics */}

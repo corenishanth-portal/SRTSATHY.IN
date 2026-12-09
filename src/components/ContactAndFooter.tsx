@@ -144,13 +144,14 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 sm:space-y-16">
           <div className="max-w-3xl space-y-3 min-w-0">
             <div className="text-xs font-semibold tracking-wider text-blue-800 dark:text-amber-400">
-              Get in Touch · Visit Our Campus
+              {config.globalCms?.sectionCopy?.contactEyebrow || 'Get in Touch · Visit Our Campus'}
             </div>
             <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 dark:text-white tracking-tight break-words">
               Contact {config.name}
             </h2>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 break-words">
-              Have questions about admissions, bus routes, or curriculum streams? Reach out to our administrative desk or visit our campus Monday through Saturday.
+              {config.globalCms?.sectionCopy?.contactSubtitle ||
+                'Have questions about admissions, bus routes, or curriculum streams? Reach out to our administrative desk or visit our campus Monday through Saturday.'}
             </p>
           </div>
 
@@ -670,37 +671,37 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
             {/* Quick Links */}
             <div className="lg:col-span-2 space-y-3">
               <h3 className="font-display text-sm font-bold text-white tracking-wide">
-                Quick Links
+                {config.globalCms?.sectionCopy?.footerQuickLinksTitle || 'Quick Links'}
               </h3>
               <ul className="space-y-2 text-xs sm:text-sm text-slate-400">
                 <li>
                   <a href="#about" className="hover:text-amber-400 transition-colors">
-                    About Us
+                    {config.globalCms?.navLabels?.about || 'About'}
                   </a>
                 </li>
                 <li>
                   <a href="#why-srt" className="hover:text-amber-400 transition-colors">
-                    Why Choose SRT
+                    Why Choose {config.name}
                   </a>
                 </li>
                 <li>
                   <a href="#admissions" className="hover:text-amber-400 transition-colors">
-                    Admissions {config.academicYear}
+                    {config.globalCms?.navLabels?.admissions || 'Admissions'} {config.academicYear}
                   </a>
                 </li>
                 <li>
                   <a href="#academics" className="hover:text-amber-400 transition-colors">
-                    Academics & Labs
+                    {config.globalCms?.navLabels?.academics || 'Academics'} &amp; Labs
                   </a>
                 </li>
                 <li>
                   <a href="#gallery" className="hover:text-amber-400 transition-colors">
-                    Events & Gallery
+                    Events &amp; {config.globalCms?.navLabels?.gallery || 'Gallery'}
                   </a>
                 </li>
                 <li>
                   <a href="#achievements" className="hover:text-amber-400 transition-colors">
-                    Toppers & Results
+                    Toppers &amp; Results
                   </a>
                 </li>
               </ul>
@@ -709,7 +710,7 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
             {/* Contact Summary */}
             <div className="lg:col-span-3 space-y-3 min-w-0">
               <h3 className="font-display text-sm font-bold text-white tracking-wide">
-                Contact & Location
+                {config.globalCms?.sectionCopy?.footerContactTitle || 'Contact & Location'}
               </h3>
               <div className="space-y-2 text-xs sm:text-sm text-slate-400 break-words">
                 <p>
@@ -724,10 +725,11 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
             {/* Social Connect */}
             <div className="lg:col-span-3 space-y-4 min-w-0">
               <h3 className="font-display text-sm font-bold text-white tracking-wide">
-                Follow Us
+                {config.globalCms?.sectionCopy?.footerFollowTitle || 'Follow Us'}
               </h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Stay connected with campus events, student achievements, and official updates across our social channels.
+                {config.globalCms?.sectionCopy?.footerFollowDescription ||
+                  'Stay connected with campus events, student achievements, and official updates across our social channels.'}
               </p>
 
               <div className="pt-1 flex flex-wrap items-center gap-3 text-xs font-medium text-slate-400">
@@ -772,7 +774,9 @@ export const ContactAndFooter: React.FC<ContactAndFooterProps> = ({ onOpenAdmin 
 
           {/* Copyright Bottom Row */}
           <div className="pt-8 pb-10 sm:pb-0 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400 text-center sm:text-left">
-            <div>© 2026 {config.name}. All rights reserved.</div>
+            <div>
+              © 2026 {config.name}. {config.globalCms?.sectionCopy?.footerCopyrightNote || 'All rights reserved.'}
+            </div>
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
               <a href="#admissions" className="hover:text-white transition-colors">
                 Mandatory Public Disclosure

@@ -31,7 +31,8 @@ import {
   MessageSquare,
   LayoutTemplate,
   Award,
-  Film
+  Film,
+  Globe
 } from 'lucide-react';
 import {
   parseSocialLink,
@@ -57,6 +58,7 @@ import { AdminImageManager } from './AdminImageManager';
 import { AdminHeroSlideControls } from './AdminHeroSlideControls';
 import { AdminAlumniManager } from './AdminAlumniManager';
 import { AdminCampusMediaManager } from './AdminCampusMediaManager';
+import { AdminGlobalCmsManager } from './AdminGlobalCmsManager';
 import { HeroSlideBackground } from './HeroSlideBackground';
 import { resolveHeroVisualSettings } from '../utils/heroSettings';
 import { EditableSectionCard } from './EditableSectionCard';
@@ -74,7 +76,7 @@ interface AdminSettingsPageProps {
   onBackToSite: () => void;
 }
 
-type AdminPage = 'applications' | 'messages' | 'alumni' | 'media' | 'editor';
+type AdminPage = 'applications' | 'messages' | 'alumni' | 'media' | 'global-cms' | 'editor';
 
 type AdminTab =
   | 'general'
@@ -1006,6 +1008,21 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
 
             <button
               type="button"
+              onClick={() => setAdminPage('global-cms')}
+              className={`inline-flex items-center justify-between sm:justify-start gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                adminPage === 'global-cms'
+                  ? 'bg-amber-500 text-slate-950 shadow-xs'
+                  : 'bg-slate-800/80 text-slate-200 hover:bg-slate-800'
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <Globe className="w-4 h-4 shrink-0" />
+                <span>Global CMS</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setAdminPage('editor')}
               className={`inline-flex items-center justify-between sm:justify-start gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                 adminPage === 'editor'
@@ -1063,7 +1080,14 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
           </div>
         )}
 
-        {/* PAGE 5: WEBSITE EDITOR (ALL WEBSITE UI & CONTENT EDITING OPTIONS) */}
+        {/* PAGE 5: CENTRALIZED GLOBAL CMS */}
+        {adminPage === 'global-cms' && (
+          <div id="admin-page-global-cms">
+            <AdminGlobalCmsManager onToast={triggerToast} />
+          </div>
+        )}
+
+        {/* PAGE 6: WEBSITE EDITOR (ALL WEBSITE UI & CONTENT EDITING OPTIONS) */}
         {adminPage === 'editor' && (
         <>
         {/* Part-by-Part Quick Jump Bar */}

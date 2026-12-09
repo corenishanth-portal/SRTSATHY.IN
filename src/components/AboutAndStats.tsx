@@ -225,7 +225,7 @@ export const AboutAndStats: React.FC = () => {
                   </div>
                   <div className="min-w-0">
                     <div className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
-                      Overall Campus Showcase Tour
+                      {config.globalCms?.sectionCopy?.campusTourBadge || 'Overall Campus Showcase Tour'}
                     </div>
                     <h3 className="font-display text-base sm:text-xl font-bold text-white truncate">
                       {activeCampusVideo.title}
@@ -463,13 +463,14 @@ export const AboutAndStats: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="max-w-3xl space-y-3">
             <div className="text-xs font-semibold tracking-wider text-blue-800 dark:text-amber-400">
-              The SRT Advantage · Holistic K-12 Ecosystem
+              {config.globalCms?.sectionCopy?.whyChooseEyebrow || 'The SRT Advantage · Holistic K-12 Ecosystem'}
             </div>
             <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Why Families Across Tamil Nadu Trust {config.name}
+              {config.globalCms?.sectionCopy?.whyChooseTitle || `Why Families Across Tamil Nadu Trust ${config.name}`}
             </h2>
             <p className="text-base text-slate-600 dark:text-slate-300">
-              Every aspect of our campus—from faculty mentorship to student safety and athletics—is engineered for measurable student growth.
+              {config.globalCms?.sectionCopy?.whyChooseSubtitle ||
+                'Every aspect of our campus—from faculty mentorship to student safety and athletics—is engineered for measurable student growth.'}
             </p>
           </div>
 

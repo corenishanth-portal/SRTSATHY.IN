@@ -124,13 +124,18 @@ export const AlumniAndToppersPage: React.FC<AlumniAndToppersPageProps> = ({
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4 text-amber-400" />
-              <span>Back to Home</span>
+              <span>{config.globalCms?.sectionCopy?.backToHomeButton || 'Back to Home'}</span>
             </button>
           </div>
 
           <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight">
-            Alumni of SRTians &amp; Recent 5 Years Toppers
+            {config.globalCms?.sectionCopy?.alumniPageTitle || 'Alumni of SRTians & Recent 5 Years Toppers'}
           </h1>
+          {config.globalCms?.sectionCopy?.alumniPageSubtitle && (
+            <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+              {config.globalCms.sectionCopy.alumniPageSubtitle}
+            </p>
+          )}
 
           {/* Interactive Filter Tabs */}
           <div className="flex flex-wrap items-center gap-2 pt-2">

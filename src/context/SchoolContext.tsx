@@ -110,6 +110,16 @@ function mergeSchoolConfig(parsed: Partial<SchoolConfigType> | null | undefined)
       ...SCHOOL_CONFIG.buttonLabels,
       ...(parsed.buttonLabels || {})
     },
+    globalCms: {
+      navLabels: {
+        ...SCHOOL_CONFIG.globalCms.navLabels,
+        ...(parsed.globalCms?.navLabels || {})
+      },
+      sectionCopy: {
+        ...SCHOOL_CONFIG.globalCms.sectionCopy,
+        ...(parsed.globalCms?.sectionCopy || {})
+      }
+    },
     correspondent: mergedCorrespondent,
     contact: mergedContact,
     socials: {

@@ -10,15 +10,6 @@ interface NavbarProps {
   onOpenAdmin?: () => void;
 }
 
-const NAV_LINKS = [
-  { label: 'About', href: '#about' },
-  { label: 'Admissions', href: '#admissions' },
-  { label: 'Academics', href: '#academics' },
-  { label: 'Alumni', href: '#alumni-toppers' },
-  { label: 'Gallery', href: '#gallery' },
-  { label: 'Contact', href: '#contact' }
-];
-
 export const Navbar: React.FC<NavbarProps> = ({
   onNavigate,
   onApplyForAdmission,
@@ -27,6 +18,16 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const { config } = useSchoolConfig();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const navLabels = config.globalCms?.navLabels;
+  const navLinks = [
+    { label: navLabels?.about || 'About', href: '#about' },
+    { label: navLabels?.admissions || 'Admissions', href: '#admissions' },
+    { label: navLabels?.academics || 'Academics', href: '#academics' },
+    { label: navLabels?.alumni || 'Alumni', href: '#alumni-toppers' },
+    { label: navLabels?.gallery || 'Gallery', href: '#gallery' },
+    { label: navLabels?.contact || 'Contact', href: '#contact' }
+  ];
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     setMobileMenuOpen(false);
@@ -82,7 +83,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           aria-label="Primary Navigation"
           className="hidden md:flex items-center gap-4 lg:gap-6 text-sm font-medium text-slate-700 dark:text-slate-300 shrink-0"
         >
-          {NAV_LINKS.map((link) => (
+          {navLinks.map((link) => (
             <a
               key={link.href}
               href={link.href}
@@ -153,7 +154,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           aria-label="Mobile Navigation"
           className="md:hidden bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 px-4 pt-2 pb-5 space-y-1.5 max-h-[85dvh] overflow-y-auto"
         >
-          {NAV_LINKS.map((link) => (
+          {navLinks.map((link) => (
             <a
               key={link.href}
               href={link.href}

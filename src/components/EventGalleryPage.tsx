@@ -67,7 +67,7 @@ export const EventGalleryPage: React.FC<EventGalleryPageProps> = ({
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-900 dark:hover:border-amber-500 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 shadow-xs transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4 text-blue-900 dark:text-amber-400" />
-            <span>Back to Campus Gallery</span>
+            <span>{config.globalCms?.sectionCopy?.backToGalleryButton || 'Back to Campus Gallery'}</span>
           </button>
 
           {albums.length > 1 && (

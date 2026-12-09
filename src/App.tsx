@@ -152,28 +152,27 @@ const MainAppContent: React.FC = () => {
   useEffect(() => {
     const robotsMeta = document.querySelector('meta[name="robots"]');
     if (viewMode === 'admin') {
-      document.title = 'Admin Control Center | SRT Universal School';
+      document.title = `Admin Control Center | ${config.name}`;
       if (robotsMeta) {
         robotsMeta.setAttribute('content', 'noindex, nofollow');
       }
     } else if (viewMode === 'apply-admission') {
-      document.title = 'Online Admission Application | SRT Universal School, Sathyamangalam';
+      document.title = `Online Admission Application | ${config.name}`;
       if (robotsMeta) {
         robotsMeta.setAttribute('content', 'index, follow');
       }
     } else if (viewMode === 'alumni') {
-      document.title = 'Alumni of SRTians & Recent 5 Years Toppers | SRT Universal School';
+      document.title = `Alumni & Recent 5 Years Toppers | ${config.name}`;
       if (robotsMeta) {
         robotsMeta.setAttribute('content', 'index, follow');
       }
     } else if (viewMode === 'event-gallery') {
-      document.title = 'Event Photo Gallery | SRT Universal School, Sathyamangalam';
+      document.title = `Event Photo Gallery | ${config.name}`;
       if (robotsMeta) {
         robotsMeta.setAttribute('content', 'index, follow');
       }
     } else {
-      document.title =
-        'SRT Universal School, Sathyamangalam | Best School in Sathyamangalam · Admissions Open';
+      document.title = `${config.name}, Sathyamangalam | Admissions ${config.academicYear}`;
       if (robotsMeta) {
         robotsMeta.setAttribute(
           'content',
@@ -181,7 +180,7 @@ const MainAppContent: React.FC = () => {
         );
       }
     }
-  }, [viewMode]);
+  }, [viewMode, config.name, config.academicYear]);
 
   useEffect(() => {
     const onHashChange = () => {

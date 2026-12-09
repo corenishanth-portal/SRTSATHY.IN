@@ -76,13 +76,14 @@ export const AcademicsAndGallery: React.FC<AcademicsAndGalleryProps> = ({
           <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-6">
             <div className="max-w-xl space-y-3 min-w-0">
               <div className="text-xs font-semibold tracking-wider text-blue-800 dark:text-amber-400">
-                Academics & Campus Infrastructure
+                {config.globalCms?.sectionCopy?.academicsEyebrow || 'Academics & Campus Infrastructure'}
               </div>
               <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 dark:text-white tracking-tight break-words">
-                World-Class Facilities Designed for Deep Learning
+                {config.globalCms?.sectionCopy?.academicsTitle || 'World-Class Facilities Designed for Deep Learning'}
               </h2>
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 break-words">
-                Explore our smart classrooms, specialized STEM robotics labs, central library, sports complex, and GPS-enabled transport network.
+                {config.globalCms?.sectionCopy?.academicsSubtitle ||
+                  'Explore our smart classrooms, specialized STEM robotics labs, central library, sports complex, and GPS-enabled transport network.'}
               </p>
             </div>
 
@@ -197,13 +198,14 @@ export const AcademicsAndGallery: React.FC<AcademicsAndGalleryProps> = ({
             <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-6">
               <div className="max-w-xl space-y-3 min-w-0">
                 <div className="text-xs font-semibold tracking-wider text-blue-800 dark:text-amber-400">
-                  Campus Life & Vibrancy
+                  {config.globalCms?.sectionCopy?.galleryEyebrow || 'Campus Life & Vibrancy'}
                 </div>
                 <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 dark:text-white tracking-tight break-words">
-                  Events & Campus Photo Gallery
+                  {config.globalCms?.sectionCopy?.galleryTitle || 'Events & Campus Photo Gallery'}
                 </h2>
                 <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 break-words">
-                  Filter moments from our Annual Day, Sports Meet, Cultural Confluence, Festivals, and National Achievements. Click View Photos on any event to open its full gallery page.
+                  {config.globalCms?.sectionCopy?.gallerySubtitle ||
+                    'Filter moments from our Annual Day, Sports Meet, Cultural Confluence, Festivals, and National Achievements. Click View Photos on any event to open its full gallery page.'}
                 </p>
               </div>
 
@@ -285,7 +287,9 @@ export const AcademicsAndGallery: React.FC<AcademicsAndGalleryProps> = ({
                         className="w-full py-2.5 px-3.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer bg-blue-950 dark:bg-slate-900 hover:bg-blue-900 dark:hover:bg-amber-500 dark:hover:text-slate-950 text-white border border-blue-900 dark:border-slate-700"
                       >
                         <Images className="w-3.5 h-3.5" />
-                        <span>View Photos ({album.photos.length})</span>
+                        <span>
+                          {config.globalCms?.sectionCopy?.viewPhotosButton || 'View Photos'} ({album.photos.length})
+                        </span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -299,10 +303,10 @@ export const AcademicsAndGallery: React.FC<AcademicsAndGalleryProps> = ({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <div className="text-xs font-semibold text-blue-800 dark:text-amber-400">
-                    Academic & Co-Curricular Calendar
+                    {config.globalCms?.sectionCopy?.upcomingEventsEyebrow || 'Academic & Co-Curricular Calendar'}
                   </div>
                   <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
-                    Upcoming Campus Events
+                    {config.globalCms?.sectionCopy?.upcomingEventsTitle || 'Upcoming Campus Events'}
                   </h3>
                 </div>
                 <span className="text-xs text-slate-500 dark:text-slate-400">

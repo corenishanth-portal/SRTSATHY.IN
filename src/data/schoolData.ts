@@ -106,6 +106,53 @@ export interface TopperItem {
   photo?: string;
 }
 
+export interface GlobalCmsNavLabels {
+  about: string;
+  admissions: string;
+  academics: string;
+  alumni: string;
+  gallery: string;
+  contact: string;
+}
+
+export interface GlobalCmsSectionCopy {
+  campusTourBadge: string;
+  whyChooseEyebrow: string;
+  whyChooseTitle: string;
+  whyChooseSubtitle: string;
+  admissionsTitle: string;
+  academicsEyebrow: string;
+  academicsTitle: string;
+  academicsSubtitle: string;
+  galleryEyebrow: string;
+  galleryTitle: string;
+  gallerySubtitle: string;
+  upcomingEventsEyebrow: string;
+  upcomingEventsTitle: string;
+  achievementsEyebrow: string;
+  achievementsTitle: string;
+  achievementsSubtitle: string;
+  contactEyebrow: string;
+  contactSubtitle: string;
+  footerQuickLinksTitle: string;
+  footerContactTitle: string;
+  footerFollowTitle: string;
+  footerFollowDescription: string;
+  footerCopyrightNote: string;
+  alumniPageTitle: string;
+  alumniPageSubtitle: string;
+  applyPageTitle: string;
+  applyPageSubtitle: string;
+  viewPhotosButton: string;
+  backToGalleryButton: string;
+  backToHomeButton: string;
+}
+
+export interface GlobalCmsConfig {
+  navLabels: GlobalCmsNavLabels;
+  sectionCopy: GlobalCmsSectionCopy;
+}
+
 export interface SiteButtonLabels {
   navApply: string;
   navAdmissionsInfo: string;
@@ -321,6 +368,56 @@ export const SCHOOL_CONFIG = {
     admissionsDownloadForm: 'Application Form (PDF)',
     admissionsPreviewTemplate: 'View PDF Template'
   } as SiteButtonLabels,
+  globalCms: {
+    navLabels: {
+      about: 'About',
+      admissions: 'Admissions',
+      academics: 'Academics',
+      alumni: 'Alumni',
+      gallery: 'Gallery',
+      contact: 'Contact'
+    },
+    sectionCopy: {
+      campusTourBadge: 'Overall Campus Showcase Tour',
+      whyChooseEyebrow: 'The SRT Advantage',
+      whyChooseTitle: 'Why Families Choose SRT Universal School',
+      whyChooseSubtitle:
+        'A harmonious blend of academic rigour, modern STEM infrastructure, personal mentorship, and safe residential care.',
+      admissionsTitle: 'Transparent, Step-by-Step Admission Process',
+      academicsEyebrow: 'Academics & Campus Infrastructure',
+      academicsTitle: 'World-Class Facilities Designed for Deep Learning',
+      academicsSubtitle:
+        'Explore our smart classrooms, specialized STEM robotics labs, central library, sports complex, and GPS-enabled transport network.',
+      galleryEyebrow: 'Campus Life & Vibrancy',
+      galleryTitle: 'Events & Campus Photo Gallery',
+      gallerySubtitle:
+        'Filter moments from our Annual Day, Sports Meet, Cultural Confluence, Festivals, and National Achievements. Click View Photos on any event to open its full gallery page.',
+      upcomingEventsEyebrow: 'Academic & Co-Curricular Calendar',
+      upcomingEventsTitle: 'Upcoming Campus Events',
+      achievementsEyebrow: 'Proven Academic & Institutional Track Record',
+      achievementsTitle: 'Board Exam Toppers, Honours & Parent Voices',
+      achievementsSubtitle:
+        'Year after year, our scholars secure state ranks and admissions to premier institutions while our school is recognized for holistic innovation.',
+      contactEyebrow: 'Get in Touch · Visit Our Campus',
+      contactSubtitle:
+        'Have questions about admissions, bus routes, or curriculum streams? Reach out to our administrative desk or visit our campus Monday through Saturday.',
+      footerQuickLinksTitle: 'Quick Links',
+      footerContactTitle: 'Contact & Location',
+      footerFollowTitle: 'Follow Us',
+      footerFollowDescription:
+        'Stay connected with campus events, student achievements, and official updates across our social channels.',
+      footerCopyrightNote: 'All rights reserved.',
+      alumniPageTitle: 'Alumni of SRTians & Recent 5 Years Toppers',
+      alumniPageSubtitle:
+        'Celebrating our proud Doctors, Engineers, and academic distinction toppers who carry the SRT Universal School legacy across premier institutions.',
+      applyPageTitle: 'Online Student Admission Application',
+      applyPageSubtitle:
+        'Complete the official online registration form below. Our Admissions Office will review your application and assign your official admission number.',
+      viewPhotosButton: 'View Photos',
+      backToGalleryButton: 'Back to Campus Gallery',
+      backToHomeButton: 'Back to School Website'
+    }
+  } as GlobalCmsConfig,
   correspondent: {
     name: 'PRANAV.J',
     designation: 'Correspondent & Managing Trustee, SRT Universal School',

@@ -39,13 +39,16 @@ export const AchievementsAndNews: React.FC = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
             <div className="max-w-3xl space-y-3">
               <div className="text-xs font-semibold tracking-wider text-blue-800 dark:text-amber-400">
-                Proven Academic & Institutional Track Record
+                {config.globalCms?.sectionCopy?.achievementsEyebrow ||
+                  'Proven Academic & Institutional Track Record'}
               </div>
               <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
-                Board Exam Toppers, Honours & Parent Voices
+                {config.globalCms?.sectionCopy?.achievementsTitle ||
+                  'Board Exam Toppers, Honours & Parent Voices'}
               </h2>
               <p className="text-base text-slate-600 dark:text-slate-300">
-                Year after year, {config.name} scholars secure state ranks and admissions to premier institutions while our school is recognized for holistic innovation.
+                {config.globalCms?.sectionCopy?.achievementsSubtitle ||
+                  `Year after year, ${config.name} scholars secure state ranks and admissions to premier institutions while our school is recognized for holistic innovation.`}
               </p>
             </div>
 

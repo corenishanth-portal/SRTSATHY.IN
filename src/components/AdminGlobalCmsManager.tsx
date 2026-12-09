@@ -17,6 +17,7 @@ import {
   SCHOOL_CONFIG,
   type GlobalCmsNavLabels,
   type GlobalCmsSectionCopy,
+  type GlobalCmsSeoConfig,
   type SiteButtonLabels
 } from '../data/schoolData';
 import { processAndUploadImageToSupabase } from '../utils/imagePipeline';
@@ -26,7 +27,7 @@ interface AdminGlobalCmsManagerProps {
   onToast?: (msg: string) => void;
 }
 
-type CmsCategory = 'all' | 'branding' | 'labels' | 'copy' | 'contact';
+type CmsCategory = 'all' | 'branding' | 'labels' | 'copy' | 'contact' | 'seo';
 
 export const AdminGlobalCmsManager: React.FC<AdminGlobalCmsManagerProps> = ({ onToast }) => {
   const { config, updateConfig, saveConfig } = useSchoolConfig();
@@ -39,6 +40,7 @@ export const AdminGlobalCmsManager: React.FC<AdminGlobalCmsManagerProps> = ({ on
 
   const navLabels = config.globalCms?.navLabels || SCHOOL_CONFIG.globalCms.navLabels;
   const sectionCopy = config.globalCms?.sectionCopy || SCHOOL_CONFIG.globalCms.sectionCopy;
+  const seoConfig = config.globalCms?.seo || SCHOOL_CONFIG.globalCms.seo!;
   const buttonLabels = config.buttonLabels || SCHOOL_CONFIG.buttonLabels;
 
   const q = searchQuery.trim().toLowerCase();
@@ -124,10 +126,25 @@ export const AdminGlobalCmsManager: React.FC<AdminGlobalCmsManagerProps> = ({ on
     }));
   };
 
+  const updateSeoField = (key: keyof GlobalCmsSeoConfig, val: string) => {
+    updateConfig((prev) => ({
+      ...prev,
+      globalCms: {
+        navLabels: prev.globalCms?.navLabels || SCHOOL_CONFIG.globalCms.navLabels,
+        sectionCopy: prev.globalCms?.sectionCopy || SCHOOL_CONFIG.globalCms.sectionCopy,
+        seo: {
+          ...(prev.globalCms?.seo || SCHOOL_CONFIG.globalCms.seo!),
+          [key]: val
+        }
+      }
+    }));
+  };
+
   const showBranding = activeCategory === 'all' || activeCategory === 'branding';
   const showLabels = activeCategory === 'all' || activeCategory === 'labels';
   const showCopy = activeCategory === 'all' || activeCategory === 'copy';
   const showContact = activeCategory === 'all' || activeCategory === 'contact';
+  const showSeo = activeCategory === 'all' || activeCategory === 'seo';
 
   const navFields: { key: keyof GlobalCmsNavLabels; label: string; scope: string }[] = [
     { key: 'about', label: 'About Link', scope: 'Navbar · Footer Quick Links' },
@@ -243,7 +260,8 @@ export const AdminGlobalCmsManager: React.FC<AdminGlobalCmsManagerProps> = ({ on
               { id: 'branding', label: '1. School Branding', icon: Building2 },
               { id: 'labels', label: '2. Nav & Buttons', icon: Tag },
               { id: 'copy', label: '3. Multi-Page Copy', icon: Sparkles },
-              { id: 'contact', label: '4. Contact & Socials', icon: Phone }
+              { id: 'contact', label: '4. Contact & Socials', icon: Phone },
+              { id: 'seo', label: '5. SEO & Social Preview', icon: Globe }
             ].map((cat) => {
               const Icon = cat.icon;
               const active = activeCategory === cat.id;
@@ -566,6 +584,97 @@ export const AdminGlobalCmsManager: React.FC<AdminGlobalCmsManagerProps> = ({ on
                   />
                 </div>
               ))}
+          </div>
+        </section>
+      )}
+
+      {/* 5. SEARCH ENGINE OPTIMIZATION (SEO) & OPENGRAPH METADATA */}
+      {showSeo && (
+        <section className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="border-b border-slate-200 dark:border-slate-800 pb-3">
+            <h3 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+              5. Search Engine Optimization (SEO), Canonical URL &amp; OpenGraph Sharing
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Controls Google Search titles, meta descriptions, keywords, WhatsApp/Facebook preview image, and canonical URL tags across pages.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1 md:col-span-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Primary Google Search Title (&lt;title&gt;)
+                </label>
+                <span className="text-[10px] text-blue-800 dark:text-amber-400 font-medium">
+                  {seoConfig.siteTitle.length} chars · Recommended 55–70
+                </span>
+              </div>
+              <input
+                type="text"
+                value={seoConfig.siteTitle}
+                onChange={(e) => updateSeoField('siteTitle', e.target.value)}
+                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+              />
+            </div>
+
+            <div className="space-y-1 md:col-span-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Meta Description (Search Result Snippet)
+                </label>
+                <span className="text-[10px] text-blue-800 dark:text-amber-400 font-medium">
+                  {seoConfig.metaDescription.length} chars · Recommended 140–165
+                </span>
+              </div>
+              <textarea
+                rows={2}
+                value={seoConfig.metaDescription}
+                onChange={(e) => updateSeoField('metaDescription', e.target.value)}
+                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+              />
+            </div>
+
+            <div className="space-y-1 md:col-span-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Target Search Keywords
+                </label>
+                <span className="text-[10px] text-blue-800 dark:text-amber-400 font-medium">
+                  Google &amp; Bing Keywords Meta
+                </span>
+              </div>
+              <input
+                type="text"
+                value={seoConfig.keywords}
+                onChange={(e) => updateSeoField('keywords', e.target.value)}
+                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                Canonical Base Domain URL
+              </label>
+              <input
+                type="url"
+                value={seoConfig.canonicalBase}
+                onChange={(e) => updateSeoField('canonicalBase', e.target.value)}
+                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                Social Share Image URL (og:image)
+              </label>
+              <input
+                type="text"
+                value={seoConfig.ogImage}
+                onChange={(e) => updateSeoField('ogImage', e.target.value)}
+                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+              />
+            </div>
           </div>
         </section>
       )}

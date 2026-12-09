@@ -8,6 +8,7 @@ const hash = window.location.hash;
 
 const isClientOnlyRoute =
   path === '/admin' ||
+  path === '/apply' ||
   hash === '#admin' ||
   hash === '#apply-admission' ||
   hash === '#alumni-toppers' ||

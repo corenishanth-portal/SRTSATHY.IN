@@ -36,7 +36,18 @@ function parseEventGalleryHash(hash: string): string | null {
   }
 }
 
-const MainAppContent: React.FC = () => {
+function setMetaTag(attrName: 'name' | 'property', attrValue: string, content: string) {
+  const el = document.querySelector(`meta[${attrName}="${attrValue}"]`);
+  if (el && content) {
+    el.setAttribute('content', content);
+  }
+}
+
+interface MainAppContentProps {
+  initialRoute?: string;
+}
+
+const MainAppContent: React.FC<MainAppContentProps> = ({ initialRoute }) => {
   const { config, isAdminUnlocked } = useSchoolConfig();
 
   const [selectedEventAlbumId, setSelectedEventAlbumId] = useState<string | null>(() => {
@@ -47,11 +58,15 @@ const MainAppContent: React.FC = () => {
   const [viewMode, setViewMode] = useState<
     'public' | 'apply-admission' | 'alumni' | 'event-gallery' | 'admin'
   >(() => {
-    if (typeof window === 'undefined') return 'public';
+    if (typeof window === 'undefined') {
+      if (initialRoute === '/alumni') return 'alumni';
+      if (initialRoute === '/apply') return 'apply-admission';
+      return 'public';
+    }
     const path = window.location.pathname.replace(/\/+$/, '') || '/';
     if (path === '/admin' || window.location.hash === '#admin') return 'admin';
-    if (window.location.hash === '#apply-admission') return 'apply-admission';
-    if (window.location.hash === '#alumni-toppers') return 'alumni';
+    if (path === '/apply' || window.location.hash === '#apply-admission') return 'apply-admission';
+    if (path === '/alumni' || window.location.hash === '#alumni-toppers') return 'alumni';
     if (window.location.hash.startsWith('#event-gallery')) return 'event-gallery';
     try {
       if (
@@ -148,39 +163,122 @@ const MainAppContent: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewMode]);
 
-  // Update document title and robots directive per view (admin stays noindex, public stays index, follow)
+  // Sync document title, meta description, keywords, OpenGraph, Twitter, canonical URL & robots directive live
   useEffect(() => {
-    const robotsMeta = document.querySelector('meta[name="robots"]');
-    if (viewMode === 'admin') {
-      document.title = `Admin Control Center | ${config.name}`;
-      if (robotsMeta) {
-        robotsMeta.setAttribute('content', 'noindex, nofollow');
-      }
-    } else if (viewMode === 'apply-admission') {
-      document.title = `Online Admission Application | ${config.name}`;
-      if (robotsMeta) {
-        robotsMeta.setAttribute('content', 'index, follow');
-      }
-    } else if (viewMode === 'alumni') {
-      document.title = `Alumni & Recent 5 Years Toppers | ${config.name}`;
-      if (robotsMeta) {
-        robotsMeta.setAttribute('content', 'index, follow');
-      }
-    } else if (viewMode === 'event-gallery') {
-      document.title = `Event Photo Gallery | ${config.name}`;
-      if (robotsMeta) {
-        robotsMeta.setAttribute('content', 'index, follow');
-      }
-    } else {
-      document.title = `${config.name}, Sathyamangalam | Admissions ${config.academicYear}`;
-      if (robotsMeta) {
-        robotsMeta.setAttribute(
-          'content',
-          'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
-        );
+    const seo = config.globalCms?.seo;
+    const baseUrl = (seo?.canonicalBase || 'https://www.srtsathy.in').replace(/\/+$/, '');
+    const defaultTitle =
+      seo?.siteTitle || `${config.name}, Sathyamangalam | Admissions ${config.academicYear}`;
+    const defaultDesc =
+      seo?.metaDescription ||
+      `${config.officialRegisteredName} (Est. ${config.establishedYear}, UDISE: ${config.udiseCode}) in Sathyamangalam, Erode, Tamil Nadu.`;
+    const ogImg =
+      seo?.ogImage || `${baseUrl}/assets/images/hero_campus_main_1794568487684.jpg`;
+
+    const currentPath =
+      typeof window !== 'undefined'
+        ? window.location.pathname.replace(/\/+$/, '') || '/'
+        : '/';
+
+    let pageTitle = defaultTitle;
+    let pageDesc = defaultDesc;
+    let canonicalHref = currentPath === '/' ? `${baseUrl}/` : `${baseUrl}${currentPath}`;
+    let robotsDirective =
+      'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+
+    if (viewMode === 'public' && currentPath !== '/') {
+      const publicRouteMeta: Record<string, { title: string; desc: string }> = {
+        '/about': {
+          title: `About Us & Campus Showcase | ${config.name}, Sathyamangalam`,
+          desc: `Learn about ${config.officialRegisteredName} (Est. ${config.establishedYear}, UDISE: ${config.udiseCode}) in Sathyamangalam, our vision, campus showcase tour, and day-cum-residential education.`
+        },
+        '/admissions': {
+          title: `Admissions Open ${config.academicYear} | ${config.name}, Sathyamangalam`,
+          desc: `Apply online for Nursery / Pre-KG to Class 12 admissions at ${config.name}, Sathyamangalam. View admission steps, eligibility, documents, and download PDF forms.`
+        },
+        '/facilities': {
+          title: `Academics & Campus Facilities | ${config.name}, Sathyamangalam`,
+          desc: `Explore digital smart classrooms, Atal Tinkering Lab, science & computer labs, reading library, hostel boarding homes, and sports complex at ${config.name}.`
+        },
+        '/gallery': {
+          title: `Campus Photo Gallery & Events | ${config.name}, Sathyamangalam`,
+          desc: `View campus photos, Annual Day celebrations, Sports Meet highlights, and school event albums at ${config.name}, Sathyamangalam.`
+        },
+        '/contact': {
+          title: `Contact Us & Campus Location | ${config.name}, Sathyamangalam`,
+          desc: `Contact ${config.name} at ${config.contact.addressLine1}, ${config.contact.addressLine2}. Call ${config.contact.phoneAdmissions} or send an enquiry online.`
+        }
+      };
+      if (publicRouteMeta[currentPath]) {
+        pageTitle = publicRouteMeta[currentPath].title;
+        pageDesc = publicRouteMeta[currentPath].desc;
       }
     }
-  }, [viewMode, config.name, config.academicYear]);
+
+    if (viewMode === 'admin') {
+      pageTitle = `Admin Control Center | ${config.name}`;
+      canonicalHref = `${baseUrl}/admin`;
+      robotsDirective = 'noindex, nofollow';
+    } else if (viewMode === 'apply-admission') {
+      pageTitle = `Online Admission Application (${config.academicYear}) | ${config.name}`;
+      pageDesc = `Apply online for Nursery / Pre-KG to Class 12 admissions at ${config.name}, Sathyamangalam.`;
+      canonicalHref = `${baseUrl}/apply`;
+      robotsDirective = 'index, follow';
+    } else if (viewMode === 'alumni') {
+      pageTitle = `Alumni of SRTians & Recent 5 Years Toppers | ${config.name}`;
+      pageDesc = `Explore proud Doctors, Engineers, and recent Board Exam Toppers from ${config.name}, Sathyamangalam.`;
+      canonicalHref = `${baseUrl}/alumni`;
+      robotsDirective = 'index, follow';
+    } else if (viewMode === 'event-gallery') {
+      const album =
+        (selectedEventAlbumId
+          ? (config.eventGalleries || []).find((a) => a.id === selectedEventAlbumId)
+          : undefined) || config.eventGalleries?.[0];
+      pageTitle = album
+        ? `${album.title} · Campus Photo Gallery | ${config.name}`
+        : `Event Photo Gallery | ${config.name}`;
+      pageDesc = album?.description || defaultDesc;
+      canonicalHref = `${baseUrl}/gallery`;
+      robotsDirective = 'index, follow';
+    }
+
+    document.title = pageTitle;
+    setMetaTag('name', 'robots', robotsDirective);
+    setMetaTag('name', 'googlebot', viewMode === 'admin' ? 'noindex, nofollow' : 'index, follow');
+    setMetaTag('name', 'description', pageDesc);
+    if (seo?.keywords) {
+      setMetaTag('name', 'keywords', seo.keywords);
+    }
+    setMetaTag('name', 'author', config.name);
+
+    setMetaTag('property', 'og:site_name', config.name);
+    setMetaTag('property', 'og:url', canonicalHref);
+    setMetaTag('property', 'og:title', pageTitle);
+    setMetaTag('property', 'og:description', pageDesc);
+    setMetaTag('property', 'og:image', ogImg);
+
+    setMetaTag('name', 'twitter:title', pageTitle);
+    setMetaTag('name', 'twitter:description', pageDesc);
+    setMetaTag('name', 'twitter:image', ogImg);
+
+    const canonicalEl = document.querySelector('link[rel="canonical"]');
+    if (canonicalEl) {
+      canonicalEl.setAttribute('href', canonicalHref);
+    }
+  }, [
+    viewMode,
+    selectedEventAlbumId,
+    config.name,
+    config.officialRegisteredName,
+    config.establishedYear,
+    config.udiseCode,
+    config.academicYear,
+    config.contact.addressLine1,
+    config.contact.addressLine2,
+    config.contact.phoneAdmissions,
+    config.globalCms?.seo,
+    config.eventGalleries
+  ]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -383,10 +481,10 @@ const MainAppContent: React.FC = () => {
   );
 };
 
-export default function App() {
+export default function App({ initialRoute }: { initialRoute?: string } = {}) {
   return (
     <SchoolProvider>
-      <MainAppContent />
+      <MainAppContent initialRoute={initialRoute} />
     </SchoolProvider>
   );
 }

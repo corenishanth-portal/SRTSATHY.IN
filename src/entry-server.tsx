@@ -1,6 +1,6 @@
 import { renderToString } from 'react-dom/server';
 import App from './App.tsx';
 
-export function render(): string {
-  return renderToString(<App />);
+export function render(route = '/'): string {
+  return renderToString(<App initialRoute={route} />);
 }

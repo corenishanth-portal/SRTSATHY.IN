@@ -127,13 +127,13 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
 
   const logoSrc = config.logo || DEFAULT_SCHOOL_LOGO;
 
-  if (isStandalonePage && configLoading) {
+  if (isStandalonePage && configLoading && typeof window !== 'undefined') {
     return (
-      <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-5 sm:py-8 px-3 sm:px-6 lg:px-8 flex items-center justify-center">
+      <main className="min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-5 sm:py-8 px-3 sm:px-6 lg:px-8 flex items-center justify-center">
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm px-6 py-5 text-sm font-semibold text-slate-600 dark:text-slate-300">
           Checking admission portal status...
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -190,9 +190,9 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
     }
 
     return (
-      <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-5 sm:py-8 px-3 sm:px-6 lg:px-8">
+      <main className="min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-5 sm:py-8 px-3 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto space-y-6">{closedCard}</div>
-      </div>
+      </main>
     );
   }
 
@@ -566,8 +566,8 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
   }
 
   return (
-    <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-5 sm:py-8 px-3 sm:px-6 lg:px-8">
+    <main className="min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-5 sm:py-8 px-3 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto space-y-6">{formCard}</div>
-    </div>
+    </main>
   );
 };

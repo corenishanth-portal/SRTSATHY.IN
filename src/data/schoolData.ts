@@ -148,9 +148,18 @@ export interface GlobalCmsSectionCopy {
   backToHomeButton: string;
 }
 
+export interface GlobalCmsSeoConfig {
+  siteTitle: string;
+  metaDescription: string;
+  keywords: string;
+  ogImage: string;
+  canonicalBase: string;
+}
+
 export interface GlobalCmsConfig {
   navLabels: GlobalCmsNavLabels;
   sectionCopy: GlobalCmsSectionCopy;
+  seo?: GlobalCmsSeoConfig;
 }
 
 export interface SiteButtonLabels {
@@ -416,6 +425,15 @@ export const SCHOOL_CONFIG = {
       viewPhotosButton: 'View Photos',
       backToGalleryButton: 'Back to Campus Gallery',
       backToHomeButton: 'Back to School Website'
+    },
+    seo: {
+      siteTitle: 'SRT Universal School, Sathyamangalam | Best School in Sathyamangalam · Admissions Open',
+      metaDescription:
+        'SRT Universal School in Sathyamangalam, Erode, Tamil Nadu (Est. 1999) offers English-medium Nursery / Pre-KG to Class 12 education with smart classrooms, Atal Tinkering Lab, residential boarding, and online admissions.',
+      keywords:
+        'SRT Universal School, SRT School Sathyamangalam, SRT School, Best School in Sathyamangalam, SRT School Admissions, Matriculation School Erode, Sathyamangalam Day and Residential School, Nursery to Class 12',
+      ogImage: 'https://www.srtsathy.in/assets/images/hero_campus_main_1794568487684.jpg',
+      canonicalBase: 'https://www.srtsathy.in'
     }
   } as GlobalCmsConfig,
   correspondent: {

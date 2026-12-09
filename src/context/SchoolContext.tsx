@@ -118,6 +118,10 @@ function mergeSchoolConfig(parsed: Partial<SchoolConfigType> | null | undefined)
       sectionCopy: {
         ...SCHOOL_CONFIG.globalCms.sectionCopy,
         ...(parsed.globalCms?.sectionCopy || {})
+      },
+      seo: {
+        ...SCHOOL_CONFIG.globalCms.seo!,
+        ...(parsed.globalCms?.seo || {})
       }
     },
     correspondent: mergedCorrespondent,

@@ -18,6 +18,10 @@
       content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
     />
     <meta name="googlebot" content="index, follow" />
+    <meta name="geo.region" content="IN-TN" />
+    <meta name="geo.placename" content="Sathyamangalam, Erode, Tamil Nadu" />
+    <meta name="geo.position" content="11.4952;77.2264" />
+    <meta name="ICBM" content="11.4952, 77.2264" />
     <link rel="canonical" href="https://www.srtsathy.in/" />
 
     <!-- Open Graph / WhatsApp / Facebook Preview Tags -->
@@ -34,6 +38,8 @@
       property="og:image"
       content="https://www.srtsathy.in/assets/images/hero_campus_main_1794568487684.jpg"
     />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
       content="SRT Universal School Campus in Sathyamangalam, Erode, Tamil Nadu"
@@ -51,8 +57,9 @@
       content="https://www.srtsathy.in/assets/images/hero_campus_main_1794568487684.jpg"
     />
 
-    <!-- Official Circular Highlighted School Logo Favicon -->
+    <!-- Official Circular Highlighted School Logo Favicon & PWA Manifest -->
     <meta name="theme-color" content="#0f172a" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="256x256" href="/favicon-circle.png?v=3" />
     <link rel="shortcut icon" type="image/png" href="/favicon-circle.png?v=3" />
     <link rel="apple-touch-icon" href="/favicon-circle.png?v=3" />
@@ -71,53 +78,118 @@
       rel="stylesheet"
     />
 
-    <!-- Schema.org Structured Data for School & EducationalOrganization -->
+    <!-- Schema.org Structured Data Graph (WebSite + School + FAQPage) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": ["School", "EducationalOrganization"],
-        "@id": "https://www.srtsathy.in/#organization",
-        "name": "SRT Universal School",
-        "legalName": "SRT Universal Matriculation Higher Secondary School",
-        "alternateName": [
-          "SRT School",
-          "SRT School Sathyamangalam",
-          "SRT Universal Matriculation Higher Secondary School"
-        ],
-        "url": "https://www.srtsathy.in/",
-        "logo": "https://www.srtsathy.in/favicon-circle.png",
-        "image": "https://www.srtsathy.in/assets/images/hero_campus_main_1794568487684.jpg",
-        "foundingDate": "1999",
-        "description": "SRT Universal School (Est. 1999) in Sathyamangalam, Erode District, Tamil Nadu is a private co-educational day-cum-residential school offering Nursery / Pre-KG to Class 12 English-medium education with smart classrooms, Atal Tinkering Lab, library, and sports facilities.",
-        "founder": {
-          "@type": "Person",
-          "name": "PRANAV.J",
-          "jobTitle": "Correspondent & Managing Trustee"
-        },
-        "address": {
-          "@type": "PostalAddress",
-          "streetAddress": "SRT Gardens, SH-15, Mettupalayam Road, Konamoolai / South Rangasamuthram",
-          "addressLocality": "Sathyamangalam",
-          "addressRegion": "Tamil Nadu",
-          "postalCode": "638402",
-          "addressCountry": "IN"
-        },
-        "geo": {
-          "@type": "GeoCoordinates",
-          "latitude": 11.4952,
-          "longitude": 77.2264
-        },
-        "areaServed": [
-          "Sathyamangalam",
-          "Erode",
-          "Tamil Nadu"
-        ],
-        "telephone": "+91-94433-23000",
-        "email": "admissions@srtuniversalschool.edu.in",
-        "sameAs": [
-          "https://facebook.com/srtuniversalschool",
-          "https://instagram.com/srtuniversalschool",
-          "https://youtube.com/@srtuniversalschool"
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://www.srtsathy.in/#website",
+            "url": "https://www.srtsathy.in/",
+            "name": "SRT Universal School",
+            "alternateName": ["SRT School Sathyamangalam", "SRT Universal Matriculation Higher Secondary School"],
+            "inLanguage": "en-IN",
+            "publisher": {
+              "@id": "https://www.srtsathy.in/#organization"
+            }
+          },
+          {
+            "@type": ["School", "EducationalOrganization"],
+            "@id": "https://www.srtsathy.in/#organization",
+            "name": "SRT Universal School",
+            "legalName": "SRT Universal Matriculation Higher Secondary School",
+            "alternateName": [
+              "SRT School",
+              "SRT School Sathyamangalam",
+              "SRT Universal Matriculation Higher Secondary School"
+            ],
+            "url": "https://www.srtsathy.in/",
+            "logo": "https://www.srtsathy.in/favicon-circle.png",
+            "image": "https://www.srtsathy.in/assets/images/hero_campus_main_1794568487684.jpg",
+            "foundingDate": "1999",
+            "description": "SRT Universal School (Est. 1999, UDISE: 33101601003) in Sathyamangalam, Erode District, Tamil Nadu is a private co-educational day-cum-residential school offering Nursery / Pre-KG to Class 12 English-medium education with smart classrooms, Atal Tinkering Lab, library, and sports facilities.",
+            "founder": {
+              "@type": "Person",
+              "name": "PRANAV.J",
+              "jobTitle": "Correspondent & Managing Trustee"
+            },
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "SRT Gardens, SH-15, Mettupalayam Road, Konamoolai / South Rangasamuthram",
+              "addressLocality": "Sathyamangalam",
+              "addressRegion": "Tamil Nadu",
+              "postalCode": "638402",
+              "addressCountry": "IN"
+            },
+            "geo": {
+              "@type": "GeoCoordinates",
+              "latitude": 11.4952,
+              "longitude": 77.2264
+            },
+            "hasMap": "https://maps.google.com/maps?q=11.4952,77.2264",
+            "openingHoursSpecification": [
+              {
+                "@type": "OpeningHoursSpecification",
+                "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+                "opens": "08:30",
+                "closes": "16:30"
+              }
+            ],
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "telephone": "+91-94433-23000",
+              "contactType": "admissions",
+              "areaServed": "IN",
+              "availableLanguage": ["English", "Tamil"]
+            },
+            "areaServed": ["Sathyamangalam", "Erode", "Gobichettipalayam", "Mettupalayam", "Tamil Nadu"],
+            "telephone": "+91-94433-23000",
+            "email": "admissions@srtuniversalschool.edu.in",
+            "sameAs": [
+              "https://facebook.com/srtuniversalschool",
+              "https://instagram.com/srtuniversalschool",
+              "https://youtube.com/@srtuniversalschool"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://www.srtsathy.in/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Which classes are offered at SRT Universal School, Sathyamangalam?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "SRT Universal School offers English-medium education from Nursery / Pre-KG up to Class 12 (Higher Secondary) with both Day Scholar and Residential Boarding options."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Where is SRT Universal School located?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "The school is situated at SRT Gardens, SH-15, Mettupalayam Road, Konamoolai / South Rangasamuthram, Sathyamangalam, Erode District, Tamil Nadu 638402."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How can parents apply for admissions at SRT Universal School?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Parents can submit the Online Admission Application directly at https://www.srtsathy.in/apply, download the official Admission Form and Prospectus PDFs, or call +91 94433 23000."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What facilities are available on the SRT Universal School campus?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "The campus features interactive digital smart classrooms, an Atal Tinkering Lab (STEM & Robotics), science and computer labs, central reading library, safe hostel boarding homes, GPS-enabled school buses, and an outdoor athletics complex."
+                }
+              }
+            ]
+          }
         ]
       }
     </script>
@@ -134,11 +206,13 @@
           Call +91 94433 23000 for admissions.
         </p>
         <nav>
-          <a href="#about">About SRT Universal School</a> |
-          <a href="#admissions">Admissions</a> |
-          <a href="#academics">Academics &amp; Facilities</a> |
-          <a href="#gallery">Campus Gallery</a> |
-          <a href="#contact">Contact &amp; Location</a>
+          <a href="/about">About SRT Universal School</a> |
+          <a href="/admissions">Admissions</a> |
+          <a href="/apply">Apply Online</a> |
+          <a href="/facilities">Academics &amp; Facilities</a> |
+          <a href="/alumni">Alumni &amp; Toppers</a> |
+          <a href="/gallery">Campus Gallery</a> |
+          <a href="/contact">Contact &amp; Location</a>
         </nav>
       </main>
     </noscript>

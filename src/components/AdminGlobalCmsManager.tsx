@@ -341,6 +341,7 @@ export const AdminGlobalCmsManager: React.FC<AdminGlobalCmsManagerProps> = ({ on
               { key: 'establishedYear', label: 'Established Year', scope: 'About · Prospectus' },
               { key: 'boardAndMedium', label: 'Board & Medium', scope: 'Admissions · Footer · PDF' },
               { key: 'classesOffered', label: 'Classes Offered', scope: 'Admissions · Footer · PDF' },
+              { key: 'studentTeacherRatio', label: 'Student–Teacher Ratio', scope: 'Hero · About · Facilities · PDFs' },
               { key: 'affiliationCode', label: 'Affiliation / Reg. Line', scope: 'About · Footer' }
             ]
               .filter((f) => matchesSearch(f.label, f.scope, String(config[f.key as keyof typeof config] || '')))

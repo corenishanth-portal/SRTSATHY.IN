@@ -276,6 +276,39 @@ export interface AdditionalDetailItem {
   value: string;
 }
 
+export type AdvertisementDestination =
+  | 'apply-admission'
+  | 'alumni-toppers'
+  | 'event-gallery'
+  | 'about'
+  | 'campus-showcase'
+  | 'latest-events'
+  | 'why-srt'
+  | 'admissions'
+  | 'academics'
+  | 'gallery'
+  | 'achievements'
+  | 'news'
+  | 'contact'
+  | 'social-media';
+
+export const AD_DESTINATION_OPTIONS: { value: AdvertisementDestination; label: string }[] = [
+  { value: 'apply-admission', label: 'Full-Page Online Admission Form' },
+  { value: 'alumni-toppers', label: 'Alumni & Recent Toppers Page' },
+  { value: 'event-gallery', label: 'Full Event Photo Gallery Page' },
+  { value: 'latest-events', label: 'LATEST CELEBRATION · Event Videos' },
+  { value: 'campus-showcase', label: 'Overall Campus Showcase Tour Video' },
+  { value: 'admissions', label: 'Admissions & PDF Form Section' },
+  { value: 'about', label: 'About School Section' },
+  { value: 'why-srt', label: 'Why Choose SRT Section' },
+  { value: 'academics', label: 'Academics & Facilities Section' },
+  { value: 'gallery', label: 'Events & Photo Gallery Section' },
+  { value: 'achievements', label: 'Achievements & Board Toppers Section' },
+  { value: 'news', label: 'Latest News & Notices Section' },
+  { value: 'contact', label: 'Contact & Live Map Section' },
+  { value: 'social-media', label: 'Social Media Hub Section' }
+];
+
 export interface AdvertisementItem {
   id: string;
   badgeText: string;
@@ -285,7 +318,7 @@ export interface AdvertisementItem {
   image: string;
   highlightText: string;
   ctaText: string;
-  ctaTarget: 'apply-admission' | 'admissions' | 'contact' | 'academics' | 'gallery';
+  ctaTarget: AdvertisementDestination;
   active: boolean;
 }
 
@@ -345,7 +378,7 @@ export const SCHOOL_CONFIG = {
   establishedYear: '1999',
   udiseCode: '33101601003',
   schoolType: 'Co-educational, Private Unaided (Day-cum-Residential School)',
-  studentTeacherRatio: 'Approximately 26:1 (~577 students supported by 22 qualified teachers)',
+  studentTeacherRatio: 'Approximately 25:1 (~577 students supported by 22 qualified teachers)',
   logo: DEFAULT_SCHOOL_LOGO,
   tagline: 'Inspiring Young Minds Through Excellence, Integrity & Innovation Since 1999',
   academicYear: '2026–2027',
@@ -492,7 +525,7 @@ export const SCHOOL_CONFIG = {
       description:
         'Our classrooms are equipped with digital boards, projectors, functional computers, a dedicated school library with reading corner, and an official Atal Tinkering Lab to spark scientific innovation.',
       image: IMG_ROBOTICS,
-      highlightText: '26:1 Student–Teacher Ratio · 22 Qualified Educators',
+      highlightText: '25:1 Student–Teacher Ratio · 22 Qualified Educators',
       ctaText: 'Explore Campus Facilities',
       ctaTarget: 'academics',
       active: true
@@ -555,7 +588,7 @@ export const SCHOOL_CONFIG = {
       bg_color: '#020617',
       blurred_fill: false,
       overlay_opacity: 55,
-      subtitle: 'Digital Smart Classrooms & Atal Tinkering Lab · 26:1 Student-Teacher Ratio',
+      subtitle: 'Digital Smart Classrooms & Atal Tinkering Lab · 25:1 Student-Teacher Ratio',
       title: 'Where Curiosity Transforms Into Lifelong Mastery',
       description:
         'Equipped with digital boards, projectors, functional computer labs, a dedicated school library & reading corner, and an Atal Tinkering Lab for experiential STEM learning.',
@@ -580,13 +613,13 @@ export const SCHOOL_CONFIG = {
   about: {
     historyTitle: 'A Legacy of Educational Excellence in Sathyamangalam Since 1999',
     historyText:
-      'SRT Universal School (officially registered as SRT Universal Matriculation Higher Secondary School) is a private, co-educational day-cum-residential school in Sathyamangalam, Erode district, Tamil Nadu. Established in 1999—founded in the golden jubilee year of SRT Bus Transport—our campus is surrounded by lush greenery inside SRT Gardens on SH-15, Mettupalayam Road, Konamoolai / South Rangasamuthram. Under the leadership of Correspondent PRANAV.J, we deliver English-medium Tamil Nadu State Board (Matriculation) education from Nursery / Pre-KG up to Class 12 (Higher Secondary) with an approximate 26:1 student-teacher ratio (~577 students supported by 22 qualified teachers).',
+      'SRT Universal School (officially registered as SRT Universal Matriculation Higher Secondary School) is a private, co-educational day-cum-residential school in Sathyamangalam, Erode district, Tamil Nadu. Established in 1999—founded in the golden jubilee year of SRT Bus Transport—our campus is surrounded by lush greenery inside SRT Gardens on SH-15, Mettupalayam Road, Konamoolai / South Rangasamuthram. Under the leadership of Correspondent PRANAV.J, we deliver English-medium Tamil Nadu State Board (Matriculation) education from Nursery / Pre-KG up to Class 12 (Higher Secondary) with an approximate 25:1 student-teacher ratio (~577 students supported by 22 qualified teachers).',
     vision:
       'To empower every student with intellectual curiosity, ethical leadership, scientific temper, and compassionate citizenship in a green, technology-enabled day-cum-residential environment.',
     mission: [
       'Deliver strong English-medium Tamil Nadu State Board (Matriculation) conceptual mastery from Nursery / Pre-KG through Class 12 (Higher Secondary).',
       'Provide safe, caring residential / boarding accommodation with pastoral care for outstation students alongside digital classrooms and an Atal Tinkering Lab.',
-      'Foster physical fitness, reading habits, and moral character through our outdoor sports playground, school library, and personalized 26:1 faculty mentorship.'
+      'Foster physical fitness, reading habits, and moral character through our outdoor sports playground, school library, and personalized 25:1 faculty mentorship.'
     ],
     keyHighlights: [
       { label: 'Established', value: '1999 (SRT Golden Jubilee)' },
@@ -629,7 +662,7 @@ export const SCHOOL_CONFIG = {
     {
       id: 'add-7',
       label: 'Student–Teacher Ratio',
-      value: 'Approx. 26:1 (~577 Students & 22 Qualified Teachers)'
+      value: 'Approx. 25:1 (~577 Students & 22 Qualified Teachers)'
     },
     {
       id: 'add-8',
@@ -661,10 +694,10 @@ export const SCHOOL_CONFIG = {
     {
       id: 'teachers',
       number: '01',
-      title: 'Qualified Faculty & 26:1 Student–Teacher Ratio',
+      title: 'Qualified Faculty & 25:1 Student–Teacher Ratio',
       description:
         'Supported by 22 qualified and dedicated educators for around 577 students (per UDISE records), ensuring personal academic attention and mentorship from Pre-KG to Class 12.',
-      metric: 'Approx. 26:1 Student–Teacher Ratio · Personalized Mentoring',
+      metric: 'Approx. 25:1 Student–Teacher Ratio · Personalized Mentoring',
       iconName: 'GraduationCap',
       featured: true
     },
@@ -728,7 +761,7 @@ export const SCHOOL_CONFIG = {
       label: 'Qualified Teachers',
       value: 22,
       suffix: '+',
-      detail: 'Approximately 26:1 student–teacher ratio (per UDISE records)'
+      detail: 'Approximately 25:1 student–teacher ratio (per UDISE records)'
     },
     {
       id: 'years',
@@ -902,16 +935,16 @@ export const SCHOOL_CONFIG = {
       title: 'Digital Boards, Projectors & Computer-Enabled Smart Classrooms',
       subtitle: 'Nursery / Pre-KG to Class 12 · English Medium Matriculation',
       description:
-        'Classrooms at SRT Universal School are well-ventilated and equipped with digital boards, projectors, and functional computers for interactive digital learning (per iCBSE & UDISE records). With an approximate 26:1 student–teacher ratio, every learner receives focused guidance.',
+        'Classrooms at SRT Universal School are well-ventilated and equipped with digital boards, projectors, and functional computers for interactive digital learning (per iCBSE & UDISE records). With an approximate 25:1 student–teacher ratio, every learner receives focused guidance.',
       image: IMG_CLASSROOM,
       highlights: [
         'Digital Smart Boards & Projectors for visual concept mastery',
         'Functional Computer Workstations for practical digital literacy',
-        'Approximate 26:1 Student–Teacher ratio (~577 students & 22 teachers)',
+        'Approximate 25:1 Student–Teacher ratio (~577 students & 22 teachers)',
         'English-medium instruction across Tamil Nadu State Board (Matriculation)'
       ],
       timings: 'Monday – Saturday: 8:30 AM – 5:00 PM (Closed on Sundays)',
-      capacity: 'Approx. 26:1 Student–Teacher Ratio across Pre-KG to Class 12'
+      capacity: 'Approx. 25:1 Student–Teacher Ratio across Pre-KG to Class 12'
     },
     {
       id: 'labs',
@@ -1149,7 +1182,7 @@ export const SCHOOL_CONFIG = {
       studentDetails: 'Parents of Pranav S. (Class XI) & Diya S. (Class VI)',
       relationship: 'SRT Parents from Sathyamangalam',
       quote:
-        'With the 26:1 student–teacher ratio at SRT Universal School, every teacher knows our children personally. The digital classrooms and Atal Tinkering Lab have built tremendous scientific curiosity and stage confidence.',
+        'With the 25:1 student–teacher ratio at SRT Universal School, every teacher knows our children personally. The digital classrooms and Atal Tinkering Lab have built tremendous scientific curiosity and stage confidence.',
       outcome: '98.4% in Class X Matriculation Boards & ATL Science Winner'
     },
     {

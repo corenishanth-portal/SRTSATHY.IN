@@ -183,7 +183,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                     100% Board Results
                   </span>
                   <span className="px-3 py-1.5 rounded-lg bg-slate-900/75 border border-white/15 text-slate-100 font-semibold backdrop-blur-xs">
-                    26:1 Student-Teacher Ratio
+                    {(config.studentTeacherRatio?.match(/\b\d+\s*:\s*\d+\b/)?.[0] || '25:1').replace(/\s+/g, '')}{' '}
+                    Student-Teacher Ratio
                   </span>
                 </div>
 

@@ -170,7 +170,9 @@ export const SchoolLogoShowcaseModal: React.FC<SchoolLogoShowcaseModalProps> = (
                 <span>Grades &amp; Faculty Ratio</span>
               </div>
               <div className="text-xs text-white font-semibold">Pre-KG up to Class 12</div>
-              <div className="text-[11px] text-slate-300">Approx. 26:1 (~577 Students, 22 Teachers)</div>
+              <div className="text-[11px] text-slate-300">
+                {config.studentTeacherRatio || 'Approx. 25:1 (~577 Students, 22 Teachers)'}
+              </div>
             </div>
 
             <div className="p-3 sm:p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-1 min-w-0">

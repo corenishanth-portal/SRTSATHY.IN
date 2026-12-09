@@ -474,6 +474,9 @@ const MainAppContent: React.FC<MainAppContentProps> = ({ initialRoute }) => {
               }
             }}
             onApplyForAdmission={handleOpenAdmissionQuestionPage}
+            onOpenAlumniPage={handleOpenAlumniPage}
+            onOpenEventGalleryPage={handleOpenEventGalleryPage}
+            onNavigateSection={handleNavbarNavigate}
           />
         </div>
       )}

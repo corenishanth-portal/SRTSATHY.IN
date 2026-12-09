@@ -1093,7 +1093,7 @@ export function generateSchoolProspectusPdf(params: {
     `Board & Medium     : ${params.boardAndMedium}`,
     `Grades Offered     : ${params.classesOffered}`,
     `School Type        : ${params.schoolType || 'Co-educational, Private Unaided (Day-cum-Residential)'}`,
-    `Student-Teacher    : ${params.studentTeacherRatio || 'Approx. 26:1 (~577 students & 22 qualified teachers)'}`,
+    `Student-Teacher    : ${params.studentTeacherRatio || 'Approx. 25:1 (~577 students & 22 qualified teachers)'}`,
     '----------------------------------------------------------------------------------------',
     'CAMPUS & FACILITIES OVERVIEW:',
     ' * Boarding & Hostel : Residential / boarding facilities with living accommodation & pastoral care.',

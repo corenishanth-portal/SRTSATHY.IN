@@ -217,7 +217,10 @@ export const AboutAndStats: React.FC = () => {
 
           {/* 1. OVERALL CAMPUS VIDEO THEATER (Autoplay · No Pause Button · Arrows · Likes · Auto-Advance on End) */}
           {activeCampusVideo && (
-            <div className="rounded-3xl bg-slate-950 text-white border border-amber-400/35 shadow-2xl overflow-hidden">
+            <div
+              id="campus-showcase"
+              className="scroll-mt-20 rounded-3xl bg-slate-950 text-white border border-amber-400/35 shadow-2xl overflow-hidden"
+            >
               <div className="px-5 sm:px-8 py-4 sm:py-5 border-b border-white/10 bg-gradient-to-r from-blue-950 via-slate-950 to-slate-900 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/45 text-amber-300 flex items-center justify-center shrink-0">
@@ -365,7 +368,10 @@ export const AboutAndStats: React.FC = () => {
 
           {/* 2. LATEST EVENTS VIDEO PLAYER CAROUSEL (Inline YouTube Video Embed Player · Slide With Arrows) */}
           {activeEventVideo && (
-            <div className="rounded-3xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-5 sm:p-8 space-y-5 shadow-xs">
+            <div
+              id="latest-events"
+              className="scroll-mt-20 rounded-3xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-5 sm:p-8 space-y-5 shadow-xs"
+            >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1 min-w-0">
                   <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-blue-900 dark:text-amber-400">

@@ -16,6 +16,8 @@ import { useSchoolConfig } from '../context/schoolContextCore';
 import {
   SCHOOL_CONFIG,
   DEFAULT_SCHOOL_LOGO,
+  AD_DESTINATION_OPTIONS,
+  type AdvertisementDestination,
   type AdvertisementItem,
   type ApplicationFormTemplateField
 } from '../data/schoolData';
@@ -458,15 +460,15 @@ export const AdminUpgradesAndPdfManager: React.FC<AdminUpgradesAndPdfManagerProp
                 <select
                   value={adCtaTarget}
                   onChange={(e) =>
-                    setAdCtaTarget(e.target.value as AdvertisementItem['ctaTarget'])
+                    setAdCtaTarget(e.target.value as AdvertisementDestination)
                   }
                   className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
                 >
-                  <option value="apply-admission">Full-Page Online Admission Form</option>
-                  <option value="admissions">Admissions &amp; PDF Form Section</option>
-                  <option value="academics">Academics &amp; Facilities Section</option>
-                  <option value="contact">Contact &amp; Live Map Section</option>
-                  <option value="gallery">Events &amp; Photo Gallery Section</option>
+                  {AD_DESTINATION_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -597,39 +599,75 @@ export const AdminUpgradesAndPdfManager: React.FC<AdminUpgradesAndPdfManagerProp
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-                  <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-200 dark:bg-slate-800 text-xs font-semibold cursor-pointer">
-                    <Upload className="w-3 h-3" />
-                    <span>Change Photo</span>
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-200 dark:bg-slate-800 text-xs font-semibold cursor-pointer">
+                      <Upload className="w-3 h-3" />
+                      <span>Change Photo</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) =>
+                          handleImageFileUpload(e, (dataUrl) => {
+                            updateConfig((prev) => {
+                              const next = [...(prev.advertisements || [])];
+                              next[idx] = { ...next[idx], image: dataUrl };
+                              return { ...prev, advertisements: next };
+                            });
+                          })
+                        }
+                      />
+                    </label>
                     <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) =>
-                        handleImageFileUpload(e, (dataUrl) => {
-                          updateConfig((prev) => {
-                            const next = [...(prev.advertisements || [])];
-                            next[idx] = { ...next[idx], image: dataUrl };
-                            return { ...prev, advertisements: next };
-                          });
-                        })
-                      }
+                      type="text"
+                      value={ad.highlightText}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        updateConfig((prev) => {
+                          const next = [...(prev.advertisements || [])];
+                          next[idx] = { ...next[idx], highlightText: val };
+                          return { ...prev, advertisements: next };
+                        });
+                      }}
+                      placeholder="Highlight text"
+                      className="flex-1 px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
                     />
-                  </label>
-                  <input
-                    type="text"
-                    value={ad.highlightText}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      updateConfig((prev) => {
-                        const next = [...(prev.advertisements || [])];
-                        next[idx] = { ...next[idx], highlightText: val };
-                        return { ...prev, advertisements: next };
-                      });
-                    }}
-                    placeholder="Highlight text"
-                    className="flex-1 px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
-                  />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={ad.ctaText}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        updateConfig((prev) => {
+                          const next = [...(prev.advertisements || [])];
+                          next[idx] = { ...next[idx], ctaText: val };
+                          return { ...prev, advertisements: next };
+                        });
+                      }}
+                      placeholder="Action Button Label"
+                      className="w-full px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+                    />
+                    <select
+                      value={ad.ctaTarget}
+                      onChange={(e) => {
+                        const val = e.target.value as AdvertisementDestination;
+                        updateConfig((prev) => {
+                          const next = [...(prev.advertisements || [])];
+                          next[idx] = { ...next[idx], ctaTarget: val };
+                          return { ...prev, advertisements: next };
+                        });
+                      }}
+                      className="w-full px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+                    >
+                      {AD_DESTINATION_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
             ))}

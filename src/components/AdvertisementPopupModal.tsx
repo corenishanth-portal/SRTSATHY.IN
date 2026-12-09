@@ -21,6 +21,9 @@ interface AdvertisementPopupModalProps {
   currentAdIndex: number;
   onSelectAdIndex: (index: number) => void;
   onApplyForAdmission?: () => void;
+  onOpenAlumniPage?: () => void;
+  onOpenEventGalleryPage?: (albumId: string) => void;
+  onNavigateSection?: (sectionId: string) => void;
 }
 
 export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = ({
@@ -29,7 +32,10 @@ export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = (
   activeAds,
   currentAdIndex,
   onSelectAdIndex,
-  onApplyForAdmission
+  onApplyForAdmission,
+  onOpenAlumniPage,
+  onOpenEventGalleryPage,
+  onNavigateSection
 }) => {
   const { config } = useSchoolConfig();
 
@@ -49,16 +55,35 @@ export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = (
 
   const handleCtaAction = () => {
     onClose();
-    if (
-      currentAd.ctaTarget === 'apply-admission' &&
-      onApplyForAdmission &&
-      config.permissions.admissionsOpen
-    ) {
-      onApplyForAdmission();
-      return;
+    if (currentAd.ctaTarget === 'apply-admission') {
+      if (onApplyForAdmission && config.permissions.admissionsOpen) {
+        onApplyForAdmission();
+        return;
+      }
+      if (onNavigateSection) {
+        onNavigateSection('admissions');
+        return;
+      }
+    }
+    if (currentAd.ctaTarget === 'alumni-toppers') {
+      if (onOpenAlumniPage) {
+        onOpenAlumniPage();
+        return;
+      }
+    }
+    if (currentAd.ctaTarget === 'event-gallery') {
+      const firstAlbumId = config.eventGalleries?.[0]?.id;
+      if (onOpenEventGalleryPage && firstAlbumId) {
+        onOpenEventGalleryPage(firstAlbumId);
+        return;
+      }
     }
     const targetId =
       currentAd.ctaTarget === 'apply-admission' ? 'admissions' : currentAd.ctaTarget;
+    if (onNavigateSection) {
+      onNavigateSection(targetId);
+      return;
+    }
     const el = document.getElementById(targetId);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });

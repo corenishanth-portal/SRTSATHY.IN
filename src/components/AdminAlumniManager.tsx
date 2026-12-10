@@ -1,12 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Award,
   BookOpen,
   Check,
+  CheckCircle2,
   Copy,
   Cpu,
   Database,
+  Loader2,
   Plus,
+  RefreshCw,
   Save,
   Star,
   Stethoscope,
@@ -16,8 +19,8 @@ import {
 import { useSchoolConfig } from '../context/schoolContextCore';
 import { useImageCropper } from '../context/imageCropperCore';
 import type { AlumniProfile, RecentYearTopper } from '../data/schoolData';
+import { deleteImageFromSupabase, isSupabaseConfigured, supabase } from '../lib/supabase';
 import { processAndUploadImageToSupabase } from '../utils/imagePipeline';
-import { EditableSectionCard } from './EditableSectionCard';
 import { SafeImage } from './SafeImage';
 
 interface AdminAlumniManagerProps {
@@ -25,6 +28,14 @@ interface AdminAlumniManagerProps {
 }
 
 type AlumniAdminTab = 'doctors' | 'engineers' | 'toppers';
+
+interface AlumniTableStatus {
+  alumni_doctors: number | null;
+  alumni_engineers: number | null;
+  recent_toppers: number | null;
+  error: string | null;
+  checking: boolean;
+}
 
 const ALUMNI_TABLES_SQL = `-- Run once in Supabase Dashboard -> SQL Editor
 create table if not exists public.alumni_doctors (
@@ -84,7 +95,15 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
 
   const [activeTab, setActiveTab] = useState<AlumniAdminTab>('doctors');
   const [syncingTables, setSyncingTables] = useState(false);
+  const [savingEdits, setSavingEdits] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
+  const [tableStatus, setTableStatus] = useState<AlumniTableStatus>({
+    alumni_doctors: null,
+    alumni_engineers: null,
+    recent_toppers: null,
+    error: null,
+    checking: isSupabaseConfigured
+  });
 
   // Add Doctor / Engineer draft state
   const [newName, setNewName] = useState('');
@@ -106,13 +125,81 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
   const [topperDescription, setTopperDescription] = useState('');
   const [topperPhoto, setTopperPhoto] = useState('');
 
-  const notify = (msg: string) => {
-    onToast?.(msg);
+  const notify = useCallback((msg: string) => onToast?.(msg), [onToast]);
+
+  const checkLiveAlumniTables = useCallback(async () => {
+    if (!supabase) {
+      setTableStatus({
+        alumni_doctors: null,
+        alumni_engineers: null,
+        recent_toppers: null,
+        error: 'Supabase is not configured.',
+        checking: false
+      });
+      return null;
+    }
+
+    setTableStatus((prev) => ({ ...prev, checking: true, error: null }));
+    const [docRes, engRes, topRes] = await Promise.all([
+      supabase.from('alumni_doctors').select('id', { count: 'exact', head: true }),
+      supabase.from('alumni_engineers').select('id', { count: 'exact', head: true }),
+      supabase.from('recent_toppers').select('id', { count: 'exact', head: true })
+    ]);
+
+    const firstErr = docRes.error || engRes.error || topRes.error;
+    const status: AlumniTableStatus = {
+      alumni_doctors: docRes.error ? null : (docRes.count ?? 0),
+      alumni_engineers: engRes.error ? null : (engRes.count ?? 0),
+      recent_toppers: topRes.error ? null : (topRes.count ?? 0),
+      error: firstErr ? firstErr.message : null,
+      checking: false
+    };
+    setTableStatus(status);
+    return status;
+  }, []);
+
+  // Verify DB tables on mount & auto-sync once if any table exists with 0 rows while config has records
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const counts = await checkLiveAlumniTables();
+      if (!active || !counts || counts.error) return;
+
+      const needsInitialSync =
+        (counts.alumni_doctors === 0 && (config.alumniDoctors?.length || 0) > 0) ||
+        (counts.alumni_engineers === 0 && (config.alumniEngineers?.length || 0) > 0) ||
+        (counts.recent_toppers === 0 && (config.recentToppers?.length || 0) > 0) ||
+        !config.permissions?.useDedicatedAlumniTables;
+
+      if (needsInitialSync) {
+        await syncAlumniToDedicatedTables();
+        if (active) {
+          await checkLiveAlumniTables();
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const persistAndRefresh = async (nextConfig: typeof config, successMsg: string) => {
+    setSavingEdits(true);
+    const { error } = await saveConfig(nextConfig);
+    await checkLiveAlumniTables();
+    setSavingEdits(false);
+    if (error) {
+      notify(`Save failed: ${error}`);
+      return false;
+    }
+    notify(successMsg);
+    return true;
   };
 
   const handlePhotoUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    onLoaded: (url: string) => void
+    onLoaded: (url: string) => Promise<void> | void
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -123,11 +210,10 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
       return;
     }
 
-    notify('Optimizing alumni photo to WebP & saving to preview...');
+    notify('Optimizing photo to WebP & saving to Supabase...');
     try {
       const result = await processAndUploadImageToSupabase(cropped, 'toppers');
-      onLoaded(result.publicUrl);
-      notify(`Photo ready (${result.optimizedSizeKb} KB WebP). Click Save Changes to persist.`);
+      await onLoaded(result.publicUrl);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Photo upload failed.');
     } finally {
@@ -173,13 +259,13 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
     };
 
     updateConfig(() => nextConfig);
-    await saveConfig(nextConfig);
-    resetAlumniForm();
-    notify(
-      `${category === 'doctors' ? 'Doctor' : 'Engineer'} added${
-        entry.topPriority ? ' (Top Priority enabled for Hero slide)' : ''
-      } and saved.`
+    const ok = await persistAndRefresh(
+      nextConfig,
+      `${category === 'doctors' ? 'Doctor' : 'Engineer'} added and saved to Supabase table!`
     );
+    if (ok) {
+      resetAlumniForm();
+    }
   };
 
   const handleAddYear = async () => {
@@ -194,8 +280,7 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
     updateConfig(() => nextConfig);
     setTopperYear(trimmed);
     setNewYearInput('');
-    await saveConfig(nextConfig);
-    notify(`Added academic year "${trimmed}" (including future years support).`);
+    await persistAndRefresh(nextConfig, `Added academic year "${trimmed}" and saved.`);
   };
 
   const handleAddRecentTopper = async (e: React.FormEvent) => {
@@ -222,13 +307,17 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
     };
 
     updateConfig(() => nextConfig);
-    await saveConfig(nextConfig);
-    setTopperName('');
-    setTopperMarks('');
-    setTopperDegreeCollege('');
-    setTopperDescription('');
-    setTopperPhoto('');
-    notify(`Added ${entry.name} (${entry.academicYear}) and saved.`);
+    const ok = await persistAndRefresh(
+      nextConfig,
+      `Added ${entry.name} (${entry.academicYear}) to recent_toppers table!`
+    );
+    if (ok) {
+      setTopperName('');
+      setTopperMarks('');
+      setTopperDegreeCollege('');
+      setTopperDescription('');
+      setTopperPhoto('');
+    }
   };
 
   const handleCopySql = async () => {
@@ -245,6 +334,7 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
   const handleVerifyAndSyncTables = async () => {
     setSyncingTables(true);
     const { error, tablesReady } = await syncAlumniToDedicatedTables();
+    await checkLiveAlumniTables();
     setSyncingTables(false);
     if (tablesReady) {
       notify('All 3 Supabase tables (alumni_doctors, alumni_engineers, recent_toppers) synced!');
@@ -255,17 +345,47 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
     }
   };
 
+  const renderSaveBar = (label: string) => (
+    <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+      <span className="text-xs text-slate-500 dark:text-slate-400">
+        Photo uploads, Top Priority toggles, Additions &amp; Deletions auto-save immediately to Supabase. Click Save after editing text fields.
+      </span>
+      <button
+        type="button"
+        disabled={savingEdits}
+        onClick={() => persistAndRefresh(config, `${label} saved to Supabase!`)}
+        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+      >
+        {savingEdits ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+        <span>{savingEdits ? 'Saving...' : `Save ${label}`}</span>
+      </button>
+    </div>
+  );
+
   const renderAlumniSection = (category: 'doctors' | 'engineers') => {
     const isDoctor = category === 'doctors';
     const items = (isDoctor ? config.alumniDoctors : config.alumniEngineers) || [];
     const listKey = isDoctor ? 'alumniDoctors' : 'alumniEngineers';
 
     return (
-      <EditableSectionCard
-        title={isDoctor ? 'Doctors of SRT (Alumni Profiles)' : 'Engineers of SRT (Alumni Profiles)'}
-        subtitle="Mark entries as Top Priority to show them automatically in the Hero showcase slide. Edit text freely, then click Save Changes."
-        onSaved={onToast}
-      >
+      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <h3 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+              {isDoctor ? 'Doctors of SRT (Alumni Profiles)' : 'Engineers of SRT (Alumni Profiles)'}
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Unlocked for instant photo upload, Hero Top Priority toggles, adding, and inline editing. Stored directly in `{isDoctor ? 'alumni_doctors' : 'alumni_engineers'}`.
+            </p>
+          </div>
+          {savingEdits && (
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span>Saving...</span>
+            </span>
+          )}
+        </div>
+
         {/* Add New Form */}
         <form
           onSubmit={(e) => handleAddAlumni(category, e)}
@@ -278,7 +398,7 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <input
               type="text"
-              placeholder={isDoctor ? 'Full Name * (e.g. Dr. Kavin R)' : 'Full Name * (e.g. Harini S)'}
+              placeholder={isDoctor ? 'Full Name * (e.g. Dr. Kavin R)' : 'Full Name * (e.g. Er. Aravind S)'}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               className="w-full min-w-0 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
@@ -299,7 +419,7 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
             />
             <input
               type="text"
-              placeholder="Passing Year / Batch (e.g. 2024–2025)"
+              placeholder="Batch / Passing Year (e.g. 2023–2024)"
               value={newPassingYear}
               onChange={(e) => setNewPassingYear(e.target.value)}
               className="w-full min-w-0 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
@@ -323,25 +443,31 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  onChange={(e) => handlePhotoUpload(e, setNewPhoto)}
+                  onChange={(e) =>
+                    handlePhotoUpload(e, (url) => {
+                      setNewPhoto(url);
+                      notify('Photo ready! Fill name/marks and click + Add.');
+                    })
+                  }
                 />
               </label>
 
-              <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500/15 border border-amber-500/40 text-xs font-bold text-amber-800 dark:text-amber-300 cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-amber-700 dark:text-amber-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={newTopPriority}
                   onChange={(e) => setNewTopPriority(e.target.checked)}
-                  className="accent-amber-500 w-3.5 h-3.5"
+                  className="w-4 h-4 accent-amber-500 rounded"
                 />
-                <Star className="w-3.5 h-3.5 text-amber-500" />
+                <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
                 <span>Top Priority (Show in Hero Slide)</span>
               </label>
             </div>
 
             <button
               type="submit"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer"
+              disabled={savingEdits}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-60"
             >
               <Plus className="w-4 h-4" />
               <span>Add {isDoctor ? 'Doctor' : 'Engineer'}</span>
@@ -388,13 +514,20 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
                       accept="image/*"
                       className="hidden"
                       onChange={(e) =>
-                        handlePhotoUpload(e, (url) =>
-                          updateConfig((prev) => {
-                            const next = [...(prev[listKey] || [])];
-                            next[idx] = { ...next[idx], photo: url };
-                            return { ...prev, [listKey]: next };
-                          })
-                        )
+                        handlePhotoUpload(e, async (url) => {
+                          const prevPhoto = item.photo;
+                          const nextList = [...(config[listKey] || [])];
+                          nextList[idx] = { ...nextList[idx], photo: url };
+                          const nextConfig = { ...config, [listKey]: nextList };
+                          updateConfig(() => nextConfig);
+                          if (prevPhoto && prevPhoto !== url) {
+                            void deleteImageFromSupabase(prevPhoto);
+                          }
+                          await persistAndRefresh(
+                            nextConfig,
+                            `Saved ${item.name}'s photo to Hero & Supabase!`
+                          );
+                        })
                       }
                     />
                   </label>
@@ -403,13 +536,16 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() =>
-                      updateConfig((prev) => {
-                        const next = [...(prev[listKey] || [])];
-                        next[idx] = { ...next[idx], topPriority: !next[idx].topPriority };
-                        return { ...prev, [listKey]: next };
-                      })
-                    }
+                    onClick={async () => {
+                      const nextList = [...(config[listKey] || [])];
+                      nextList[idx] = { ...nextList[idx], topPriority: !nextList[idx].topPriority };
+                      const nextConfig = { ...config, [listKey]: nextList };
+                      updateConfig(() => nextConfig);
+                      await persistAndRefresh(
+                        nextConfig,
+                        `${item.name} Top Priority updated in Supabase!`
+                      );
+                    }}
                     className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
                       item.topPriority
                         ? 'bg-amber-500 text-slate-950 border-amber-500'
@@ -422,12 +558,20 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
 
                   <button
                     type="button"
-                    onClick={() =>
-                      updateConfig((prev) => ({
-                        ...prev,
-                        [listKey]: (prev[listKey] || []).filter((x) => x.id !== item.id)
-                      }))
-                    }
+                    onClick={async () => {
+                      if (item.photo) {
+                        void deleteImageFromSupabase(item.photo);
+                      }
+                      const nextConfig = {
+                        ...config,
+                        [listKey]: (config[listKey] || []).filter((x) => x.id !== item.id)
+                      };
+                      updateConfig(() => nextConfig);
+                      await persistAndRefresh(
+                        nextConfig,
+                        `Removed ${item.name} from website & database.`
+                      );
+                    }}
                     aria-label={`Delete ${item.name}`}
                     className="p-1.5 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 cursor-pointer"
                   >
@@ -454,7 +598,7 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
                 <input
                   type="text"
                   value={item.marks}
-                  placeholder="Marks / Score"
+                  placeholder="Marks & Rank"
                   onChange={(e) => {
                     const val = e.target.value;
                     updateConfig((prev) => {
@@ -515,7 +659,9 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
             </div>
           ))}
         </div>
-      </EditableSectionCard>
+
+        {renderSaveBar(isDoctor ? 'Doctors of SRT' : 'Engineers of SRT')}
+      </section>
     );
   };
 
@@ -533,8 +679,7 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
                 Alumni of SRTians &amp; Recent 5 Years Toppers Manager
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 break-words">
-                Manage Doctors of SRT, Engineers of SRT (with Top Priority Hero selection), and
-                Recent 5 Years Toppers with editable future academic years.
+                Photos, Top Priority toggles, Additions &amp; Deletions auto-save immediately to your 3 Supabase tables (`alumni_doctors`, `alumni_engineers`, `recent_toppers`) and reflect live on Hero.
               </p>
             </div>
           </div>
@@ -554,30 +699,47 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
               disabled={syncingTables}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-950 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-60"
             >
-              <Database className="w-3.5 h-3.5" />
-              <span>{syncingTables ? 'Syncing Tables...' : 'Sync 3 SQL Tables'}</span>
+              {syncingTables ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Database className="w-3.5 h-3.5" />
+              )}
+              <span>{syncingTables ? 'Syncing Tables...' : 'Verify & Sync 3 Tables'}</span>
             </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-          <span>
-            Dedicated Tables:{' '}
-            <code className="font-mono text-blue-900 dark:text-amber-400">
-              alumni_doctors · alumni_engineers · recent_toppers
-            </code>
+        {/* Live 3-Table Connectivity & Row Counts */}
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <span className="font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">
+            Live DB Tables:
           </span>
-          <span
-            className={`px-2 py-0.5 rounded-full font-bold ${
-              config.permissions.useDedicatedAlumniTables
-                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                : 'bg-blue-500/15 text-blue-800 dark:text-blue-300'
-            }`}
-          >
-            {config.permissions.useDedicatedAlumniTables
-              ? '3-Table Direct SQL Sync Active'
-              : 'Synced via school_config (Click "Sync 3 SQL Tables" after running SQL)'}
-          </span>
+          {(
+            [
+              { name: 'alumni_doctors', count: tableStatus.alumni_doctors },
+              { name: 'alumni_engineers', count: tableStatus.alumni_engineers },
+              { name: 'recent_toppers', count: tableStatus.recent_toppers }
+            ] as const
+          ).map((tbl) => (
+            <span
+              key={tbl.name}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold border ${
+                tbl.count !== null
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
+              }`}
+            >
+              <CheckCircle2 className="w-3 h-3" />
+              <span>
+                {tbl.name}: {tbl.count !== null ? `${tbl.count} stored` : tableStatus.checking ? 'Checking...' : 'Not Connected'}
+              </span>
+            </span>
+          ))}
+          {tableStatus.error && (
+            <span className="text-red-600 dark:text-red-400 font-medium">
+              ({tableStatus.error})
+            </span>
+          )}
         </div>
 
         {/* Category Switcher */}
@@ -624,12 +786,19 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
       {activeTab === 'engineers' && renderAlumniSection('engineers')}
 
       {activeTab === 'toppers' && (
-        <EditableSectionCard
-          title="Recent 5 Years Toppers & Future Years Editor"
-          subtitle="Edit existing 5 academic years, add future years, and manage topper photos, marks, degree & college details."
-          onSaved={onToast}
-        >
-          {/* Editable Academic Years List (supports last 5 + future years) */}
+        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <h3 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                Recent 5 Years Toppers &amp; Future Years Editor
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Edit academic years, add future years, upload topper photos (auto-saved immediately), and store cleanly in `recent_toppers`.
+              </p>
+            </div>
+          </div>
+
+          {/* Editable Academic Years List */}
           <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
@@ -673,14 +842,16 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
                   {yearsList.length > 1 && (
                     <button
                       type="button"
-                      onClick={() =>
-                        updateConfig((prev) => ({
-                          ...prev,
-                          recentTopperYears: (prev.recentTopperYears || []).filter(
+                      onClick={async () => {
+                        const nextConfig = {
+                          ...config,
+                          recentTopperYears: (config.recentTopperYears || []).filter(
                             (_, i) => i !== yrIdx
                           )
-                        }))
-                      }
+                        };
+                        updateConfig(() => nextConfig);
+                        await persistAndRefresh(nextConfig, `Removed year ${yr} and saved.`);
+                      }}
                       aria-label={`Remove year ${yr}`}
                       className="p-1.5 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 cursor-pointer shrink-0"
                     >
@@ -765,15 +936,21 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  onChange={(e) => handlePhotoUpload(e, setTopperPhoto)}
+                  onChange={(e) =>
+                    handlePhotoUpload(e, (url) => {
+                      setTopperPhoto(url);
+                      notify('Topper photo ready! Click Add Recent Topper to save.');
+                    })
+                  }
                 />
               </label>
 
               <button
                 type="submit"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer"
+                disabled={savingEdits}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-60"
               >
-                <Save className="w-4 h-4" />
+                <Plus className="w-4 h-4" />
                 <span>Add Recent Topper</span>
               </button>
             </div>
@@ -813,13 +990,20 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
                         accept="image/*"
                         className="hidden"
                         onChange={(e) =>
-                          handlePhotoUpload(e, (url) =>
-                            updateConfig((prev) => {
-                              const next = [...(prev.recentToppers || [])];
-                              next[idx] = { ...next[idx], photo: url };
-                              return { ...prev, recentToppers: next };
-                            })
-                          )
+                          handlePhotoUpload(e, async (url) => {
+                            const prevPhoto = item.photo;
+                            const nextList = [...(config.recentToppers || [])];
+                            nextList[idx] = { ...nextList[idx], photo: url };
+                            const nextConfig = { ...config, recentToppers: nextList };
+                            updateConfig(() => nextConfig);
+                            if (prevPhoto && prevPhoto !== url) {
+                              void deleteImageFromSupabase(prevPhoto);
+                            }
+                            await persistAndRefresh(
+                              nextConfig,
+                              `Saved ${item.name}'s photo to Supabase!`
+                            );
+                          })
                         }
                       />
                     </label>
@@ -827,12 +1011,20 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
 
                   <button
                     type="button"
-                    onClick={() =>
-                      updateConfig((prev) => ({
-                        ...prev,
-                        recentToppers: (prev.recentToppers || []).filter((x) => x.id !== item.id)
-                      }))
-                    }
+                    onClick={async () => {
+                      if (item.photo) {
+                        void deleteImageFromSupabase(item.photo);
+                      }
+                      const nextConfig = {
+                        ...config,
+                        recentToppers: (config.recentToppers || []).filter((x) => x.id !== item.id)
+                      };
+                      updateConfig(() => nextConfig);
+                      await persistAndRefresh(
+                        nextConfig,
+                        `Removed ${item.name} from website & database.`
+                      );
+                    }}
                     aria-label={`Delete ${item.name}`}
                     className="p-1.5 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 cursor-pointer"
                   >
@@ -941,7 +1133,9 @@ export const AdminAlumniManager: React.FC<AdminAlumniManagerProps> = ({ onToast 
               </div>
             ))}
           </div>
-        </EditableSectionCard>
+
+          {renderSaveBar('Recent Toppers')}
+        </section>
       )}
     </div>
   );

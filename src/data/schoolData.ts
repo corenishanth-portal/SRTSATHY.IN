@@ -417,7 +417,7 @@ export const SCHOOL_CONFIG = {
     showSocialFeed: true,
     showFloatingWhatsApp: true,
     showAdPopup: true,
-    useDedicatedAlumniTables: false,
+    useDedicatedAlumniTables: true,
     useDedicatedMediaTables: true
   } as SchoolPermissions,
   buttonLabels: {

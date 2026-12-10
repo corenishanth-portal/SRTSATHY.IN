@@ -132,7 +132,8 @@ async function convertToOptimizedWebP(
   width: number,
   height: number,
   originalName: string,
-  maxDimensionPx = DEFAULT_MAX_DIMENSION_PX
+  maxDimensionPx = DEFAULT_MAX_DIMENSION_PX,
+  quality = WEBP_QUALITY
 ): Promise<{ file: File; outWidth: number; outHeight: number }> {
   let outWidth = width;
   let outHeight = height;
@@ -162,7 +163,7 @@ async function convertToOptimizedWebP(
         else reject(new Error('WebP conversion failed.'));
       },
       'image/webp',
-      WEBP_QUALITY
+      quality
     );
   });
 
@@ -184,8 +185,15 @@ export async function processAndUploadImageToSupabase(
 ): Promise<ImagePipelineResult> {
   const effectiveMaxBytes =
     options?.maxBytes ?? (folder === 'hero' ? HERO_MAX_BYTES : MAX_INPUT_BYTES);
-  const effectiveMaxDim =
-    options?.maxDimensionPx ?? (folder === 'hero' ? 1920 : DEFAULT_MAX_DIMENSION_PX);
+  const folderMaxDim =
+    folder === 'hero'
+      ? 1920
+      : folder === 'toppers' || folder === 'logo' || folder === 'correspondent'
+      ? 512
+      : 1200;
+  const folderQuality =
+    folder === 'toppers' || folder === 'logo' || folder === 'correspondent' ? 0.8 : 0.82;
+  const effectiveMaxDim = options?.maxDimensionPx ?? folderMaxDim;
 
   // 1. Image Validation
   onStage?.('validation', `Validating ${file.name}...`);
@@ -227,7 +235,8 @@ export async function processAndUploadImageToSupabase(
       width,
       height,
       file.name,
-      effectiveMaxDim
+      effectiveMaxDim,
+      folderQuality
     );
     uploadFile = converted.file;
     finalWidth = converted.outWidth;

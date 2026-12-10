@@ -330,13 +330,19 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       } else if (data?.data) {
         if (force || lastLocalMutationAtRef.current < requestStartedAt) {
           let merged = mergeSchoolConfig(data.data as Partial<SchoolConfigType>);
-          if (merged.permissions?.useDedicatedAlumniTables) {
-            const [docRes, engRes, topRes] = await Promise.all([
-              supabase.from('alumni_doctors').select('*').order('display_order', { ascending: true }),
-              supabase.from('alumni_engineers').select('*').order('display_order', { ascending: true }),
-              supabase.from('recent_toppers').select('*').order('display_order', { ascending: true })
-            ]);
-            if (!docRes.error && !engRes.error && !topRes.error) {
+          const [docRes, engRes, topRes] = await Promise.all([
+            supabase.from('alumni_doctors').select('*').order('display_order', { ascending: true }),
+            supabase.from('alumni_engineers').select('*').order('display_order', { ascending: true }),
+            supabase.from('recent_toppers').select('*').order('display_order', { ascending: true })
+          ]);
+          if (!docRes.error && !engRes.error && !topRes.error) {
+            const alumniSyncEnabled = Boolean(merged.permissions?.useDedicatedAlumniTables);
+            const hasDedicatedAlumniRows =
+              (docRes.data?.length || 0) > 0 ||
+              (engRes.data?.length || 0) > 0 ||
+              (topRes.data?.length || 0) > 0;
+
+            if (alumniSyncEnabled || hasDedicatedAlumniRows) {
               merged = {
                 ...merged,
                 alumniDoctors: Array.isArray(docRes.data)
@@ -599,6 +605,27 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           void fetchSchoolConfig();
         }
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'alumni_doctors' },
+        () => {
+          void fetchSchoolConfig();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'alumni_engineers' },
+        () => {
+          void fetchSchoolConfig();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'recent_toppers' },
+        () => {
+          void fetchSchoolConfig();
+        }
+      )
       .subscribe();
 
     // Re-fetch live config whenever the tab regains focus, becomes visible, or hash route changes
@@ -809,48 +836,13 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       };
 
       const nowIso = new Date().toISOString();
+      // Keep main config synced cleanly without duplicating large arrays into 6 extra school_config rows
       const { error } = await supabase.from('school_config').upsert(
-        [
-          {
-            id: 'main',
-            data: payloadConfig,
-            updated_at: nowIso
-          },
-          {
-            id: 'alumni_doctors',
-            data: { items: payloadConfig.alumniDoctors || [], updatedAt: nowIso },
-            updated_at: nowIso
-          },
-          {
-            id: 'alumni_engineers',
-            data: { items: payloadConfig.alumniEngineers || [], updatedAt: nowIso },
-            updated_at: nowIso
-          },
-          {
-            id: 'recent_five_years_toppers',
-            data: {
-              years: payloadConfig.recentTopperYears || [],
-              items: payloadConfig.recentToppers || [],
-              updatedAt: nowIso
-            },
-            updated_at: nowIso
-          },
-          {
-            id: 'campus_videos',
-            data: { items: payloadConfig.campusOverviewVideos || [], updatedAt: nowIso },
-            updated_at: nowIso
-          },
-          {
-            id: 'latest_event_videos',
-            data: { items: payloadConfig.latestEventVideos || [], updatedAt: nowIso },
-            updated_at: nowIso
-          },
-          {
-            id: 'event_galleries',
-            data: { items: payloadConfig.eventGalleries || [], updatedAt: nowIso },
-            updated_at: nowIso
-          }
-        ],
+        {
+          id: 'main',
+          data: payloadConfig,
+          updated_at: nowIso
+        },
         { onConflict: 'id' }
       );
       if (error) {
@@ -858,21 +850,24 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return { error: error.message };
       }
 
-      if (payloadConfig.permissions?.useDedicatedAlumniTables) {
-        const sqlSync = await syncRowsToSqlTables(payloadConfig);
-        if (!sqlSync.tablesReady && sqlSync.error) {
-          setSyncError(sqlSync.error);
-        }
-      }
+      // Always keep dedicated SQL tables synced in parallel (alumni + media)
+      const [sqlSync, mediaSync] = await Promise.all([
+        syncRowsToSqlTables(payloadConfig),
+        syncMediaRowsToSqlTables(payloadConfig)
+      ]);
 
-      // Always keep the 3 dedicated media tables (campus_videos, latest_event_videos, event_galleries) synced
-      const mediaSync = await syncMediaRowsToSqlTables(payloadConfig);
-      if (mediaSync.tablesReady && !payloadConfig.permissions?.useDedicatedMediaTables) {
+      const shouldEnableAlumni = sqlSync.tablesReady && !payloadConfig.permissions?.useDedicatedAlumniTables;
+      const shouldEnableMedia = mediaSync.tablesReady && !payloadConfig.permissions?.useDedicatedMediaTables;
+
+      if (shouldEnableAlumni || shouldEnableMedia) {
         const enabledConfig: SchoolConfigType = {
           ...payloadConfig,
           permissions: {
             ...payloadConfig.permissions,
-            useDedicatedMediaTables: true
+            useDedicatedAlumniTables:
+              shouldEnableAlumni || payloadConfig.permissions?.useDedicatedAlumniTables,
+            useDedicatedMediaTables:
+              shouldEnableMedia || payloadConfig.permissions?.useDedicatedMediaTables
           }
         };
         configRef.current = enabledConfig;
@@ -885,11 +880,20 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           },
           { onConflict: 'id' }
         );
-      } else if (!mediaSync.tablesReady && mediaSync.error && payloadConfig.permissions?.useDedicatedMediaTables) {
-        setSyncError(mediaSync.error);
       }
 
-      setSyncError(null);
+      if (!sqlSync.tablesReady && sqlSync.error && payloadConfig.permissions?.useDedicatedAlumniTables) {
+        setSyncError(sqlSync.error);
+      } else if (
+        !mediaSync.tablesReady &&
+        mediaSync.error &&
+        payloadConfig.permissions?.useDedicatedMediaTables
+      ) {
+        setSyncError(mediaSync.error);
+      } else {
+        setSyncError(null);
+      }
+
       return { error: null };
     },
     [syncMediaRowsToSqlTables, syncRowsToSqlTables]
@@ -938,14 +942,11 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 
   const saveConfig = async (nextConfig?: SchoolConfigType): Promise<{ error: string | null }> => {
-    if (!nextConfig) {
-      // Automatically seed any remaining local assets to Supabase Storage and save full config immediately
-      return seedDefaultsToSupabase(true);
-    }
+    const targetConfig = nextConfig || configRef.current;
     lastLocalMutationAtRef.current = Date.now();
-    configRef.current = nextConfig;
-    setConfig(nextConfig);
-    return persistConfigToSupabase(nextConfig);
+    configRef.current = targetConfig;
+    setConfig(targetConfig);
+    return persistConfigToSupabase(targetConfig);
   };
 
   const updateConfig = (updater: (prev: SchoolConfigType) => SchoolConfigType) => {

@@ -73,3 +73,14 @@ export function formatSocialLikes(likesCount?: number, fallbackLabel?: string): 
   }
   return fallbackLabel || '0 likes';
 }
+
+/**
+ * Formats exact interactive like count for visitor-clickable counters (e.g. "35,701 Likes").
+ */
+export function formatExactLikes(likesCount?: number): string {
+  const safeCount =
+    typeof likesCount === 'number' && Number.isFinite(likesCount)
+      ? Math.max(0, Math.round(likesCount))
+      : 0;
+  return `${safeCount.toLocaleString('en-IN')} ${safeCount === 1 ? 'Like' : 'Likes'}`;
+}

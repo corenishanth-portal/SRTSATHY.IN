@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { WhyChooseItem } from '../data/schoolData';
 import { useSchoolConfig } from '../context/schoolContextCore';
-import { extractYouTubeVideoId, formatSocialLikes } from '../utils/socialHighlights';
+import { extractYouTubeVideoId, formatExactLikes } from '../utils/socialHighlights';
 
 const ICON_MAP: Record<WhyChooseItem['iconName'], React.FC<{ className?: string }>> = {
   GraduationCap,
@@ -29,21 +29,59 @@ const ICON_MAP: Record<WhyChooseItem['iconName'], React.FC<{ className?: string 
   Palette
 };
 
+const LIKED_CAMPUS_VIDEOS_STORAGE_KEY = 'srt_liked_campus_videos';
+
 export const AboutAndStats: React.FC = () => {
-  const { config } = useSchoolConfig();
+  const { config, toggleCampusVideoLike } = useSchoolConfig();
   const { about, whyChooseUs, statistics, permissions } = config;
   const campusVideos = config.campusOverviewVideos || [];
   const eventVideos = config.latestEventVideos || [];
 
   const [campusVideoIndex, setCampusVideoIndex] = useState(0);
   const [likedVideos, setLikedVideos] = useState<Record<string, boolean>>({});
+  const [likingVideoIds, setLikingVideoIds] = useState<Record<string, boolean>>({});
   const [eventVideoIndex, setEventVideoIndex] = useState(0);
   const [isMounted, setIsMounted] = useState(false);
   const campusIframeRef = useRef<HTMLIFrameElement | null>(null);
 
   useEffect(() => {
     setIsMounted(true);
+    try {
+      const saved = window.localStorage.getItem(LIKED_CAMPUS_VIDEOS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Record<string, boolean>;
+        if (parsed && typeof parsed === 'object') {
+          setLikedVideos(parsed);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
   }, []);
+
+  const handleToggleCampusVideoLike = async (videoId: string) => {
+    if (likingVideoIds[videoId]) return;
+    const currentlyLiked = Boolean(likedVideos[videoId]);
+    const nextLiked = !currentlyLiked;
+    const delta: 1 | -1 = nextLiked ? 1 : -1;
+
+    setLikedVideos((prev) => {
+      const updated = { ...prev, [videoId]: nextLiked };
+      try {
+        window.localStorage.setItem(LIKED_CAMPUS_VIDEOS_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // ignore storage errors
+      }
+      return updated;
+    });
+
+    setLikingVideoIds((prev) => ({ ...prev, [videoId]: true }));
+    try {
+      await toggleCampusVideoLike(videoId, delta);
+    } finally {
+      setLikingVideoIds((prev) => ({ ...prev, [videoId]: false }));
+    }
+  };
 
   const safeCampusIdx = campusVideos.length > 0 ? campusVideoIndex % campusVideos.length : 0;
   const activeCampusVideo = campusVideos[safeCampusIdx];
@@ -239,31 +277,28 @@ export const AboutAndStats: React.FC = () => {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() =>
-                      setLikedVideos((prev) => ({
-                        ...prev,
-                        [activeCampusVideo.id]: !prev[activeCampusVideo.id]
-                      }))
+                    disabled={Boolean(likingVideoIds[activeCampusVideo.id])}
+                    onClick={() => {
+                      void handleToggleCampusVideoLike(activeCampusVideo.id);
+                    }}
+                    aria-pressed={Boolean(likedVideos[activeCampusVideo.id])}
+                    aria-label={
+                      likedVideos[activeCampusVideo.id]
+                        ? 'Unlike campus video'
+                        : 'Like campus video'
                     }
-                    aria-label="Like campus video"
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer active:scale-95 disabled:opacity-75 ${
                       likedVideos[activeCampusVideo.id]
                         ? 'bg-rose-500 border-rose-400 text-white shadow-md'
                         : 'bg-white/10 border-white/15 text-slate-100 hover:bg-white/20'
                     }`}
                   >
                     <Heart
-                      className={`w-4 h-4 ${
-                        likedVideos[activeCampusVideo.id] ? 'fill-current' : ''
+                      className={`w-4 h-4 transition-transform ${
+                        likedVideos[activeCampusVideo.id] ? 'fill-current scale-110' : ''
                       }`}
                     />
-                    <span>
-                      {formatSocialLikes(
-                        (activeCampusVideo.likesCount || 0) +
-                          (likedVideos[activeCampusVideo.id] ? 1 : 0)
-                      )}{' '}
-                      Likes
-                    </span>
+                    <span>{formatExactLikes(activeCampusVideo.likesCount)}</span>
                   </button>
 
                   {campusVideos.length > 1 && (
@@ -300,7 +335,7 @@ export const AboutAndStats: React.FC = () => {
                   ) : campusYouTubeId ? (
                     <iframe
                       ref={campusIframeRef}
-                      src={`https://www.youtube.com/embed/${campusYouTubeId}?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1${
+                      src={`https://www.youtube.com/embed/${campusYouTubeId}?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&cc_load_policy=0&iv_load_policy=3&modestbranding=1&rel=0&playsinline=1&enablejsapi=1${
                         campusVideos.length <= 1 ? `&loop=1&playlist=${campusYouTubeId}` : ''
                       }`}
                       onLoad={() => {

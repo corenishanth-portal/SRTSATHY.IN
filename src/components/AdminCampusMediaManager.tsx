@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   Check,
   CheckCircle2,
   Copy,
@@ -46,6 +48,16 @@ interface MediaTableStatus {
   event_galleries: number | null;
   error: string | null;
   checking: boolean;
+}
+
+function moveArrayItem<T>(list: T[], from: number, to: number): T[] {
+  if (from < 0 || to < 0 || from >= list.length || to >= list.length || from === to) {
+    return list;
+  }
+  const next = [...list];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
 }
 
 const CATEGORIES_LIST: Exclude<GalleryCategory, 'All'>[] = [
@@ -108,6 +120,7 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
   const [syncingTables, setSyncingTables] = useState(false);
   const [savingEdits, setSavingEdits] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [replacingVideoId, setReplacingVideoId] = useState<string | null>(null);
   const [uploadingPhotosForAlbum, setUploadingPhotosForAlbum] = useState<string | null>(null);
   const [tableStatus, setTableStatus] = useState<MediaTableStatus>({
     campus_videos: null,
@@ -288,6 +301,33 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
     };
     updateConfig(() => nextConfig);
     await persistAndRefresh(nextConfig, `Deleted campus video "${vid.title}" from website & database.`);
+  };
+
+  const handleReplaceCampusVideoFile = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    vidIndex: number,
+    vid: CampusOverviewVideo
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setReplacingVideoId(vid.id);
+    notify('Uploading replacement campus video to Supabase...');
+    try {
+      const nextUrl = await uploadMediaFileToSupabase(file, 'campus-videos');
+      await deleteImageFromSupabase(vid.videoUrl);
+      const nextList = [...(config.campusOverviewVideos || [])];
+      if (nextList[vidIndex]) {
+        nextList[vidIndex] = { ...nextList[vidIndex], videoUrl: nextUrl };
+      }
+      const nextConfig = { ...config, campusOverviewVideos: nextList };
+      updateConfig(() => nextConfig);
+      await persistAndRefresh(nextConfig, 'Campus tour video replaced and published live!');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Video replacement failed.');
+    } finally {
+      setReplacingVideoId(null);
+      e.target.value = '';
+    }
   };
 
   // --- Latest Celebration / Event Video Actions ---
@@ -588,37 +628,57 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
               + Add Overall Campus Showcase Tour Video
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input
-                type="text"
-                placeholder="Video Title *"
-                value={newCampusVidTitle}
-                onChange={(e) => setNewCampusVidTitle(e.target.value)}
-                className="w-full min-w-0 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
-              />
-              <input
-                type="text"
-                placeholder="Subtitle / Tagline"
-                value={newCampusVidSub}
-                onChange={(e) => setNewCampusVidSub(e.target.value)}
-                className="w-full min-w-0 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
-              />
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                  Video Title *
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. SRT Universal School – Life Inside SRT Gardens Campus"
+                  value={newCampusVidTitle}
+                  onChange={(e) => setNewCampusVidTitle(e.target.value)}
+                  className="w-full min-w-0 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                  Bottom Caption / Highlights
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Smart Classrooms, Atal Tinkering Lab & Library"
+                  value={newCampusVidSub}
+                  onChange={(e) => setNewCampusVidSub(e.target.value)}
+                  className="w-full min-w-0 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+                />
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <input
-                type="text"
-                placeholder="Paste YouTube / MP4 Link or Upload Video *"
-                value={newCampusVidUrl}
-                onChange={(e) => setNewCampusVidUrl(e.target.value)}
-                className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
-              />
-              <input
-                type="number"
-                min={0}
-                placeholder="Likes"
-                value={newCampusVidLikes}
-                onChange={(e) => setNewCampusVidLikes(e.target.value)}
-                className="w-24 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
-              />
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="flex-1 min-w-[200px]">
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                  YouTube URL or MP4 Video Link *
+                </label>
+                <input
+                  type="text"
+                  placeholder="Paste YouTube / MP4 Link or Upload Video"
+                  value={newCampusVidUrl}
+                  onChange={(e) => setNewCampusVidUrl(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                  Starting Likes
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  placeholder="0"
+                  value={newCampusVidLikes}
+                  onChange={(e) => setNewCampusVidLikes(e.target.value)}
+                  className="w-28 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
+                />
+              </div>
               <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-950 dark:bg-slate-800 text-white text-xs font-semibold cursor-pointer">
                 <Upload className="w-3.5 h-3.5" />
                 <span>{uploadingVideo ? 'Uploading...' : 'Upload Video'}</span>
@@ -644,79 +704,161 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
             {(config.campusOverviewVideos || []).map((vid, idx) => (
               <div
                 key={vid.id}
-                className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5"
+                className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-blue-900 dark:text-amber-400">
-                    Campus Tour Video #{idx + 1} · ID: {vid.id}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteCampusVideo(vid)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 text-xs font-semibold cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete</span>
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-md bg-blue-950 dark:bg-amber-500 text-white dark:text-slate-950 text-[11px] font-bold">
+                      Video #{idx + 1}
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold">
+                      <Heart className="w-3 h-3 fill-current" />
+                      <span>
+                        {Number(vid.likesCount || 0).toLocaleString('en-IN')}{' '}
+                        {vid.likesCount === 1 ? 'Like' : 'Likes'}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() =>
+                        updateConfig((prev) => ({
+                          ...prev,
+                          campusOverviewVideos: moveArrayItem(prev.campusOverviewVideos || [], idx, idx - 1)
+                        }))
+                      }
+                      aria-label={`Move Campus Video ${idx + 1} up`}
+                      className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-35"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === (config.campusOverviewVideos || []).length - 1}
+                      onClick={() =>
+                        updateConfig((prev) => ({
+                          ...prev,
+                          campusOverviewVideos: moveArrayItem(prev.campusOverviewVideos || [], idx, idx + 1)
+                        }))
+                      }
+                      aria-label={`Move Campus Video ${idx + 1} down`}
+                      className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-35"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingEdits}
+                      onClick={() => {
+                        void persistAndRefresh(config, `Saved "${vid.title}" and updated likes count!`);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>Save</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCampusVideo(vid)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 text-xs font-semibold cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    value={vid.title}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      updateConfig((prev) => {
-                        const next = [...(prev.campusOverviewVideos || [])];
-                        next[idx] = { ...next[idx], title: val };
-                        return { ...prev, campusOverviewVideos: next };
-                      });
-                    }}
-                    className="w-full px-3 py-1.5 rounded bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold"
-                  />
-                  <input
-                    type="text"
-                    value={vid.subtitle}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      updateConfig((prev) => {
-                        const next = [...(prev.campusOverviewVideos || [])];
-                        next[idx] = { ...next[idx], subtitle: val };
-                        return { ...prev, campusOverviewVideos: next };
-                      });
-                    }}
-                    className="w-full px-3 py-1.5 rounded bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    type="text"
-                    value={vid.videoUrl}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      updateConfig((prev) => {
-                        const next = [...(prev.campusOverviewVideos || [])];
-                        next[idx] = { ...next[idx], videoUrl: val };
-                        return { ...prev, campusOverviewVideos: next };
-                      });
-                    }}
-                    className="flex-1 min-w-[200px] px-3 py-1.5 rounded bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
-                  />
-                  <div className="flex items-center gap-1.5">
-                    <Heart className="w-3.5 h-3.5 text-rose-500" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Video Title
+                    </label>
                     <input
-                      type="number"
-                      min={0}
-                      value={vid.likesCount}
+                      type="text"
+                      value={vid.title}
                       onChange={(e) => {
-                        const val = Math.max(0, Number.parseInt(e.target.value, 10) || 0);
+                        const val = e.target.value;
                         updateConfig((prev) => {
                           const next = [...(prev.campusOverviewVideos || [])];
-                          next[idx] = { ...next[idx], likesCount: val };
+                          next[idx] = { ...next[idx], title: val };
                           return { ...prev, campusOverviewVideos: next };
                         });
                       }}
-                      className="w-24 px-2 py-1.5 rounded bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+                      className="w-full px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold"
                     />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Bottom Overlay Subtitle
+                    </label>
+                    <input
+                      type="text"
+                      value={vid.subtitle}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        updateConfig((prev) => {
+                          const next = [...(prev.campusOverviewVideos || [])];
+                          next[idx] = { ...next[idx], subtitle: val };
+                          return { ...prev, campusOverviewVideos: next };
+                        });
+                      }}
+                      className="w-full px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                  <div className="sm:col-span-6">
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      YouTube Link or Uploaded MP4 URL
+                    </label>
+                    <input
+                      type="text"
+                      value={vid.videoUrl}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        updateConfig((prev) => {
+                          const next = [...(prev.campusOverviewVideos || [])];
+                          next[idx] = { ...next[idx], videoUrl: val };
+                          return { ...prev, campusOverviewVideos: next };
+                        });
+                      }}
+                      className="w-full px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-3">
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Likes Count (Live + Visitor Clicks)
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <Heart className="w-4 h-4 text-rose-500 shrink-0" />
+                      <input
+                        type="number"
+                        min={0}
+                        value={vid.likesCount}
+                        onChange={(e) => {
+                          const val = Math.max(0, Number.parseInt(e.target.value, 10) || 0);
+                          updateConfig((prev) => {
+                            const next = [...(prev.campusOverviewVideos || [])];
+                            next[idx] = { ...next[idx], likesCount: val };
+                            return { ...prev, campusOverviewVideos: next };
+                          });
+                        }}
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold"
+                      />
+                    </div>
+                  </div>
+                  <div className="sm:col-span-3">
+                    <label className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-950 dark:bg-slate-800 hover:bg-blue-900 text-white text-xs font-semibold cursor-pointer">
+                      <Upload className="w-3.5 h-3.5 shrink-0" />
+                      <span>{replacingVideoId === vid.id ? 'Uploading...' : 'Replace Video'}</span>
+                      <input
+                        type="file"
+                        accept="video/mp4,video/webm,video/quicktime"
+                        className="hidden"
+                        onChange={(e) => handleReplaceCampusVideoFile(e, idx, vid)}
+                      />
+                    </label>
                   </div>
                 </div>
               </div>

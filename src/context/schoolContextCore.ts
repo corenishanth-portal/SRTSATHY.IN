@@ -24,6 +24,10 @@ export interface SchoolContextValue {
   syncMediaToDedicatedTables: (
     nextConfig?: SchoolConfigType
   ) => Promise<{ error: string | null; tablesReady: boolean }>;
+  toggleCampusVideoLike: (
+    videoId: string,
+    delta: 1 | -1
+  ) => Promise<{ likesCount: number; error: string | null }>;
   seedDefaultsToSupabase: (preserveCurrent?: boolean) => Promise<{ error: string | null }>;
   resetConfigToDefaults: () => Promise<void>;
   adminPassword: string;

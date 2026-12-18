@@ -956,6 +956,90 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setConfig(next);
   };
 
+  const toggleCampusVideoLike = useCallback(
+    async (
+      videoId: string,
+      delta: 1 | -1
+    ): Promise<{ likesCount: number; error: string | null }> => {
+      const targetList = configRef.current.campusOverviewVideos || [];
+      const idx = targetList.findIndex((v) => v.id === videoId);
+      const localBase = idx >= 0 ? Number(targetList[idx].likesCount || 0) : 0;
+      const optimisticLikes = Math.max(0, localBase + delta);
+
+      const applyLocalLikes = (finalLikes: number) => {
+        lastLocalMutationAtRef.current = Date.now();
+        const prevList = configRef.current.campusOverviewVideos || [];
+        const updatedList = prevList.map((v) =>
+          v.id === videoId ? { ...v, likesCount: finalLikes } : v
+        );
+        const nextCfg = { ...configRef.current, campusOverviewVideos: updatedList };
+        configRef.current = nextCfg;
+        setConfig(nextCfg);
+        return nextCfg;
+      };
+
+      let updatedCfg = applyLocalLikes(optimisticLikes);
+
+      if (!supabase) {
+        return { likesCount: optimisticLikes, error: null };
+      }
+
+      const nowIso = new Date().toISOString();
+      try {
+        const { data: existingRow, error: readErr } = await supabase
+          .from('campus_videos')
+          .select('id, likes_count')
+          .eq('id', videoId)
+          .maybeSingle();
+
+        let authoritativeLikes = optimisticLikes;
+
+        if (!readErr && existingRow) {
+          authoritativeLikes = Math.max(0, Number(existingRow.likes_count || 0) + delta);
+          const { error: updErr } = await supabase
+            .from('campus_videos')
+            .update({ likes_count: authoritativeLikes, updated_at: nowIso })
+            .eq('id', videoId);
+          if (updErr) {
+            return { likesCount: optimisticLikes, error: updErr.message };
+          }
+          updatedCfg = applyLocalLikes(authoritativeLikes);
+        } else if (!readErr && idx >= 0) {
+          const vid = updatedCfg.campusOverviewVideos[idx];
+          const { error: insErr } = await supabase.from('campus_videos').upsert(
+            {
+              id: vid.id,
+              title: vid.title || '',
+              subtitle: vid.subtitle || '',
+              video_url: vid.videoUrl || '',
+              likes_count: authoritativeLikes,
+              display_order: idx,
+              updated_at: nowIso
+            },
+            { onConflict: 'id' }
+          );
+          if (insErr) {
+            return { likesCount: optimisticLikes, error: insErr.message };
+          }
+        }
+
+        // Also update main school_config snapshot so both storage sources stay consistent
+        await supabase
+          .from('school_config')
+          .update({ data: updatedCfg, updated_at: nowIso })
+          .eq('id', 'main');
+
+        return { likesCount: authoritativeLikes, error: null };
+      } catch (err) {
+        return {
+          likesCount: optimisticLikes,
+          error: err instanceof Error ? err.message : 'Failed to update like count.'
+        };
+      }
+    },
+    []
+  );
+
   const seedDefaultsToSupabase = async (
     preserveCurrent = false
   ): Promise<{ error: string | null }> => {
@@ -1407,6 +1491,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         saveConfig,
         syncAlumniToDedicatedTables,
         syncMediaToDedicatedTables,
+        toggleCampusVideoLike,
         seedDefaultsToSupabase,
         resetConfigToDefaults,
         adminPassword,

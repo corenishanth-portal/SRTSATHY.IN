@@ -15,6 +15,8 @@ import {
   Shield,
   Calendar,
   ArrowLeft,
+  ArrowUp,
+  ArrowDown,
   Upload,
   CheckCircle2,
   AlertCircle,
@@ -41,7 +43,6 @@ import {
 } from '../utils/socialHighlights';
 import { useSchoolConfig } from '../context/schoolContextCore';
 import {
-  verifyAdminPassword,
   parseGoogleMapsInput,
   isShortGoogleMapsUrl
 } from '../utils/schoolUtils';
@@ -52,7 +53,6 @@ import {
   BANNER_STYLE_OPTIONS,
   type AnnouncementBannerDestination,
   type AnnouncementBannerStyle,
-  type GalleryCategory,
   type SchoolPermissions,
   type SiteButtonLabels
 } from '../data/schoolData';
@@ -91,22 +91,23 @@ type AdminTab =
   | 'events-news'
   | 'permissions-security';
 
-const GALLERY_CATEGORIES_EDIT: Exclude<GalleryCategory, 'All'>[] = [
-  'Annual Day',
-  'Sports Day',
-  'Cultural',
-  'Festivals',
-  'Achievements'
-];
+function moveArrayItem<T>(list: T[], from: number, to: number): T[] {
+  if (from < 0 || to < 0 || from >= list.length || to >= list.length || from === to) {
+    return list;
+  }
+  const next = [...list];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+}
 
 const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSite }) => {
   const { requestCroppedImage } = useImageCropper();
   const {
     config,
     updateConfig,
+    saveConfig,
     resetConfigToDefaults,
-    adminPassword,
-    updateAdminPassword,
     isAdminUnlocked,
     setIsAdminUnlocked,
     adminUser,
@@ -133,20 +134,13 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
   const [activeTab, setActiveTab] = useState<AdminTab>('general');
   const [saveToast, setSaveToast] = useState<string | null>(null);
   const [copiedLocation, setCopiedLocation] = useState(false);
+  const [savingQuickTicker, setSavingQuickTicker] = useState(false);
 
   // New Hero Banner Slide state
   const [newHeroTitle, setNewHeroTitle] = useState('');
   const [newHeroSubtitle, setNewHeroSubtitle] = useState('');
   const [newHeroDesc, setNewHeroDesc] = useState('');
   const [newHeroImg, setNewHeroImg] = useState('');
-
-  // New Gallery Photo state
-  const [newPhotoTitle, setNewPhotoTitle] = useState('');
-  const [newPhotoCategory, setNewPhotoCategory] =
-    useState<Exclude<GalleryCategory, 'All'>>('Annual Day');
-  const [newPhotoDate, setNewPhotoDate] = useState('March 2026');
-  const [newPhotoUrl, setNewPhotoUrl] = useState('');
-  const [newPhotoCaption, setNewPhotoCaption] = useState('');
 
   // New Additional School Detail state
   const [newDetailLabel, setNewDetailLabel] = useState('');
@@ -409,26 +403,15 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
     triggerToast(open ? 'Admissions set to OPEN.' : 'Admissions set to CLOSED.');
   };
 
-  const handleAddGalleryPhoto = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newPhotoTitle.trim() || !newPhotoUrl.trim()) return;
-    const newItem = {
-      id: `gal-${Date.now()}`,
-      title: newPhotoTitle.trim(),
-      category: newPhotoCategory,
-      date: newPhotoDate.trim() || '2026',
-      image: newPhotoUrl.trim(),
-      caption: newPhotoCaption.trim() || newPhotoTitle.trim(),
-      aspect: 'standard' as const
-    };
-    updateConfig((prev) => ({
-      ...prev,
-      gallery: [newItem, ...prev.gallery]
-    }));
-    setNewPhotoTitle('');
-    setNewPhotoUrl('');
-    setNewPhotoCaption('');
-    triggerToast('New photo added to gallery.');
+  const handleSaveQuickTicker = async () => {
+    setSavingQuickTicker(true);
+    const { error } = await saveConfig();
+    setSavingQuickTicker(false);
+    if (error) {
+      triggerToast(`Save failed: ${error}`);
+      return;
+    }
+    triggerToast('Top announcement ticker saved and published live!');
   };
 
   const handleAddAdditionalDetail = (e: React.FormEvent) => {
@@ -1286,14 +1269,17 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
           </div>
 
           {/* 4. Top Scrolling Announcement Ticker Bar Quick Editor */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div
+            id="admin-quick-ticker"
+            className="scroll-mt-24 p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-4"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   4. Top Scrolling Announcement Ticker Bar
                 </div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white mt-0.5">
-                  Edit scrolling header banner lines directly (click Save Changes above to publish)
+                <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white mt-0.5">
+                  Arrange scrolling announcements in order (#1, #2...), edit banner button &amp; preview live
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -1332,129 +1318,216 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Line</span>
                 </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-              <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                  Top Banner Button Label (When Open)
-                </label>
-                <input
-                  type="text"
-                  value={config.announcementBanner?.openLabel ?? SCHOOL_CONFIG.announcementBanner.openLabel}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    updateConfig((prev) => ({
-                      ...prev,
-                      announcementBanner: {
-                        ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
-                        openLabel: val
-                      }
-                    }));
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleSaveQuickTicker();
                   }}
-                  placeholder="Admissions Open {{year}}:"
-                  className="w-full min-w-0 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                  Top Banner Button Label (When Closed)
-                </label>
-                <input
-                  type="text"
-                  value={config.announcementBanner?.closedLabel ?? SCHOOL_CONFIG.announcementBanner.closedLabel}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    updateConfig((prev) => ({
-                      ...prev,
-                      announcementBanner: {
-                        ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
-                        closedLabel: val
-                      }
-                    }));
-                  }}
-                  placeholder="Admissions Closed ({{year}}):"
-                  className="w-full min-w-0 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                  Button Click Destination
-                </label>
-                <select
-                  value={config.announcementBanner?.target ?? SCHOOL_CONFIG.announcementBanner.target}
-                  onChange={(e) => {
-                    const val = e.target.value as AnnouncementBannerDestination;
-                    updateConfig((prev) => ({
-                      ...prev,
-                      announcementBanner: {
-                        ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
-                        target: val
-                      }
-                    }));
-                  }}
-                  className="w-full min-w-0 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
+                  disabled={savingQuickTicker}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
                 >
-                  <option value="none">Not Clickable (Label Only)</option>
-                  {AD_DESTINATION_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                  Button Appearance / Style
-                </label>
-                <select
-                  value={config.announcementBanner?.style ?? SCHOOL_CONFIG.announcementBanner.style}
-                  onChange={(e) => {
-                    const val = e.target.value as AnnouncementBannerStyle;
-                    updateConfig((prev) => ({
-                      ...prev,
-                      announcementBanner: {
-                        ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
-                        style: val
-                      }
-                    }));
-                  }}
-                  className="w-full min-w-0 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
-                >
-                  {BANNER_STYLE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{savingQuickTicker ? 'Saving...' : 'Save Ticker'}</span>
+                </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-center">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Prefix Year ({config.permissions.admissionsOpen ? 'Open' : 'Closed'}):
-              </label>
-              <input
-                type="text"
-                value={config.academicYear}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  updateConfig((prev) => ({ ...prev, academicYear: val }));
-                }}
-                placeholder="2026–2027"
-                className="sm:col-span-3 w-full min-w-0 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
-              />
-            </div>
+            {(() => {
+              const bannerCfg = config.announcementBanner || SCHOOL_CONFIG.announcementBanner;
+              const resolvePreviewLabel = (raw: string) =>
+                (raw || '').replace(/\{\{?\s*year\s*\}?\}/gi, config.academicYear);
+              const activeLabel = resolvePreviewLabel(
+                config.permissions.admissionsOpen
+                  ? bannerCfg.openLabel || `Admissions Open ${config.academicYear}:`
+                  : bannerCfg.closedLabel || `Admissions Closed (${config.academicYear}):`
+              );
+              const previewBtnClass =
+                bannerCfg.style === 'amber-pill'
+                  ? 'px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-bold'
+                  : bannerCfg.style === 'emerald-pill'
+                  ? 'px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-bold'
+                  : bannerCfg.style === 'white-pill'
+                  ? 'px-2.5 py-0.5 rounded-full bg-white text-blue-950 font-bold'
+                  : bannerCfg.style === 'red-pill'
+                  ? 'px-2.5 py-0.5 rounded-full bg-red-500 text-white font-bold'
+                  : 'text-amber-400 font-bold';
 
-            <div className="space-y-2">
+              return (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                          Banner Label (When Open)
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateConfig((prev) => {
+                              const cur = prev.announcementBanner?.openLabel ?? SCHOOL_CONFIG.announcementBanner.openLabel;
+                              const nextVal = /\{\{?\s*year\s*\}?\}/i.test(cur)
+                                ? cur
+                                : `${cur.trim()} {year}:`.replace(/:\s*\{year\}:$/, ' {year}:');
+                              return {
+                                ...prev,
+                                announcementBanner: {
+                                  ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
+                                  openLabel: nextVal
+                                }
+                              };
+                            })
+                          }
+                          className="text-[10px] font-bold text-blue-800 dark:text-amber-400 hover:underline cursor-pointer"
+                        >
+                          + Insert Year
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={bannerCfg.openLabel ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          updateConfig((prev) => ({
+                            ...prev,
+                            announcementBanner: {
+                              ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
+                              openLabel: val
+                            }
+                          }));
+                        }}
+                        placeholder="e.g. Admissions Open {year}:"
+                        className="w-full min-w-0 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                          Banner Label (When Closed)
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateConfig((prev) => {
+                              const cur = prev.announcementBanner?.closedLabel ?? SCHOOL_CONFIG.announcementBanner.closedLabel;
+                              const nextVal = /\{\{?\s*year\s*\}?\}/i.test(cur)
+                                ? cur
+                                : `${cur.trim()} ({year})`.replace(/:\s*\(\{year\}\)$/, ' ({year}):');
+                              return {
+                                ...prev,
+                                announcementBanner: {
+                                  ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
+                                  closedLabel: nextVal
+                                }
+                              };
+                            })
+                          }
+                          className="text-[10px] font-bold text-blue-800 dark:text-amber-400 hover:underline cursor-pointer"
+                        >
+                          + Insert Year
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={bannerCfg.closedLabel ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          updateConfig((prev) => ({
+                            ...prev,
+                            announcementBanner: {
+                              ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
+                              closedLabel: val
+                            }
+                          }));
+                        }}
+                        placeholder="e.g. Admissions Closed:"
+                        className="w-full min-w-0 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        Button Click Destination
+                      </label>
+                      <select
+                        value={bannerCfg.target ?? SCHOOL_CONFIG.announcementBanner.target}
+                        onChange={(e) => {
+                          const val = e.target.value as AnnouncementBannerDestination;
+                          updateConfig((prev) => ({
+                            ...prev,
+                            announcementBanner: {
+                              ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
+                              target: val
+                            }
+                          }));
+                        }}
+                        className="w-full min-w-0 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
+                      >
+                        <option value="none">Not Clickable (Label Only)</option>
+                        {AD_DESTINATION_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        Button Appearance / Style
+                      </label>
+                      <select
+                        value={bannerCfg.style ?? SCHOOL_CONFIG.announcementBanner.style}
+                        onChange={(e) => {
+                          const val = e.target.value as AnnouncementBannerStyle;
+                          updateConfig((prev) => ({
+                            ...prev,
+                            announcementBanner: {
+                              ...(prev.announcementBanner || SCHOOL_CONFIG.announcementBanner),
+                              style: val
+                            }
+                          }));
+                        }}
+                        className="w-full min-w-0 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
+                      >
+                        {BANNER_STYLE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Live Bar Preview */}
+                  <div className="rounded-lg overflow-hidden border border-blue-900/60 bg-blue-950 text-slate-100 px-3 py-2 flex items-center gap-3 text-xs">
+                    <span className={`whitespace-nowrap shrink-0 pr-3 border-r border-blue-700/70 ${previewBtnClass}`}>
+                      {activeLabel}
+                    </span>
+                    <div className="flex-1 min-w-0 truncate text-slate-200">
+                      {(config.announcementsTicker || []).filter(Boolean).join('  ·  ') ||
+                        'Add at least one scrolling announcement below'}
+                    </div>
+                    <span className="hidden sm:inline-block shrink-0 px-2 py-0.5 rounded bg-blue-900/80 text-[10px] text-blue-200 font-semibold">
+                      Live Preview
+                    </span>
+                  </div>
+                </>
+              );
+            })()}
+
+            {/* Ordered Scrolling Messages */}
+            <div className="space-y-2.5">
               {(config.announcementsTicker || []).map((line, idx) => (
-                <div key={idx} className="flex items-center gap-2">
-                  <input
-                    type="text"
+                <div
+                  key={idx}
+                  className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-start gap-2.5"
+                >
+                  <span className="mt-1 px-2 py-0.5 rounded-md bg-blue-950 dark:bg-amber-500 text-white dark:text-slate-950 text-[11px] font-bold shrink-0">
+                    #{idx + 1}
+                  </span>
+                  <textarea
+                    rows={2}
                     value={line}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -1464,24 +1537,57 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                         return { ...prev, announcementsTicker: next };
                       });
                     }}
-                    placeholder={`Announcement ticker line #${idx + 1}`}
-                    className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+                    placeholder={`Announcement ticker message #${idx + 1}`}
+                    className="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs leading-relaxed resize-y"
                   />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateConfig((prev) => ({
-                        ...prev,
-                        announcementsTicker: (prev.announcementsTicker || []).filter(
-                          (_, i) => i !== idx
-                        )
-                      }))
-                    }
-                    aria-label={`Remove announcement line ${idx + 1}`}
-                    className="p-2 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 cursor-pointer shrink-0"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex flex-col sm:flex-row items-center gap-1 shrink-0 pt-0.5">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() =>
+                        updateConfig((prev) => ({
+                          ...prev,
+                          announcementsTicker: moveArrayItem(prev.announcementsTicker || [], idx, idx - 1)
+                        }))
+                      }
+                      aria-label={`Move announcement ${idx + 1} up`}
+                      title="Move up"
+                      className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === (config.announcementsTicker || []).length - 1}
+                      onClick={() =>
+                        updateConfig((prev) => ({
+                          ...prev,
+                          announcementsTicker: moveArrayItem(prev.announcementsTicker || [], idx, idx + 1)
+                        }))
+                      }
+                      aria-label={`Move announcement ${idx + 1} down`}
+                      title="Move down"
+                      className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateConfig((prev) => ({
+                          ...prev,
+                          announcementsTicker: (prev.announcementsTicker || []).filter(
+                            (_, i) => i !== idx
+                          )
+                        }))
+                      }
+                      aria-label={`Remove announcement line ${idx + 1}`}
+                      title="Delete line"
+                      className="p-1.5 rounded-lg bg-red-50 dark:bg-red-950/60 hover:bg-red-100 text-red-600 dark:text-red-400 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1565,7 +1671,7 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
           className="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 p-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs max-w-full"
         >
           {[
-            { id: 'general', label: '1. School, Logo, Correspondent & Details', icon: GraduationCap },
+            { id: 'general', label: '1. School Profile, Logo & Details', icon: GraduationCap },
             { id: 'contact-socials', label: '2. Contact, Live Location & Socials', icon: MapPin },
             { id: 'admissions', label: '3. Admissions Steps & Eligibility', icon: Calendar },
             { id: 'photos-gallery', label: '4. All Photos, Facilities & Gallery', icon: ImageIcon },
@@ -1599,8 +1705,8 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
         ==================================================================== */}
         {activeTab === 'general' && (
           <EditableSectionCard
-            title="1. School Identity, Logo, Correspondent & Details"
-            subtitle="Click Edit to modify school name, crest logo, correspondent message, or extra details"
+            title="1. School Profile, Logo & Details"
+            subtitle="Click Edit to modify school name, crest logo, authorized signatory, or extra details"
             onSaved={triggerToast}
           >
           <div className="space-y-8">
@@ -1718,6 +1824,22 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                     className="w-full px-3.5 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"
                   />
                 </div>
+                <div className="md:col-span-2 lg:col-span-3">
+                  <label className="block text-xs font-semibold mb-1.5">
+                    Correspondent / Authorized Signatory Name (Shown on Official Circulars &amp; Admission PDFs)
+                  </label>
+                  <input
+                    type="text"
+                    value={config.correspondent.name}
+                    onChange={(e) =>
+                      updateConfig((prev) => ({
+                        ...prev,
+                        correspondent: { ...prev.correspondent, name: e.target.value }
+                      }))
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"
+                  />
+                </div>
               </div>
             </div>
 
@@ -1793,6 +1915,34 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                     />
                     <button
                       type="button"
+                      disabled={idx === 0}
+                      onClick={() =>
+                        updateConfig((prev) => ({
+                          ...prev,
+                          additionalDetails: moveArrayItem(prev.additionalDetails || [], idx, idx - 1)
+                        }))
+                      }
+                      aria-label={`Move ${detail.label} up`}
+                      className="p-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-35 shrink-0"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === (config.additionalDetails || []).length - 1}
+                      onClick={() =>
+                        updateConfig((prev) => ({
+                          ...prev,
+                          additionalDetails: moveArrayItem(prev.additionalDetails || [], idx, idx + 1)
+                        }))
+                      }
+                      aria-label={`Move ${detail.label} down`}
+                      className="p-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-35 shrink-0"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() =>
                         updateConfig((prev) => ({
                           ...prev,
@@ -1808,163 +1958,6 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                     </button>
                   </div>
                 ))}
-              </div>
-            </div>
-
-            {/* Correspondent Profile & Photo Editor */}
-            <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6">
-              <h2 className="font-display text-xl font-bold">
-                Correspondent / Principal Profile & Photo
-              </h2>
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <div className="lg:col-span-4 space-y-3">
-                  <div className="h-64 rounded-xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-700">
-                    <SafeImage
-                      src={config.correspondent.photo}
-                      alt={config.correspondent.name}
-                      className="w-full h-full object-cover object-top"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="block text-xs font-semibold">Correspondent Photo URL</label>
-                    <input
-                      type="text"
-                      value={
-                        config.correspondent.photo?.startsWith('data:')
-                          ? '[Stored in school_config database]'
-                          : config.correspondent.photo
-                      }
-                      onChange={(e) => {
-                        if (e.target.value === '[Stored in school_config database]') return;
-                        updateConfig((prev) => ({
-                          ...prev,
-                          correspondent: { ...prev.correspondent, photo: e.target.value }
-                        }));
-                      }}
-                      className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
-                    />
-                    <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-blue-950 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold cursor-pointer">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>Upload Photo from Device</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) =>
-                          handleFileUpload(
-                            e,
-                            (dataUrl) =>
-                              updateConfig((prev) => ({
-                                ...prev,
-                                correspondent: { ...prev.correspondent, photo: dataUrl }
-                              })),
-                            'correspondent'
-                          )
-                        }
-                      />
-                    </label>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Recommended size: 800 × 1000 px (4:5 Portrait)
-                    </p>
-                  </div>
-                </div>
-
-                <div className="lg:col-span-8 space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold mb-1">Correspondent Name</label>
-                      <input
-                        type="text"
-                        value={config.correspondent.name}
-                        onChange={(e) =>
-                          updateConfig((prev) => ({
-                            ...prev,
-                            correspondent: { ...prev.correspondent, name: e.target.value }
-                          }))
-                        }
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold mb-1">Designation</label>
-                      <input
-                        type="text"
-                        value={config.correspondent.designation}
-                        onChange={(e) =>
-                          updateConfig((prev) => ({
-                            ...prev,
-                            correspondent: { ...prev.correspondent, designation: e.target.value }
-                          }))
-                        }
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold mb-1">Qualifications</label>
-                      <input
-                        type="text"
-                        value={config.correspondent.qualifications}
-                        onChange={(e) =>
-                          updateConfig((prev) => ({
-                            ...prev,
-                            correspondent: { ...prev.correspondent, qualifications: e.target.value }
-                          }))
-                        }
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">Welcome Headline</label>
-                    <input
-                      type="text"
-                      value={config.correspondent.welcomeHeadline}
-                      onChange={(e) =>
-                        updateConfig((prev) => ({
-                          ...prev,
-                          correspondent: { ...prev.correspondent, welcomeHeadline: e.target.value }
-                        }))
-                      }
-                      className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">
-                      Welcome Message (Paragraphs separated by blank line)
-                    </label>
-                    <textarea
-                      rows={4}
-                      value={config.correspondent.welcomeMessage.join('\n\n')}
-                      onChange={(e) =>
-                        updateConfig((prev) => ({
-                          ...prev,
-                          correspondent: {
-                            ...prev.correspondent,
-                            welcomeMessage: e.target.value.split(/\n\s*\n/).filter(Boolean)
-                          }
-                        }))
-                      }
-                      className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">Signature Quote</label>
-                    <input
-                      type="text"
-                      value={config.correspondent.quote}
-                      onChange={(e) =>
-                        updateConfig((prev) => ({
-                          ...prev,
-                          correspondent: { ...prev.correspondent, quote: e.target.value }
-                        }))
-                      }
-                      className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"
-                    />
-                  </div>
-                </div>
               </div>
             </div>
 
@@ -2497,24 +2490,25 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                 />
               </div>
 
-              {/* Scrolling Ticker Announcements Editor */}
-              <div className="space-y-2">
-                <label className="block text-xs font-semibold">
-                  Top Scrolling Announcement Banner Messages (One per line)
-                </label>
-                <textarea
-                  rows={4}
-                  value={config.announcementsTicker.join('\n')}
-                  onChange={(e) =>
-                    updateConfig((prev) => ({
-                      ...prev,
-                      announcementsTicker: e.target.value
-                        .split('\n')
-                        .filter((line) => line.trim() !== '')
-                    }))
+              {/* Top Scrolling Ticker Quick Jump */}
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    Top Scrolling Announcement Banner ({(config.announcementsTicker || []).length} Messages)
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Reorder, preview, and edit banner button labels neatly in Quick Controls (#4).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    document.getElementById('admin-quick-ticker')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                   }
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"
-                />
+                  className="px-3 py-1.5 rounded-lg bg-blue-950 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-bold cursor-pointer"
+                >
+                  Edit Ticker Bar ↑
+                </button>
               </div>
 
               {/* Required Documents & Fee Info */}
@@ -2857,7 +2851,35 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                       <span>
                         Fit: <strong className="text-slate-800 dark:text-slate-200">{visual.fitMode}</strong> · {visual.overlayOpacity}% dark
                       </span>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() =>
+                            updateConfig((prev) => ({
+                              ...prev,
+                              heroSlides: moveArrayItem(prev.heroSlides, idx, idx - 1)
+                            }))
+                          }
+                          aria-label={`Move Hero Slide ${idx + 1} earlier`}
+                          className="p-1 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-35"
+                        >
+                          <ArrowUp className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === config.heroSlides.length - 1}
+                          onClick={() =>
+                            updateConfig((prev) => ({
+                              ...prev,
+                              heroSlides: moveArrayItem(prev.heroSlides, idx, idx + 1)
+                            }))
+                          }
+                          aria-label={`Move Hero Slide ${idx + 1} later`}
+                          className="p-1 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-35"
+                        >
+                          <ArrowDown className="w-3 h-3" />
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
@@ -2966,65 +2988,6 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                   );
                 })}
               </div>
-
-              {/* Add New Hero Banner Slide Form */}
-              <form
-                onSubmit={handleAddHeroSlide}
-                className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                    + Add New Hero Banner Slide Background
-                  </div>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Best size: 1920 × 1080 px (16:9 · Max 5 MB)
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 min-w-0">
-                  <input
-                    type="text"
-                    placeholder="New Slide Headline *"
-                    value={newHeroTitle}
-                    onChange={(e) => setNewHeroTitle(e.target.value)}
-                    className="w-full min-w-0 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Slide Subtitle (optional)"
-                    value={newHeroSubtitle}
-                    onChange={(e) => setNewHeroSubtitle(e.target.value)}
-                    className="w-full min-w-0 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Short Description (optional)"
-                    value={newHeroDesc}
-                    onChange={(e) => setNewHeroDesc(e.target.value)}
-                    className="w-full min-w-0 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <label className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-blue-950 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold cursor-pointer whitespace-nowrap">
-                    <Upload className="w-3.5 h-3.5 shrink-0" />
-                    <span>{newHeroImg ? 'Photo Ready ✓' : 'Upload Hero Photo *'}</span>
-                    <input
-                      type="file"
-                      accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                      className="hidden"
-                      onChange={(e) =>
-                        handleFileUpload(e, (url) => setNewHeroImg(url), 'hero', undefined, 'hero')
-                      }
-                    />
-                  </label>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Slide</span>
-                  </button>
-                </div>
-              </form>
             </div>
 
             {/* Academics & Campus Facilities Tabs Editor */}
@@ -3136,182 +3099,25 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
               </div>
             </div>
 
-            {/* Add & Edit Photo Gallery */}
-            <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6">
-              <h2 className="font-display text-xl font-bold">
-                Events & Campus Photo Gallery ({config.gallery.length} Photos)
-              </h2>
-
-              {/* Add New Photo Form */}
-              <form
-                onSubmit={handleAddGalleryPhoto}
-                className="p-5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-4"
-              >
-                <div className="text-sm font-bold">Add New Gallery Photo</div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <input
-                    type="text"
-                    placeholder="Photo Title *"
-                    value={newPhotoTitle}
-                    onChange={(e) => setNewPhotoTitle(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
-                  />
-                  <select
-                    value={newPhotoCategory}
-                    onChange={(e) =>
-                      setNewPhotoCategory(e.target.value as Exclude<GalleryCategory, 'All'>)
-                    }
-                    className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
-                  >
-                    {GALLERY_CATEGORIES_EDIT.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    placeholder="Date (e.g. March 2026)"
-                    value={newPhotoDate}
-                    onChange={(e) => setNewPhotoDate(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Paste Image URL or Upload File *"
-                      value={
-                        newPhotoUrl?.startsWith('data:')
-                          ? '[Stored in school_config database]'
-                          : newPhotoUrl
-                      }
-                      onChange={(e) => {
-                        if (e.target.value === '[Stored in school_config database]') return;
-                        setNewPhotoUrl(e.target.value);
-                      }}
-                      className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
-                    />
-                    <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-200 dark:bg-slate-800 text-xs font-semibold cursor-pointer shrink-0">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>Upload</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) =>
-                          handleFileUpload(e, (dataUrl) => setNewPhotoUrl(dataUrl), 'gallery')
-                        }
-                      />
-                    </label>
-                  </div>
-                  <p className="sm:col-span-2 text-[11px] text-slate-500 dark:text-slate-400 -mt-2">
-                    Recommended Gallery Photo size: 1200 × 900 px (4:3 Landscape)
-                  </p>
-                  <input
-                    type="text"
-                    placeholder="Caption description"
-                    value={newPhotoCaption}
-                    onChange={(e) => setNewPhotoCaption(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add Photo to Gallery</span>
-                </button>
-              </form>
-
-              {/* Existing Gallery Photos Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {config.gallery.map((item, idx) => (
-                  <div
-                    key={item.id}
-                    className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3"
-                  >
-                    <div className="relative h-36 rounded-lg overflow-hidden bg-slate-900">
-                      <SafeImage
-                        src={item.image}
-                        alt={item.title}
-                        className="w-full h-full object-cover"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void deleteImageFromSupabase(item.image);
-                          updateConfig((prev) => ({
-                            ...prev,
-                            gallery: prev.gallery.filter((g) => g.id !== item.id)
-                          }));
-                          triggerToast(`Deleted "${item.title}" and its image from Supabase.`);
-                        }}
-                        aria-label={`Delete ${item.title}`}
-                        className="absolute top-2 right-2 p-1.5 rounded-lg bg-red-600 text-white hover:bg-red-500 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                    <input
-                      type="text"
-                      value={item.title}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        updateConfig((prev) => {
-                          const next = [...prev.gallery];
-                          next[idx] = { ...next[idx], title: val };
-                          return { ...prev, gallery: next };
-                        });
-                      }}
-                      className="w-full px-2.5 py-1.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold"
-                    />
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={
-                          item.image?.startsWith('data:')
-                            ? '[Stored in school_config database]'
-                            : item.image
-                        }
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          if (val === '[Stored in school_config database]') return;
-                          updateConfig((prev) => {
-                            const next = [...prev.gallery];
-                            next[idx] = { ...next[idx], image: val };
-                            return { ...prev, gallery: next };
-                          });
-                        }}
-                        className="flex-1 px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
-                      />
-                      <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-blue-950 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold cursor-pointer shrink-0">
-                        <Upload className="w-3 h-3" />
-                        <span>Replace</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) =>
-                            handleFileUpload(
-                              e,
-                              (dataUrl) =>
-                                updateConfig((prev) => {
-                                  const next = [...prev.gallery];
-                                  next[idx] = { ...next[idx], image: dataUrl };
-                                  return { ...prev, gallery: next };
-                                }),
-                              'gallery'
-                            )
-                          }
-                        />
-                      </label>
-                    </div>
-                  </div>
-                ))}
+            {/* Event Photo Galleries Shortcut (Synced Live With Supabase event_galleries Table) */}
+            <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="font-display text-lg font-bold">
+                  Events &amp; Campus Photo Gallery ({(config.eventGalleries || []).length} Event Albums)
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Event cover photos, album descriptions, and multi-photo galleries are managed cleanly in Campus Showcase Tour &amp; Event Galleries.
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() =>
+                  document.getElementById('admin-campus-media')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer shrink-0"
+              >
+                Manage Event Galleries ↑
+              </button>
             </div>
           </div>
           </EditableSectionCard>
@@ -3419,6 +3225,34 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                         }}
                         className="flex-1 px-2 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
                       />
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() =>
+                          updateConfig((prev) => ({
+                            ...prev,
+                            upcomingEvents: moveArrayItem(prev.upcomingEvents, idx, idx - 1)
+                          }))
+                        }
+                        aria-label={`Move ${evt.title} up`}
+                        className="p-1.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-35"
+                      >
+                        <ArrowUp className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === config.upcomingEvents.length - 1}
+                        onClick={() =>
+                          updateConfig((prev) => ({
+                            ...prev,
+                            upcomingEvents: moveArrayItem(prev.upcomingEvents, idx, idx + 1)
+                          }))
+                        }
+                        aria-label={`Move ${evt.title} down`}
+                        className="p-1.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-35"
+                      >
+                        <ArrowDown className="w-3 h-3" />
+                      </button>
                       <button
                         type="button"
                         onClick={() =>
@@ -3591,6 +3425,34 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                       />
                       <button
                         type="button"
+                        disabled={idx === 0}
+                        onClick={() =>
+                          updateConfig((prev) => ({
+                            ...prev,
+                            toppers: moveArrayItem(prev.toppers, idx, idx - 1)
+                          }))
+                        }
+                        aria-label={`Move ${topper.name} up`}
+                        className="p-1 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-35"
+                      >
+                        <ArrowUp className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === config.toppers.length - 1}
+                        onClick={() =>
+                          updateConfig((prev) => ({
+                            ...prev,
+                            toppers: moveArrayItem(prev.toppers, idx, idx + 1)
+                          }))
+                        }
+                        aria-label={`Move ${topper.name} down`}
+                        className="p-1 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-35"
+                      >
+                        <ArrowDown className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() =>
                           updateConfig((prev) => ({
                             ...prev,
@@ -3709,6 +3571,34 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                       />
                       <button
                         type="button"
+                        disabled={idx === 0}
+                        onClick={() =>
+                          updateConfig((prev) => ({
+                            ...prev,
+                            testimonials: moveArrayItem(prev.testimonials, idx, idx - 1)
+                          }))
+                        }
+                        aria-label={`Move ${testItem.parentName} up`}
+                        className="p-1.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-35"
+                      >
+                        <ArrowUp className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === config.testimonials.length - 1}
+                        onClick={() =>
+                          updateConfig((prev) => ({
+                            ...prev,
+                            testimonials: moveArrayItem(prev.testimonials, idx, idx + 1)
+                          }))
+                        }
+                        aria-label={`Move ${testItem.parentName} down`}
+                        className="p-1.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-35"
+                      >
+                        <ArrowDown className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() =>
                           updateConfig((prev) => ({
                             ...prev,
@@ -3812,6 +3702,34 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                         }}
                         className="flex-1 px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
                       />
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() =>
+                          updateConfig((prev) => ({
+                            ...prev,
+                            notices: moveArrayItem(prev.notices, idx, idx - 1)
+                          }))
+                        }
+                        aria-label={`Move ${notice.title} up`}
+                        className="p-1.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-35"
+                      >
+                        <ArrowUp className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === config.notices.length - 1}
+                        onClick={() =>
+                          updateConfig((prev) => ({
+                            ...prev,
+                            notices: moveArrayItem(prev.notices, idx, idx + 1)
+                          }))
+                        }
+                        aria-label={`Move ${notice.title} down`}
+                        className="p-1.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-35"
+                      >
+                        <ArrowDown className="w-3 h-3" />
+                      </button>
                       <button
                         type="button"
                         onClick={() =>
@@ -4259,65 +4177,6 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                   );
                 })}
               </div>
-
-              {/* Add New Hero Banner Slide Form */}
-              <form
-                onSubmit={handleAddHeroSlide}
-                className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                    + Add New Hero Banner Slide Background
-                  </div>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Best size: 1920 × 1080 px (16:9 · Max 5 MB)
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 min-w-0">
-                  <input
-                    type="text"
-                    placeholder="New Slide Headline *"
-                    value={newHeroTitle}
-                    onChange={(e) => setNewHeroTitle(e.target.value)}
-                    className="w-full min-w-0 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Slide Subtitle (optional)"
-                    value={newHeroSubtitle}
-                    onChange={(e) => setNewHeroSubtitle(e.target.value)}
-                    className="w-full min-w-0 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Short Description (optional)"
-                    value={newHeroDesc}
-                    onChange={(e) => setNewHeroDesc(e.target.value)}
-                    className="w-full min-w-0 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <label className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-blue-950 dark:bg-amber-500 text-white dark:text-slate-950 text-xs font-semibold cursor-pointer whitespace-nowrap">
-                    <Upload className="w-3.5 h-3.5 shrink-0" />
-                    <span>{newHeroImg ? 'Photo Ready ✓' : 'Upload Hero Photo *'}</span>
-                    <input
-                      type="file"
-                      accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                      className="hidden"
-                      onChange={(e) =>
-                        handleFileUpload(e, (url) => setNewHeroImg(url), 'hero', undefined, 'hero')
-                      }
-                    />
-                  </label>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Slide</span>
-                  </button>
-                </div>
-              </form>
             </div>
 
             {/* Live Website Button Labels Editor */}

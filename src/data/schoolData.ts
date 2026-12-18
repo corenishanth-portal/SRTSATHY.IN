@@ -434,8 +434,8 @@ export const SCHOOL_CONFIG = {
     admissionsPreviewTemplate: 'View PDF Template'
   } as SiteButtonLabels,
   announcementBanner: {
-    openLabel: 'Admissions Open {{year}}:',
-    closedLabel: 'Admissions Closed ({{year}}):',
+    openLabel: 'Admissions Open {year}:',
+    closedLabel: 'Admissions Closed ({year}):',
     target: 'apply-admission',
     style: 'amber-text'
   } as AnnouncementBannerConfig,

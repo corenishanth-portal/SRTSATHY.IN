@@ -435,7 +435,7 @@ export const AdminGlobalCmsManager: React.FC<AdminGlobalCmsManagerProps> = ({ on
                   Top Banner Open Button Text
                 </label>
                 <span className="text-[10px] text-blue-800 dark:text-amber-400 font-medium">
-                  Top Announcement Bar
+                  Shown as: {(config.announcementBanner?.openLabel ?? SCHOOL_CONFIG.announcementBanner.openLabel).replace(/\{\{?\s*year\s*\}?\}/gi, config.academicYear)}
                 </span>
               </div>
               <input
@@ -451,6 +451,7 @@ export const AdminGlobalCmsManager: React.FC<AdminGlobalCmsManagerProps> = ({ on
                     }
                   }));
                 }}
+                placeholder="e.g. Admissions Open {year}:"
                 className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
               />
             </div>
@@ -461,7 +462,7 @@ export const AdminGlobalCmsManager: React.FC<AdminGlobalCmsManagerProps> = ({ on
                   Top Banner Closed Button Text
                 </label>
                 <span className="text-[10px] text-blue-800 dark:text-amber-400 font-medium">
-                  Top Announcement Bar
+                  Shown as: {(config.announcementBanner?.closedLabel ?? SCHOOL_CONFIG.announcementBanner.closedLabel).replace(/\{\{?\s*year\s*\}?\}/gi, config.academicYear)}
                 </span>
               </div>
               <input
@@ -477,6 +478,7 @@ export const AdminGlobalCmsManager: React.FC<AdminGlobalCmsManagerProps> = ({ on
                     }
                   }));
                 }}
+                placeholder="e.g. Admissions Closed:"
                 className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
               />
             </div>

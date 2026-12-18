@@ -98,7 +98,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const rawBannerText = config.permissions.admissionsOpen
     ? bannerCfg?.openLabel || `Admissions Open ${config.academicYear}:`
     : bannerCfg?.closedLabel || `Admissions Closed (${config.academicYear}):`;
-  const bannerLabelText = rawBannerText.replace(/\{\{\s*year\s*\}\}/gi, config.academicYear);
+  const bannerLabelText = rawBannerText.replace(/\{\{?\s*year\s*\}?\}/gi, config.academicYear);
   const bannerTarget = bannerCfg?.target || 'apply-admission';
   const bannerStyle = bannerCfg?.style || 'amber-text';
 
@@ -156,31 +156,49 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       {/* Scrolling Announcements Bar */}
       {config.permissions.showAnnouncementBanner && (
         <div className="bg-blue-950 text-slate-100 border-b border-blue-900/70">
-          <div className="w-full px-4 sm:px-6 lg:px-10 py-2 flex items-center gap-2.5 sm:gap-3 overflow-hidden">
-            {bannerTarget === 'none' ? (
-              <span
-                className={`text-[11px] sm:text-xs tracking-wide whitespace-nowrap shrink-0 transition-colors ${getBannerButtonClass()}`}
-              >
-                {bannerLabelText}
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={handleBannerAction}
-                className={`text-[11px] sm:text-xs tracking-wide whitespace-nowrap shrink-0 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400 ${getBannerButtonClass()}`}
-              >
-                {bannerLabelText}
-              </button>
-            )}
-            <div className="overflow-hidden relative flex-1 min-w-0">
-              <div className="animate-marquee flex items-center gap-8 text-xs text-slate-200 whitespace-nowrap">
-                {[...displayAnnouncements, ...displayAnnouncements].map((item, idx) => (
-                  <span key={idx} className="inline-flex items-center gap-8">
-                    <span>{item}</span>
-                    <span aria-hidden="true" className="text-amber-400/70">
-                      ·
-                    </span>
-                  </span>
+          <div className="w-full px-4 sm:px-6 lg:px-10 py-2 flex items-center gap-3 sm:gap-4 overflow-hidden">
+            <div className="relative z-10 pr-3 sm:pr-4 border-r border-blue-700/70 flex items-center shrink-0">
+              {bannerTarget === 'none' ? (
+                <span
+                  className={`text-[11px] sm:text-xs tracking-wide whitespace-nowrap shrink-0 transition-colors ${getBannerButtonClass()}`}
+                >
+                  {bannerLabelText}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleBannerAction}
+                  className={`text-[11px] sm:text-xs tracking-wide whitespace-nowrap shrink-0 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400 ${getBannerButtonClass()}`}
+                >
+                  {bannerLabelText}
+                </button>
+              )}
+            </div>
+            <div className="overflow-hidden relative flex-1 min-w-0 py-0.5">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 w-5 bg-gradient-to-r from-blue-950 to-transparent z-10"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-blue-950 to-transparent z-10"
+              />
+              <div className="animate-marquee text-xs text-slate-200 whitespace-nowrap">
+                {[0, 1].map((dup) => (
+                  <div
+                    key={dup}
+                    aria-hidden={dup === 1}
+                    className="flex shrink-0 items-center gap-8 pl-4 pr-8"
+                  >
+                    {displayAnnouncements.map((item, idx) => (
+                      <span key={`${dup}-${idx}`} className="inline-flex items-center gap-8">
+                        <span>{item}</span>
+                        <span aria-hidden="true" className="text-amber-400/80">
+                          ·
+                        </span>
+                      </span>
+                    ))}
+                  </div>
                 ))}
               </div>
             </div>

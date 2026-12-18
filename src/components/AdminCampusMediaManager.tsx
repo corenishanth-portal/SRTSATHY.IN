@@ -465,14 +465,19 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleCopySql}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold cursor-pointer"
-            >
-              {copiedSql ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedSql ? 'Copied SQL' : 'Copy 3-Media SQL'}</span>
-            </button>
+            {!tableStatus.checking &&
+              (tableStatus.campus_videos === null ||
+                tableStatus.latest_event_videos === null ||
+                tableStatus.event_galleries === null) && (
+                <button
+                  type="button"
+                  onClick={handleCopySql}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold cursor-pointer"
+                >
+                  {copiedSql ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedSql ? 'Copied SQL' : 'Copy Table SQL'}</span>
+                </button>
+              )}
             <button
               type="button"
               onClick={handleSyncTables}
@@ -484,7 +489,7 @@ export const AdminCampusMediaManager: React.FC<AdminCampusMediaManagerProps> = (
               ) : (
                 <Database className="w-3.5 h-3.5" />
               )}
-              <span>{syncingTables ? 'Syncing...' : 'Verify & Sync 3 Tables'}</span>
+              <span>{syncingTables ? 'Syncing...' : 'Sync Database'}</span>
             </button>
           </div>
         </div>

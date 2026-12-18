@@ -136,10 +136,12 @@ iframe {
 .animate-marquee {
   display: flex;
   width: max-content;
+  will-change: transform;
   animation: marquee 34s linear infinite;
 }
 
-.animate-marquee:hover {
+.animate-marquee:hover,
+.animate-marquee:focus-within {
   animation-play-state: paused;
 }
 

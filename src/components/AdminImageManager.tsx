@@ -34,12 +34,10 @@ interface AdminImageManagerProps {
 
 type TargetSlotId =
   | 'logo'
-  | 'correspondent'
   | 'hero-0'
   | 'hero-1'
   | 'hero-2'
-  | 'facility-0'
-  | 'gallery-0';
+  | 'facility-0';
 
 const TARGET_SLOTS: {
   id: TargetSlotId;
@@ -54,13 +52,6 @@ const TARGET_SLOTS: {
     folder: 'logo',
     presetId: 'logo',
     recommendedSize: 'Recommended: 512 × 512 px (1:1 Square)'
-  },
-  {
-    id: 'correspondent',
-    label: 'Correspondent Portrait',
-    folder: 'correspondent',
-    presetId: 'correspondent',
-    recommendedSize: 'Recommended: 800 × 1000 px (4:5 Portrait)'
   },
   {
     id: 'hero-0',
@@ -89,13 +80,6 @@ const TARGET_SLOTS: {
     folder: 'gallery',
     presetId: 'facility',
     recommendedSize: 'Recommended: 1200 × 800 px (3:2 Landscape)'
-  },
-  {
-    id: 'gallery-0',
-    label: 'Latest Gallery Photo',
-    folder: 'gallery',
-    presetId: 'gallery-standard',
-    recommendedSize: 'Recommended: 1200 × 900 px (4:3 Landscape)'
   }
 ];
 
@@ -125,8 +109,6 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
     switch (selectedSlot) {
       case 'logo':
         return config.logo || DEFAULT_SCHOOL_LOGO;
-      case 'correspondent':
-        return config.correspondent.photo;
       case 'hero-0':
         return config.heroSlides[0]?.image || '';
       case 'hero-1':
@@ -135,8 +117,6 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
         return config.heroSlides[2]?.image || '';
       case 'facility-0':
         return config.facilitiesTabs[0]?.image || '';
-      case 'gallery-0':
-        return config.gallery[0]?.image || '';
     }
   };
 
@@ -145,8 +125,6 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
       switch (selectedSlot) {
         case 'logo':
           return { ...prev, logo: newUrl };
-        case 'correspondent':
-          return { ...prev, correspondent: { ...prev.correspondent, photo: newUrl } };
         case 'hero-0':
         case 'hero-1':
         case 'hero-2': {
@@ -159,11 +137,6 @@ export const AdminImageManager: React.FC<AdminImageManagerProps> = ({ onToast })
           const next = [...prev.facilitiesTabs];
           if (next[0]) next[0] = { ...next[0], image: newUrl };
           return { ...prev, facilitiesTabs: next };
-        }
-        case 'gallery-0': {
-          const next = [...prev.gallery];
-          if (next[0]) next[0] = { ...next[0], image: newUrl };
-          return { ...prev, gallery: next };
         }
       }
     });

@@ -405,7 +405,7 @@ export const SCHOOL_CONFIG = {
   tagline: 'Inspiring Young Minds Through Excellence, Integrity & Innovation Since 1999',
   academicYear: '2026–2027',
   permissions: {
-    siteTheme: 'light',
+    siteTheme: 'dark',
     showAnnouncementBanner: true,
     admissionsOpen: true,
     allowDocumentDownloads: true,

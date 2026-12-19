@@ -297,13 +297,18 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, []);
 
-  // Sync admin-controlled website theme (Light / Dark) to document root
+  // Sync admin-controlled website theme (Light / Dark) to document root & cache for zero-flash load
   useEffect(() => {
     const root = document.documentElement;
     if (config.permissions.siteTheme === 'dark') {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
+    }
+    try {
+      window.localStorage.setItem('srt_site_theme', config.permissions.siteTheme);
+    } catch {
+      // ignore
     }
   }, [config.permissions.siteTheme]);
 

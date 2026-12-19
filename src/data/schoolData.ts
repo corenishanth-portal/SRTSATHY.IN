@@ -173,7 +173,6 @@ export interface SiteButtonLabels {
   admissionsApplyFullPage: string;
   admissionsDownloadProspectus: string;
   admissionsDownloadForm: string;
-  admissionsPreviewTemplate: string;
 }
 
 export interface AwardItem {
@@ -430,8 +429,7 @@ export const SCHOOL_CONFIG = {
     heroNextAd: 'Next Ad Popup',
     admissionsApplyFullPage: 'Apply for Admission (Full Page)',
     admissionsDownloadProspectus: 'Download Prospectus (PDF)',
-    admissionsDownloadForm: 'Application Form (PDF)',
-    admissionsPreviewTemplate: 'View PDF Template'
+    admissionsDownloadForm: 'Application Form (PDF)'
   } as SiteButtonLabels,
   announcementBanner: {
     openLabel: 'Admissions Open {year}:',

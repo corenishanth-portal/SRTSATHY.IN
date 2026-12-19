@@ -4204,8 +4204,7 @@ const AdminSettingsPageContent: React.FC<AdminSettingsPageProps> = ({ onBackToSi
                     { key: 'heroNextAd', label: 'Hero Ad Card Button' },
                     { key: 'admissionsApplyFullPage', label: 'Admissions Full-Page Apply Button' },
                     { key: 'admissionsDownloadProspectus', label: 'Download Prospectus Button' },
-                    { key: 'admissionsDownloadForm', label: 'Download Application Form Button' },
-                    { key: 'admissionsPreviewTemplate', label: 'View PDF Template Button' }
+                    { key: 'admissionsDownloadForm', label: 'Download Application Form Button' }
                   ] as { key: keyof SiteButtonLabels; label: string }[]
                 ).map((btnField) => (
                   <div key={btnField.key}>

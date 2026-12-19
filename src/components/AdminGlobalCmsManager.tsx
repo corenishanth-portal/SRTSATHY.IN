@@ -169,8 +169,7 @@ export const AdminGlobalCmsManager: React.FC<AdminGlobalCmsManagerProps> = ({ on
     { key: 'heroNextAd', label: 'Hero Ad Button', scope: 'Hero Banner' },
     { key: 'admissionsApplyFullPage', label: 'Admissions Full Page CTA', scope: 'Admissions Section' },
     { key: 'admissionsDownloadProspectus', label: 'Prospectus PDF Button', scope: 'Admissions Section' },
-    { key: 'admissionsDownloadForm', label: 'Application PDF Button', scope: 'Admissions Section' },
-    { key: 'admissionsPreviewTemplate', label: 'Preview PDF Template', scope: 'Admissions Section' }
+    { key: 'admissionsDownloadForm', label: 'Application PDF Button', scope: 'Admissions Section' }
   ];
 
   const copyFields: {

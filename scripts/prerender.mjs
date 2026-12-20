@@ -14,9 +14,9 @@ const PUBLIC_ROUTES = [
     breadcrumbName: 'Home',
     changefreq: 'weekly',
     priority: '1.0',
-    title: 'SRT Universal School, Sathyamangalam | Best School in Sathyamangalam · Admissions Open',
+    title: 'SRT Universal School, Sathyamangalam | Admissions Open',
     description:
-      'SRT Universal School in Sathyamangalam, Erode, Tamil Nadu (Est. 1999) offers English-medium Nursery / Pre-KG to Class 12 education with smart classrooms, Atal Tinkering Lab, residential boarding, and online admissions.',
+      'SRT Universal School, Sathyamangalam (Est. 1999): Nursery to Class 12 English-medium school with smart classes, ATL Lab & online admissions.',
     images: [
       {
         loc: `${CANONICAL_BASE}/assets/images/hero_campus_main_1794568487684.jpg`,
@@ -33,36 +33,36 @@ const PUBLIC_ROUTES = [
     breadcrumbName: 'Admissions 2026–2027',
     changefreq: 'weekly',
     priority: '0.9',
-    title: 'Admissions Open 2026–2027 | SRT Universal School, Sathyamangalam',
+    title: 'Admissions 2026–2027 | SRT Universal School Sathyamangalam',
     description:
-      'Apply online for Nursery / Pre-KG to Class 12 admissions at SRT Universal School, Sathyamangalam. View admission steps, eligibility criteria, required documents, and download the prospectus & application form.'
+      'Apply online for Nursery to Class 12 admissions at SRT Universal School, Sathyamangalam. Check eligibility, documents, and PDF forms.'
   },
   {
     route: '/apply',
     breadcrumbName: 'Apply Online',
     changefreq: 'weekly',
     priority: '0.9',
-    title: 'Online Student Admission Application | SRT Universal School, Sathyamangalam',
+    title: 'Apply Online 2026–2027 | SRT Universal School',
     description:
-      'Submit your online student admission registration form for Nursery / Pre-KG to Class 12 at SRT Universal School, Sathyamangalam, Erode District.'
+      'Submit the official online admission application for Nursery to Class 12 at SRT Universal School, Sathyamangalam, Erode, Tamil Nadu.'
   },
   {
     route: '/alumni',
     breadcrumbName: 'Alumni & Toppers',
     changefreq: 'weekly',
     priority: '0.9',
-    title: 'Alumni of SRTians & Recent 5 Years Toppers | SRT Universal School, Sathyamangalam',
+    title: 'Alumni & Toppers | SRT Universal School, Sathyamangalam',
     description:
-      'Explore Doctors of SRT, Engineers of SRT, and Recent 5 Years Class 10 & Class 12 Board Exam Toppers from SRT Universal School, Sathyamangalam.'
+      'Explore Doctors of SRT, Engineers of SRT, and recent 5-year Class 10 and Class 12 toppers of SRT Universal School, Sathyamangalam.'
   },
   {
     route: '/gallery',
     breadcrumbName: 'Campus Gallery',
     changefreq: 'weekly',
     priority: '0.85',
-    title: 'Campus Photo Gallery & Events | SRT Universal School, Sathyamangalam',
+    title: 'Campus Photo Gallery | SRT Universal School, Sathyamangalam',
     description:
-      'View campus photos, Annual Day celebrations, Sports Day highlights, Atal Tinkering Lab exhibitions, and upcoming school events at SRT Universal School, Sathyamangalam.',
+      'View campus photos, Annual Day celebrations, Sports Meet highlights, and Atal Tinkering Lab events at SRT Universal School, Sathyamangalam.',
     images: [
       {
         loc: `${CANONICAL_BASE}/assets/images/sports_athletics_complex_1794568490686.jpg`,
@@ -75,9 +75,9 @@ const PUBLIC_ROUTES = [
     breadcrumbName: 'Academics & Facilities',
     changefreq: 'monthly',
     priority: '0.85',
-    title: 'Academics & Campus Facilities | SRT Universal School, Sathyamangalam',
+    title: 'Academics & Facilities | SRT Universal School',
     description:
-      'Explore digital smart classrooms, Atal Tinkering Lab, science & computer labs, reading library, residential boarding homes, and outdoor sports facilities at SRT Universal School, Sathyamangalam.',
+      'Explore digital classrooms, Atal Tinkering Lab, science labs, reading library, residential boarding, and sports at SRT Universal School.',
     images: [
       {
         loc: `${CANONICAL_BASE}/assets/images/science_robotics_lab_1794568491080.jpg`,
@@ -90,18 +90,18 @@ const PUBLIC_ROUTES = [
     breadcrumbName: 'About Us',
     changefreq: 'monthly',
     priority: '0.8',
-    title: 'About Us & Campus Showcase | SRT Universal School, Sathyamangalam',
+    title: 'About Us | SRT Universal School, Sathyamangalam',
     description:
-      'Learn about SRT Universal Matriculation Higher Secondary School (Est. 1999, UDISE: 33101601003) in Sathyamangalam, Erode District, our vision, campus showcase tour, and holistic day-cum-residential education.'
+      'Established in 1999 (UDISE 33101601003), SRT Universal School in Sathyamangalam offers holistic English-medium day and boarding education.'
   },
   {
     route: '/contact',
     breadcrumbName: 'Contact Us',
     changefreq: 'monthly',
     priority: '0.8',
-    title: 'Contact Us & Campus Location | SRT Universal School, Sathyamangalam',
+    title: 'Contact Us | SRT Universal School, Sathyamangalam',
     description:
-      'Contact SRT Universal School at SRT Gardens, SH-15, Mettupalayam Road, Sathyamangalam, Erode District, Tamil Nadu 638402. Call +91 94433 23000 or send an admission enquiry online.'
+      'Contact SRT Universal School at SRT Gardens, SH-15, Mettupalayam Road, Sathyamangalam 638402. Call +91 94433 23000 for admissions.'
   }
 ];
 

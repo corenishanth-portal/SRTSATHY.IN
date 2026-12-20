@@ -167,11 +167,10 @@ const MainAppContent: React.FC<MainAppContentProps> = ({ initialRoute }) => {
   useEffect(() => {
     const seo = config.globalCms?.seo;
     const baseUrl = (seo?.canonicalBase || 'https://www.srtsathy.in').replace(/\/+$/, '');
-    const defaultTitle =
-      seo?.siteTitle || `${config.name}, Sathyamangalam | Admissions ${config.academicYear}`;
+    const defaultTitle = seo?.siteTitle || `${config.name}, Sathyamangalam | Admissions Open`;
     const defaultDesc =
       seo?.metaDescription ||
-      `${config.officialRegisteredName} (Est. ${config.establishedYear}, UDISE: ${config.udiseCode}) in Sathyamangalam, Erode, Tamil Nadu.`;
+      `${config.name}, Sathyamangalam (Est. ${config.establishedYear}): Nursery to Class 12 English-medium school with smart classes, ATL Lab & online admissions.`;
     const ogImg =
       seo?.ogImage || `${baseUrl}/assets/images/hero_campus_main_1794568487684.jpg`;
 
@@ -189,24 +188,24 @@ const MainAppContent: React.FC<MainAppContentProps> = ({ initialRoute }) => {
     if (viewMode === 'public' && currentPath !== '/') {
       const publicRouteMeta: Record<string, { title: string; desc: string }> = {
         '/about': {
-          title: `About Us & Campus Showcase | ${config.name}, Sathyamangalam`,
-          desc: `Learn about ${config.officialRegisteredName} (Est. ${config.establishedYear}, UDISE: ${config.udiseCode}) in Sathyamangalam, our vision, campus showcase tour, and day-cum-residential education.`
+          title: `About Us | ${config.name}, Sathyamangalam`,
+          desc: `Established in ${config.establishedYear} (UDISE ${config.udiseCode}), ${config.name} in Sathyamangalam offers holistic English-medium day and boarding education.`
         },
         '/admissions': {
-          title: `Admissions Open ${config.academicYear} | ${config.name}, Sathyamangalam`,
-          desc: `Apply online for Nursery / Pre-KG to Class 12 admissions at ${config.name}, Sathyamangalam. View admission steps, eligibility, documents, and download PDF forms.`
+          title: `Admissions ${config.academicYear} | ${config.name} Sathyamangalam`,
+          desc: `Apply online for Nursery to Class 12 admissions at ${config.name}, Sathyamangalam. Check eligibility, documents, and PDF forms.`
         },
         '/facilities': {
-          title: `Academics & Campus Facilities | ${config.name}, Sathyamangalam`,
-          desc: `Explore digital smart classrooms, Atal Tinkering Lab, science & computer labs, reading library, hostel boarding homes, and sports complex at ${config.name}.`
+          title: `Academics & Facilities | ${config.name}`,
+          desc: `Explore digital classrooms, Atal Tinkering Lab, science labs, reading library, residential boarding, and sports at ${config.name}.`
         },
         '/gallery': {
-          title: `Campus Photo Gallery & Events | ${config.name}, Sathyamangalam`,
-          desc: `View campus photos, Annual Day celebrations, Sports Meet highlights, and school event albums at ${config.name}, Sathyamangalam.`
+          title: `Campus Photo Gallery | ${config.name}, Sathyamangalam`,
+          desc: `View campus photos, Annual Day celebrations, Sports Meet highlights, and Atal Tinkering Lab events at ${config.name}, Sathyamangalam.`
         },
         '/contact': {
-          title: `Contact Us & Campus Location | ${config.name}, Sathyamangalam`,
-          desc: `Contact ${config.name} at ${config.contact.addressLine1}, ${config.contact.addressLine2}. Call ${config.contact.phoneAdmissions} or send an enquiry online.`
+          title: `Contact Us | ${config.name}, Sathyamangalam`,
+          desc: `Contact ${config.name} at ${config.contact.addressLine1}, ${config.contact.addressLine2}. Call ${config.contact.phoneAdmissions} for admissions.`
         }
       };
       if (publicRouteMeta[currentPath]) {
@@ -220,13 +219,13 @@ const MainAppContent: React.FC<MainAppContentProps> = ({ initialRoute }) => {
       canonicalHref = `${baseUrl}/admin`;
       robotsDirective = 'noindex, nofollow';
     } else if (viewMode === 'apply-admission') {
-      pageTitle = `Online Admission Application (${config.academicYear}) | ${config.name}`;
-      pageDesc = `Apply online for Nursery / Pre-KG to Class 12 admissions at ${config.name}, Sathyamangalam.`;
+      pageTitle = `Apply Online ${config.academicYear} | ${config.name}`;
+      pageDesc = `Submit the official online admission application for Nursery to Class 12 at ${config.name}, Sathyamangalam, Erode, Tamil Nadu.`;
       canonicalHref = `${baseUrl}/apply`;
       robotsDirective = 'index, follow';
     } else if (viewMode === 'alumni') {
-      pageTitle = `Alumni of SRTians & Recent 5 Years Toppers | ${config.name}`;
-      pageDesc = `Explore proud Doctors, Engineers, and recent Board Exam Toppers from ${config.name}, Sathyamangalam.`;
+      pageTitle = `Alumni & Toppers | ${config.name}, Sathyamangalam`;
+      pageDesc = `Explore Doctors of SRT, Engineers of SRT, and recent 5-year Class 10 and Class 12 toppers of ${config.name}, Sathyamangalam.`;
       canonicalHref = `${baseUrl}/alumni`;
       robotsDirective = 'index, follow';
     } else if (viewMode === 'event-gallery') {
@@ -234,9 +233,7 @@ const MainAppContent: React.FC<MainAppContentProps> = ({ initialRoute }) => {
         (selectedEventAlbumId
           ? (config.eventGalleries || []).find((a) => a.id === selectedEventAlbumId)
           : undefined) || config.eventGalleries?.[0];
-      pageTitle = album
-        ? `${album.title} · Campus Photo Gallery | ${config.name}`
-        : `Event Photo Gallery | ${config.name}`;
+      pageTitle = album ? `${album.title} | ${config.name}` : `Event Photo Gallery | ${config.name}`;
       pageDesc = album?.description || defaultDesc;
       canonicalHref = `${baseUrl}/gallery`;
       robotsDirective = 'index, follow';

@@ -10,6 +10,7 @@ interface HeroSlideBackgroundProps {
   slide: Partial<HeroSlide>;
   priority?: boolean;
   className?: string;
+  altText?: string;
 }
 
 /**
@@ -19,10 +20,17 @@ interface HeroSlideBackgroundProps {
 export const HeroSlideBackground: React.FC<HeroSlideBackgroundProps> = ({
   slide,
   priority = false,
-  className = ''
+  className = '',
+  altText
 }) => {
   const settings = resolveHeroVisualSettings(slide);
   const [imgFailed, setImgFailed] = useState(false);
+
+  const resolvedAlt =
+    altText?.trim() ||
+    slide.title?.trim() ||
+    slide.subtitle?.trim() ||
+    'SRT Universal School Campus Showcase, Sathyamangalam';
 
   useEffect(() => {
     setImgFailed(false);
@@ -44,7 +52,7 @@ export const HeroSlideBackground: React.FC<HeroSlideBackgroundProps> = ({
       {activeImageSrc && settings.blurredFill && settings.fitMode === 'contain' && (
         <img
           src={activeImageSrc}
-          alt=""
+          alt={`${resolvedAlt} backdrop`}
           loading={priority ? 'eager' : 'lazy'}
           decoding="async"
           referrerPolicy="no-referrer"
@@ -58,7 +66,7 @@ export const HeroSlideBackground: React.FC<HeroSlideBackgroundProps> = ({
         <img
           key={activeImageSrc}
           src={activeImageSrc}
-          alt=""
+          alt={resolvedAlt}
           loading={priority ? 'eager' : 'lazy'}
           decoding="async"
           fetchPriority={priority ? 'high' : 'auto'}

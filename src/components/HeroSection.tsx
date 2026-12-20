@@ -225,7 +225,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   idx === safeSlideIndex ? 'opacity-100' : 'opacity-0'
                 }`}
               >
-                <HeroSlideBackground slide={slide} />
+                <HeroSlideBackground
+                  slide={slide}
+                  priority={idx === 0}
+                  altText={`${slide.title || 'SRT Universal School'} – Sathyamangalam Campus`}
+                />
               </div>
             ))}
           </div>

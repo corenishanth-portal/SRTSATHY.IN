@@ -151,9 +151,15 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
               <div className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 break-words">
                 {config.name} · Admissions ({config.academicYear})
               </div>
-              <h1 className="font-display text-lg sm:text-2xl font-bold text-slate-900 dark:text-white break-words">
-                Online Admissions Currently Closed
-              </h1>
+              {isStandalonePage ? (
+                <h1 className="font-display text-lg sm:text-2xl font-bold text-slate-900 dark:text-white break-words">
+                  Online Admissions Currently Closed
+                </h1>
+              ) : (
+                <h2 className="font-display text-lg sm:text-2xl font-bold text-slate-900 dark:text-white break-words">
+                  Online Admissions Currently Closed
+                </h2>
+              )}
             </div>
           </div>
 
@@ -210,10 +216,17 @@ export const AdmissionQuestionForm: React.FC<AdmissionQuestionFormProps> = ({
             <div className="text-xs font-bold uppercase tracking-wider text-blue-900 dark:text-amber-400 break-words">
               {config.name} · Admissions ({config.academicYear})
             </div>
-            <h1 className="font-display text-lg sm:text-2xl font-bold text-slate-900 dark:text-white break-words">
-              {config.globalCms?.sectionCopy?.applyPageTitle ||
-                'Apply for Admission – Student & Parent Registration'}
-            </h1>
+            {isStandalonePage ? (
+              <h1 className="font-display text-lg sm:text-2xl font-bold text-slate-900 dark:text-white break-words">
+                {config.globalCms?.sectionCopy?.applyPageTitle ||
+                  'Apply for Admission – Student & Parent Registration'}
+              </h1>
+            ) : (
+              <h2 className="font-display text-lg sm:text-2xl font-bold text-slate-900 dark:text-white break-words">
+                {config.globalCms?.sectionCopy?.applyPageTitle ||
+                  'Apply for Admission – Student & Parent Registration'}
+              </h2>
+            )}
             {config.globalCms?.sectionCopy?.applyPageSubtitle && (
               <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
                 {config.globalCms.sectionCopy.applyPageSubtitle}

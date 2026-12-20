@@ -370,6 +370,61 @@ export const AdminGlobalCmsManager: React.FC<AdminGlobalCmsManagerProps> = ({ on
                 </div>
               ))}
           </div>
+
+          {/* Synchronized Institutional Statistics Numbers */}
+          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-bold text-slate-900 dark:text-white">
+                  Auto-Synced Campus Statistics &amp; Counts
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Updating any number below automatically updates About Highlights, Hero Badges, Academics &amp; Facilities (Classrooms &amp; Tech), Why Choose SRT, and FAQs on Save.
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {(config.statistics || []).map((stat, idx) => (
+                <div
+                  key={stat.id}
+                  className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5"
+                >
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                    {stat.label}
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      value={stat.value}
+                      onChange={(e) => {
+                        const val = Number(e.target.value) || 0;
+                        updateConfig((prev) => {
+                          const next = [...prev.statistics];
+                          next[idx] = { ...next[idx], value: val };
+                          return { ...prev, statistics: next };
+                        });
+                      }}
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold"
+                    />
+                    <input
+                      type="text"
+                      value={stat.suffix}
+                      onChange={(e) => {
+                        const suf = e.target.value;
+                        updateConfig((prev) => {
+                          const next = [...prev.statistics];
+                          next[idx] = { ...next[idx], suffix: suf };
+                          return { ...prev, statistics: next };
+                        });
+                      }}
+                      placeholder="+"
+                      className="w-12 px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono text-center"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </section>
       )}
 
@@ -601,7 +656,7 @@ export const AdminGlobalCmsManager: React.FC<AdminGlobalCmsManagerProps> = ({ on
             {[
               { key: 'phonePrimary', label: 'Primary Phone', scope: 'Contact · Footer · Call Dock' },
               { key: 'phoneAdmissions', label: 'Admissions Phone', scope: 'Contact · Footer · PDFs' },
-              { key: 'emailPrimary', label: 'Primary Email', scope: 'Contact' },
+              { key: 'emailGeneral', label: 'Primary Email', scope: 'Contact' },
               { key: 'emailAdmissions', label: 'Admissions Email', scope: 'Contact · Footer · PDFs' },
               { key: 'addressLine1', label: 'Address Line 1', scope: 'Contact · Footer · PDFs' },
               { key: 'addressLine2', label: 'Address Line 2', scope: 'Contact · Footer · PDFs' },

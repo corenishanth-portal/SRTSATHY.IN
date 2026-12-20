@@ -203,7 +203,9 @@ export const AdvertisementPopupModal: React.FC<AdvertisementPopupModalProps> = (
                 </div>
                 <div className="flex items-start sm:items-center gap-2 min-w-0">
                   <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5 sm:mt-0" />
-                  <span className="break-words">Admissions &amp; Office: {config.contact.phonePrimary} (Mon–Sat, 8:30 AM – 5:00 PM)</span>
+                  <span className="break-words">
+                    Admissions &amp; Office: {config.contact.phonePrimary} ({config.contact.workingHours})
+                  </span>
                 </div>
               </div>
             </div>

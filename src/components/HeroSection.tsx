@@ -261,16 +261,30 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
                 {/* Quick Trust Highlights */}
                 <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm">
-                  <span className="px-3 py-1.5 rounded-lg bg-slate-900/75 border border-amber-400/30 text-amber-300 font-semibold backdrop-blur-xs">
-                    Est. {config.establishedYear || '1999'} · 27+ Years Excellence
-                  </span>
-                  <span className="px-3 py-1.5 rounded-lg bg-slate-900/75 border border-white/15 text-slate-100 font-semibold backdrop-blur-xs">
-                    100% Board Results
-                  </span>
-                  <span className="px-3 py-1.5 rounded-lg bg-slate-900/75 border border-white/15 text-slate-100 font-semibold backdrop-blur-xs">
-                    {(config.studentTeacherRatio?.match(/\b\d+\s*:\s*\d+\b/)?.[0] || '25:1').replace(/\s+/g, '')}{' '}
-                    Student-Teacher Ratio
-                  </span>
+                  {(() => {
+                    const yearsStat = config.statistics?.find((s) => s.id === 'years');
+                    const resultsStat = config.statistics?.find((s) => s.id === 'results');
+                    const yearsLabel = yearsStat
+                      ? `${yearsStat.value.toLocaleString('en-IN')}${yearsStat.suffix || ''}`
+                      : '27+';
+                    const resultsLabel = resultsStat
+                      ? `${resultsStat.value.toLocaleString('en-IN')}${resultsStat.suffix || ''}`
+                      : '100%';
+                    return (
+                      <>
+                        <span className="px-3 py-1.5 rounded-lg bg-slate-900/75 border border-amber-400/30 text-amber-300 font-semibold backdrop-blur-xs">
+                          Est. {config.establishedYear || '1999'} · {yearsLabel} Years Excellence
+                        </span>
+                        <span className="px-3 py-1.5 rounded-lg bg-slate-900/75 border border-white/15 text-slate-100 font-semibold backdrop-blur-xs">
+                          {resultsLabel} Board Results
+                        </span>
+                        <span className="px-3 py-1.5 rounded-lg bg-slate-900/75 border border-white/15 text-slate-100 font-semibold backdrop-blur-xs">
+                          {(config.studentTeacherRatio?.match(/\b\d+\s*:\s*\d+\b/)?.[0] || '25:1').replace(/\s+/g, '')}{' '}
+                          Student-Teacher Ratio
+                        </span>
+                      </>
+                    );
+                  })()}
                 </div>
 
                 {/* Primary & Secondary Call-To-Action Buttons */}

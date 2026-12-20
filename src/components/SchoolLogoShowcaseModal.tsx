@@ -161,7 +161,9 @@ export const SchoolLogoShowcaseModal: React.FC<SchoolLogoShowcaseModalProps> = (
               <div className="text-xs text-white font-semibold break-words">
                 UDISE Code: {config.udiseCode || '33101601003'}
               </div>
-              <div className="text-[11px] text-slate-300">TN State Board (Matriculation)</div>
+              <div className="text-[11px] text-slate-300 break-words">
+                {config.boardAndMedium || 'TN State Board (Matriculation)'}
+              </div>
             </div>
 
             <div className="p-3 sm:p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-1 min-w-0">
@@ -169,7 +171,9 @@ export const SchoolLogoShowcaseModal: React.FC<SchoolLogoShowcaseModalProps> = (
                 <Award className="w-4 h-4 shrink-0" />
                 <span>Grades &amp; Faculty Ratio</span>
               </div>
-              <div className="text-xs text-white font-semibold">Pre-KG up to Class 12</div>
+              <div className="text-xs text-white font-semibold break-words">
+                {config.classesOffered || 'Pre-KG up to Class 12'}
+              </div>
               <div className="text-[11px] text-slate-300">
                 {config.studentTeacherRatio || 'Approx. 25:1 (~577 Students, 22 Teachers)'}
               </div>

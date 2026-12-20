@@ -7,6 +7,7 @@ import {
   type HeroSlide
 } from '../data/schoolData';
 import { resolveHeroVisualSettings } from '../utils/heroSettings';
+import { syncConfigFromMaster } from '../utils/globalCmsSync';
 import {
   SchoolContext,
   type SchoolConfigType,
@@ -92,7 +93,7 @@ function mergeSchoolConfig(parsed: Partial<SchoolConfigType> | null | undefined)
     photo: normalizeAssetPath(parsed.correspondent?.photo || SCHOOL_CONFIG.correspondent.photo)
   };
 
-  return {
+  const resultConfig: SchoolConfigType = {
     ...SCHOOL_CONFIG,
     ...parsed,
     name: parsed.name?.trim() || SCHOOL_CONFIG.name,
@@ -198,6 +199,8 @@ function mergeSchoolConfig(parsed: Partial<SchoolConfigType> | null | undefined)
         }))
       : SCHOOL_CONFIG.eventGalleries
   };
+
+  return syncConfigFromMaster(resultConfig);
 }
 
 function mapRowToAdmissionRecord(row: Record<string, any>): AdmissionApplicationRecord {
@@ -253,8 +256,9 @@ function mapAdmissionRecordToRow(rec: AdmissionApplicationRecord) {
 }
 
 export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [config, setConfig] = useState<SchoolConfigType>(SCHOOL_CONFIG);
-  const configRef = useRef<SchoolConfigType>(SCHOOL_CONFIG);
+  const [config, setConfig] = useState<SchoolConfigType>(() => syncConfigFromMaster(SCHOOL_CONFIG));
+  const configRef = useRef<SchoolConfigType>(config);
+  const lastSavedConfigRef = useRef<SchoolConfigType>(config);
   const lastLocalMutationAtRef = useRef<number>(0);
   const [adminPassword, setAdminPassword] = useState<string>(DEFAULT_ADMIN_PASSWORD);
   const [adminUser, setAdminUser] = useState<User | null>(null);
@@ -443,21 +447,24 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             }
           }
           configRef.current = merged;
+          lastSavedConfigRef.current = merged;
           setConfig(merged);
         }
         setSyncError(null);
       } else {
         // Seed initial default school_config row if none exists in Supabase yet
+        const syncedDefaults = syncConfigFromMaster(SCHOOL_CONFIG);
         await supabase.from('school_config').upsert(
           {
             id: 'main',
-            data: SCHOOL_CONFIG,
+            data: syncedDefaults,
             updated_at: new Date().toISOString()
           },
           { onConflict: 'id' }
         );
-        configRef.current = SCHOOL_CONFIG;
-        setConfig(SCHOOL_CONFIG);
+        configRef.current = syncedDefaults;
+        lastSavedConfigRef.current = syncedDefaults;
+        setConfig(syncedDefaults);
         setSyncError(null);
       }
     } catch (err) {
@@ -947,11 +954,16 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 
   const saveConfig = async (nextConfig?: SchoolConfigType): Promise<{ error: string | null }> => {
-    const targetConfig = nextConfig || configRef.current;
+    const rawTarget = nextConfig || configRef.current;
+    const targetConfig = syncConfigFromMaster(rawTarget, lastSavedConfigRef.current);
     lastLocalMutationAtRef.current = Date.now();
     configRef.current = targetConfig;
     setConfig(targetConfig);
-    return persistConfigToSupabase(targetConfig);
+    const res = await persistConfigToSupabase(targetConfig);
+    if (!res.error) {
+      lastSavedConfigRef.current = targetConfig;
+    }
+    return res;
   };
 
   const updateConfig = (updater: (prev: SchoolConfigType) => SchoolConfigType) => {

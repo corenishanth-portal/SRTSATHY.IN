@@ -83,7 +83,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|sitemap\\.xml$|robots\\.txt$|manifest\\.webmanifest$|apple-touch-icon\\.png$|favicon|about/?$|admissions/?$|facilities/?$|gallery/?$|contact/?$|alumni/?$|apply/?$|admin/?$).*)",
+      "source": "/((?!api/|assets/|sitemap\\.xml$|robots\\.txt$|manifest\\.webmanifest$|apple-touch-icon\\.png$|icon-maskable-512x512\\.png$|favicon|about/?$|admissions/?$|facilities/?$|gallery/?$|contact/?$|alumni/?$|apply/?$|admin/?$).*)",
       "destination": "/index.html"
     }
   ]

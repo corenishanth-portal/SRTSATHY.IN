@@ -1,0 +1,31 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/configuration/",
+  "name": "srt-school-media",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "srt-portal-r2"
+    }
+  ],
+  "vars": {
+    "SUPABASE_URL": "https://ijfpbqhgjqlgcxuofygt.supabase.co",
+    "SUPABASE_ANON_KEY": "sb_publishable_4Ri2S5iX1skIS6XVj-yktQ_PwffHYyB",
+    "R2_PUBLIC_URL": "https://pub-e3123fee2bb44c4f970bfc92c8080534.r2.dev",
+    "ALLOWED_ORIGINS": "https://www.srtsathy.in,https://srtsathy.in,http://localhost:3000,http://localhost:3008,http://localhost:5173,http://127.0.0.1:3000"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  }
+}

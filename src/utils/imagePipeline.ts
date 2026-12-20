@@ -250,8 +250,8 @@ export async function processAndUploadImageToSupabase(
     `Optimized to ${finalWidth}×${finalHeight}px WebP (${optimizedSizeKb} KB, saved ${Math.max(0, originalSizeKb - optimizedSizeKb)} KB)`
   );
 
-  // 5. Supabase Storage Upload
-  onStage?.('supabase-upload', `Uploading to Supabase Storage (${folder}/)...`);
+  // 5. Cloudflare R2 Storage Upload
+  onStage?.('supabase-upload', `Uploading to Cloudflare R2 Storage (${folder}/)...`);
   const rawPublicUrl = await uploadImageToSupabase(uploadFile, folder);
 
   // 6. Cache Refresh (append version timestamp for remote Storage URLs; keep data: URIs intact)
